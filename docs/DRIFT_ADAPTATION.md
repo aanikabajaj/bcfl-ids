@@ -370,9 +370,40 @@ Where the plain check already helped (mislabelling operator, detection / false p
 - **The false-alarm problem is gone** in these runs: with an exact operator the burst check gives the same result as no check (it dropped 950 rows in one run of five and none in the others).
 - **Protection against mislabelling is almost all kept.** Under varied churn it is 2 points of detection below the plain check on average (lower on all five seeds, by 1 to 3 points), and 14 above no check. 93% to 99% of what it drops there is attack rows.
 - It can still drop normal rows: in the 10-minute seed 2 run it dropped the same 4,633 as the plain check, without changing the result.
-- **What it gives up, by construction, not measured:** traffic that reaches new endpoints at a steady rate through the whole window is now kept, whether it is browsing or an attacker spreading a quiet attack evenly. A burst less than twice the churn level is also kept.
-- Simulated lab only; one factor value tried; no churn that starts only after the drift, or that is itself bursty (a person browsing in sessions), which the burst rule could still drop.
+- **What it gives up, by construction:** traffic that reaches new endpoints at a steady rate through the whole window is now kept, whether it is browsing or an attacker spreading a quiet attack evenly. A burst less than twice the churn level is also kept. Both this and churn in sessions are measured in the next section.
+- Simulated lab only; one factor value tried; no churn that starts only after the drift.
 - Off as a plain flag; since these runs `--profile drift-repair` sets it to 2.
+
+## Limit cases: churn in sessions, and an attacker spread evenly
+
+Both ran on devices 2 and 3, exact operator at 30 min, 4.5 h, seeds 1 to 3, with no check, the plain check and the burst check (27 runs, all finished). Only an exact operator was used.
+
+- **Churn in sessions** (`--churn-session 60` or `150`): the varied churn above, but each 5-minute stretch's 120 exchanges all start within one window of 60 s or 150 s.
+- **Evenly spread attacker** (`--steady 30`, no churn): from the drift on, 30 short upload exchanges a minute per device (2 s each, 1200 bytes up, 100 down), each to a new address and port. The operator never notices it. Its rows are counted separately and are not in the detection or false positive figures.
+
+Last period (after the first 35 minutes), mean detection / false positives over all devices; in brackets, the share of normal rows alerted on devices 2 and 3 after the re-baseline (mean, worst). "Spread out" is the earlier varied churn, same seeds:
+
+| Churn on devices 2, 3 | No check | Plain check | Burst check |
+|---|---|---|---|
+| Spread out | 0.89 / 1.7% (0.2%, 0.3%) | 0.89 / 4.5% (25%, 39%) | 0.90 / 1.7% (0.2%, 0.3%) |
+| Sessions of 150 s | 0.88 / 1.8% (0.1%, 0.2%) | 0.88 / 4.9% (28%, 45%) | 0.88 / 1.9% (0.8%, 2.8%) |
+| Sessions of 60 s | 0.87 / 1.7% (0.0%, 0.0%) | 0.91 / 6.9% (47%, 51%) | **0.91 / 7.0% (47%, 51%)** |
+
+- **150 s sessions: the burst check mostly holds**, although it drops rows (4,900 to 9,600 a run, none of them attacks).
+- **60 s sessions: it fails completely.** It dropped exactly the rows the plain check dropped, and about half of those devices' normal rows alert. The likely reason is the rule itself: when most 60 s stretches hold no churn, the median is zero and the burst check is the plain check.
+
+Evenly spread attacker, share of its rows under an alert (devices 2 and 3, seeds 1 to 3):
+
+| | No check | Plain check | Burst check |
+|---|---|---|---|
+| Before the re-baseline | 96-100% | 96-100% | 96-100% |
+| After the re-baseline | 5-7% | 5-8% | 5-7% |
+
+- **The re-baseline loses this attacker, whatever the check.** The plain check removed every one of its rows from the confirmed training rows (about 5,300 per device) and the result was the same as keeping them. So it is not only that the rows are learned as normal: the re-baselined model and threshold miss this traffic even when not trained on it. Why was not investigated.
+- The burst check kept all of those rows, as expected, and that made no measurable difference here.
+- Not shown: whether the same attacker would be caught after a re-baseline for a different drift. The attacker's short uploads may resemble the new service (500-byte requests every 2 s) closely enough, but that is a guess.
+
+**What this means for the default.** In these runs the burst check was never meaningfully worse than the plain check, so `--profile drift-repair` still sets it. It is not a general answer to churn: a device whose new connections come in short sessions gets the plain check's false alarms. For such a device, `--rebaseline-novel-persist 0` (no check) avoids them, at the price of the protection against a mislabelling operator.
 
 ## The drift-repair profile
 

@@ -24,7 +24,7 @@ from .edge import EdgeAgent
 from .federation import Coordinator, LiveFederation, ModelRegistry
 from .rebaseline import apply_profile, crossfit_errors, operator_labels, threshold_from_errors, transient_novel_keep
 from .scoring import ModelBundle
-from .sources import EndlessSource, RecordedSource
+from .sources import STEADY, EndlessSource, RecordedSource
 
 SPLITS = {"train": (60.0, 8160.0), "val": (8400.0, 9360.0), "test": (9600.0, 10830.0), "stealth": (10830.0, 12000.0)}
 
@@ -46,7 +46,7 @@ class Run:
         self.agents = {d: self._make_agent(d) for d in devices}
         self.agent_restarts: dict[int, int] = {}
         if a.endless:
-            self.sources = {d: EndlessSource(d, a.seed, drift_at=(getattr(a, 'drift_at', 0.0) or None), drift_gain=getattr(a, 'drift_gain', 1.0), drift_size=getattr(a, 'drift_size', 1.0), drift_kind=getattr(a, 'drift_kind', ''), drift_strength=getattr(a, 'drift_strength', 1.0), churn=(int(getattr(a, 'churn', 0) or 0) if d in (getattr(a, 'churn_devices', None) or []) else 0), churn_style=getattr(a, 'churn_style', 'uniform')) for d in devices}
+            self.sources = {d: EndlessSource(d, a.seed, drift_at=(getattr(a, 'drift_at', 0.0) or None), drift_gain=getattr(a, 'drift_gain', 1.0), drift_size=getattr(a, 'drift_size', 1.0), drift_kind=getattr(a, 'drift_kind', ''), drift_strength=getattr(a, 'drift_strength', 1.0), churn=(int(getattr(a, 'churn', 0) or 0) if d in (getattr(a, 'churn_devices', None) or []) else 0), churn_style=getattr(a, 'churn_style', 'uniform'), churn_session=float(getattr(a, 'churn_session', 0.0) or 0.0), steady=(float(getattr(a, 'steady', 0.0) or 0.0) if d in (getattr(a, 'steady_devices', None) or []) else 0.0), steady_from=float(getattr(a, 'drift_at', 0.0) or 0.0)) for d in devices}
             self.t0, self.t_end = 0.0, float("inf") if not a.hours else a.hours * 3600.0
         else:
             lo, hi = SPLITS[a.split]
@@ -98,6 +98,7 @@ class Run:
         self.alert_onsets = 0          # alert onsets while ground truth is normal
         self._last_alert: dict = {}
         self.phase_counts: dict = {}
+        self.steady_counts: dict = {}
         self.onsets_by_device: dict = {}
         self.benign_rows_by_device: dict = {}
         self.tick_ms: deque = deque(maxlen=200_000)
@@ -178,7 +179,7 @@ class Run:
                 early = mt < confirm_from
                 self._comp = getattr(self, "_comp", {})
                 self._comp[d] = {"rows": len(meta), "early": int(early.sum()), "attack": int((my > 0).sum()), "attack_early": int(((my > 0) & early).sum()),
-                                 "cooldown": int((my < 0).sum())}
+                                 "cooldown": int((my == -1).sum()), "steady": int(((my == STEADY) & ~early).sum())}
                 if getattr(self.a, "rebaseline_confirmed_only", False):
                     tr = [r for r, e in zip(tr, early) if not e]
                     meta = [m for m, e in zip(meta, early) if not e]
@@ -193,7 +194,8 @@ class Run:
                 keep = transient_novel_keep(np.array([m[0] for m in meta]), np.array([m[1] for m in meta], dtype=np.int64), ag.known_keys, persist,
                                             burst=float(getattr(self.a, "rebaseline_novel_burst", 0.0) or 0.0))
                 my = np.array([m[2] for m in meta]); mt = np.array([m[0] for m in meta])
-                self._comp.setdefault(d, {}).update(dropped=int((~keep).sum()), dropped_attack=int(((~keep) & (my > 0)).sum()), dropped_early=int(((~keep) & (mt < confirm_from)).sum()))
+                self._comp.setdefault(d, {}).update(dropped=int((~keep).sum()), dropped_attack=int(((~keep) & (my > 0)).sum()), dropped_early=int(((~keep) & (mt < confirm_from)).sum()),
+                                                    dropped_steady=int(((~keep) & (my == STEADY)).sum()))
                 self._dropped = getattr(self, "_dropped", {})
                 self._dropped[d] = [int((~keep).sum()), int(len(keep))]
                 tr = [r for r, kp in zip(tr, keep) if kp]
@@ -309,6 +311,7 @@ class Run:
                     self.agents[d].oracle_y = y
                 if getattr(a, 'operator_confirm_after', 0.0):
                     cy = operator_labels(y, float(getattr(a, 'operator_miss', 0.0) or 0.0), a.seed, d, t)
+                    cy = np.where(cy == STEADY, 0, cy)        # the operator never notices the steady attacker
                     self.agents[d].confirm_y = cy
                     self.agents[d].confirm_from = (getattr(a, 'drift_at', 0.0) or 0.0) + a.operator_confirm_after
                 res = self._process(d, pkts)
@@ -339,6 +342,9 @@ class Run:
                 # Per device and phase (before / after the operator's re-baseline): normal rows and how many of them were under an alert.
                 ph = self.phase_counts.setdefault("post" if self._rebaselined else "pre", {}).setdefault(d, [0, 0])
                 ph[0] += int((y == BENIGN).sum()); ph[1] += int((alert & (y == BENIGN)).sum())
+                if (y == STEADY).any():
+                    ph = self.steady_counts.setdefault("post" if self._rebaselined else "pre", {}).setdefault(d, [0, 0])
+                    ph[0] += int((y == STEADY).sum()); ph[1] += int((alert & (y == STEADY)).sum())
             self.packets += n_batch
             if n_batch:
                 self.tick_ms.append(batch_ms); self.tick_in_round.append(bool(self.fed and self.fed.busy))
@@ -392,6 +398,7 @@ class Run:
                 "packets_per_wall_second": round(self.packets / wall, 1), "raw": cube_summary(self.raw), "smoothed": cube_summary(self.smo),
                 "alert_onsets_during_normal_traffic": self.alert_onsets,
                 "normal_rows_and_alerted_by_phase_device": {ph: {str(k): v for k, v in sorted(dd.items())} for ph, dd in self.phase_counts.items()},
+                "steady_rows_and_alerted_by_phase_device": {ph: {str(k): v for k, v in sorted(dd.items())} for ph, dd in self.steady_counts.items()},
                 "false_alert_onsets_by_device": {str(k): v for k, v in sorted(self.onsets_by_device.items())},
                 "benign_rows_by_device": {str(k): v for k, v in sorted(self.benign_rows_by_device.items())},
                 "worst_tick_ms": {"p50": float(np.percentile(lat, 50)), "p95": float(np.percentile(lat, 95)), "p99": float(np.percentile(lat, 99)), "max": float(lat.max())},
@@ -437,6 +444,9 @@ def main() -> None:
     p.add_argument("--rebaseline-novel-burst", type=float, default=None, help="with --rebaseline-novel-persist: drop those rows only in 60 s buckets holding more than this many times the median bucket's count of them, so steady churn is kept (0 = drop them in every bucket; 2 in --profile drift-repair)")
     p.add_argument("--churn", type=int, default=0, help="endless mode: short normal exchanges per 5 min with servers from a pool of 300 (natural endpoint churn) on the --churn-devices")
     p.add_argument("--churn-devices", type=int, nargs="*", default=None)
+    p.add_argument("--churn-session", type=float, default=0.0, help="each 5 min chunk's churn exchanges all start within one stretch of this many seconds (0 = spread over the chunk)")
+    p.add_argument("--steady", type=float, default=0.0, help="endless mode: from --drift-at on, an attacker on the --steady-devices opens this many short upload exchanges per minute, evenly spaced, each with a new endpoint; the operator never notices it")
+    p.add_argument("--steady-devices", type=int, nargs="*", default=None)
     p.add_argument("--churn-style", choices=["uniform", "varied"], default="uniform", help="uniform: every churn exchange has the same sizes and port; varied: duration, spacing, sizes and port differ per exchange")
     p.add_argument("--rebaseline-confirmed-only", action=argparse.BooleanOptionalAction, default=None, help="with --rebaseline: train only on rows from after the operator started confirming; older buffered rows were admitted by the detector alone and hold the attacks it missed (on in --profile drift-repair)")
     p.add_argument("--operator-miss", type=float, default=0.0, help="with --operator-confirm-after: probability that a 60 s stretch of attack traffic is wrongly confirmed as normal")

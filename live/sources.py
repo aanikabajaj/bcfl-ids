@@ -55,12 +55,20 @@ def vary_batch(b: "lab.Batch", rng, rate: float = 1.0, size: float = 1.0) -> "la
     return b
 
 
+STEADY = -2   # label of the steady attacker's packets (-1 is the cool-down after an attack)
+
+
 class EndlessSource:
     """Chunks of `chunk` seconds: normal traffic plus, in most chunks, one attack of a random family and strength."""
 
     def __init__(self, device: int, seed: int = 0, chunk: float = 300.0, attack_prob: float = 0.6, t0: float = 0.0,
                  drift_at: float | None = None, drift_gain: float = 1.0, drift_size: float = 1.0, drift_kind: str = "", drift_strength: float = 1.0,
-                 churn: int = 0, churn_style: str = "uniform") -> None:
+                 churn: int = 0, churn_style: str = "uniform", churn_session: float = 0.0, steady: float = 0.0, steady_from: float = 0.0) -> None:
+        self.churn_session = churn_session   # > 0: each chunk's churn exchanges all start within one stretch of this many seconds (browsing in sessions)
+        # steady > 0: an attacker that, from `steady_from` stream seconds on, opens `steady` short upload exchanges per minute, evenly spaced, each
+        # with a new endpoint. Its packets are labelled STEADY: not one of the attack classes, so the usual detection figures leave them out.
+        self.steady, self.steady_from = steady, steady_from
+        self.steady_rng = np.random.default_rng([seed, device, 4099])   # its own generator, so the other traffic is the same with and without it
         self.churn = churn   # normal traffic that keeps reaching new endpoints (browsing / CDN): this many short exchanges per chunk, to a pool of 300 servers
         if churn_style not in ("uniform", "varied"):
             raise ValueError(f"unknown churn style {churn_style}")
@@ -124,11 +132,20 @@ class EndlessSource:
             normal = vary_batch(normal, self.rng, self.drift_gain, self.drift_size)
         if self.churn:
             me = lab.device_ip(self.device)
+            first, last = a, b - 6.0
+            if self.churn_session > 0.0:
+                first = float(self.rng.uniform(a, max(a, last - self.churn_session)))
+                last = min(last, first + self.churn_session)
             for _ in range(int(self.churn)):
-                t = float(self.rng.uniform(a, b - 6.0))
+                t = float(self.rng.uniform(first, last))
                 srv = f"198.18.{int(self.rng.integers(0, 2))}.{int(self.rng.integers(1, 151))}"
                 normal = lab.Batch.concat([normal, self._exchange(t, me, srv)])
         parts = [normal]
+        if self.steady > 0.0:
+            me, r, gap = lab.device_ip(self.device), self.steady_rng, 60.0 / self.steady
+            for t in np.arange(max(a, self.steady_from), b - 3.0, gap):
+                srv = f"198.19.{int(r.integers(0, 256))}.{int(r.integers(1, 255))}"
+                parts.append(lab.heartbeat(r, float(t), float(t) + 2.0, 0.25, 1200, 100, me, srv, int(r.integers(1024, 65000))))
         segs = []
         if self.rng.random() < self.attack_prob:
             kind = str(self.rng.choice(lab.ATTACK_KINDS))
@@ -142,6 +159,9 @@ class EndlessSource:
             k = CLASSES.index(s.kind)
             y[(batch.t >= s.start) & (batch.t < s.end)] = k
             y[(batch.t >= s.end) & (batch.t < s.end + lab.COOLDOWN)] = -1
+        if self.steady > 0.0:
+            net = lab.ip_int("198.19.0.0")
+            y[((batch.dst & 0xFFFF0000) == net) | ((batch.src & 0xFFFF0000) == net)] = STEADY
         self.segments.extend({"kind": s.kind, "start": s.start, "end": s.end, "intensity": s.intensity} for s in segs)
         self.segments = self.segments[-20:]
         self.pkts, self.y, self.pos = batch.to_pkts(), y, 0

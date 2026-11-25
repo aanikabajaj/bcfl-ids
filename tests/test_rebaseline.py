@@ -8,7 +8,7 @@ from bcfl_ids.config import NUM_FEATURES
 from live import lab
 from live.edge import EdgeAgent
 from live.rebaseline import apply_profile, crossfit_errors, operator_labels, threshold_from_errors, transient_novel_keep
-from live.sources import EndlessSource
+from live.sources import STEADY, EndlessSource
 
 
 def test_operator_labels_miss_whole_stretches_and_leave_truth_alone():
@@ -114,6 +114,24 @@ def test_varied_churn_differs_in_sizes_and_ports_and_stays_normal():
     assert (y == 0).all()
     with pytest.raises(ValueError):
         EndlessSource(2, churn_style="other")
+
+
+def test_session_churn_and_steady_attacker():
+    def pop(**kw):
+        return EndlessSource(2, seed=1, attack_prob=0.0, **kw).pop(1500.0)
+
+    pkts, _ = pop(churn=120, churn_session=60.0)
+    minutes = {int(p.t // 60) for p in pkts if p.dst_ip.startswith("198.18.")}
+    assert len(minutes) <= 5 * 3                                    # each of the 5 chunks keeps its churn within a few minutes
+    plain, y0 = pop()
+    pkts, y = pop(steady=30.0, steady_from=600.0)
+    mine = np.array([p.dst_ip.startswith("198.19.") or p.src_ip.startswith("198.19.") for p in pkts])
+    assert np.array_equal(y == STEADY, mine) and mine.any() and (y[~mine] == 0).all()
+    assert min(p.t for p, m in zip(pkts, mine) if m) >= 600.0
+    per_minute = {int(p.t // 60) for p, m in zip(pkts, mine) if m}
+    assert per_minute == set(range(10, 25))                          # in every minute from the start time on
+    assert len(pkts) - int(mine.sum()) == len(plain)                 # the other traffic is unchanged
+    assert len({p.dst_ip for p in pkts if p.dst_ip.startswith("198.19.")}) > 300
 
 
 def test_tracked_training_rows_stay_aligned_with_their_endpoint():
