@@ -81,7 +81,9 @@ class EdgeAgent:
         self.track_endpoints = False
         self.known_seconds = 1800.0
         self.train_meta: deque = deque(maxlen=buffer_cap)
+        self.val_times: deque = deque(maxlen=val_cap)      # time of every validation row, so confirmed-only can filter them too
         self.known_keys = np.empty(0, dtype=np.int64)
+        self.diag_y: np.ndarray | None = None   # diagnostics only: the lab's true labels of the current batch, stored with each tracked row
         self._t_known0: float | None = None
         self.alert_rows: deque = deque(maxlen=600)   # rows seen during alerts: used to check that a candidate model has not learned to accept them
         self.rng = np.random.default_rng(seed * 100 + device)
@@ -165,9 +167,11 @@ class EdgeAgent:
                 for i in np.flatnonzero(ok):
                     if self.rng.random() < 0.15:
                         self.val_rows.append(x[i])
+                        self.val_times.append(float(times[i]))
                     elif train_ok[i]:
                         self.train_rows.append(x[i])
-                        self.train_meta.append((float(times[i]), int(keys[i])))
+                        truth = int(self.diag_y[i]) if self.diag_y is not None and len(self.diag_y) == n else 0
+                        self.train_meta.append((float(times[i]), int(keys[i]), truth))
             self.counters["kept_for_training"] += int(ok.sum())
         elif ok.any():
             with self.lock:

@@ -86,5 +86,6 @@ def apply_profile(a) -> None:
             raise SystemExit("--profile drift-repair is a local re-baseline; do not combine it with --rebaseline federated")
         a.rebaseline_crossfit = True
         a.rebaseline_adaptive = True
+        a.rebaseline_confirmed_only = True if a.rebaseline_confirmed_only is None else a.rebaseline_confirmed_only
         a.rebaseline_novel_persist = 0.2 if a.rebaseline_novel_persist is None else a.rebaseline_novel_persist
         a.min_rows = 100 if a.min_rows is None else a.min_rows

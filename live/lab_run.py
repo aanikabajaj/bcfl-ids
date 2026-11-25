@@ -128,7 +128,7 @@ class Run:
         agent = EdgeAgent(d, self.bundle, threshold_mode=self.a.threshold_mode, seed=self.a.seed, train_margin=getattr(self.a, 'train_margin', 0.0) or None, novelty_k=getattr(self.a, 'novelty_k', 0) or None, learn_seconds=getattr(self.a, 'learn_seconds', 300.0), known_endpoints=self._profile(d))
         agent.min_rows = int(getattr(self.a, "min_rows", 500) or 500)
         agent.max_update_rows = int(getattr(self.a, "update_rows", 0) or 0) or None
-        agent.track_endpoints = bool(getattr(self.a, "rebaseline_novel_persist", 0.0))
+        agent.track_endpoints = bool(getattr(self.a, "rebaseline_novel_persist", 0.0)) or bool(getattr(self.a, "rebaseline_confirmed_only", False))
         return agent
 
     def _process(self, d: int, pkts):
@@ -164,12 +164,35 @@ class Run:
             with ag.lock:
                 tr, va = list(ag.train_rows), list(ag.val_rows)
                 meta = list(ag.train_meta)
+                val_times = list(ag.val_times)
             if len(tr) < 100 or len(va) < 10:
                 continue
             scale = ag.scorer.scale
+            confirm_from = (getattr(self.a, "drift_at", 0.0) or 0.0) + self.a.operator_confirm_after
+            if getattr(self.a, "rebaseline_confirmed_only", False) and len(meta) != len(tr):
+                raise RuntimeError(f"device {d}: row times are not aligned with the training buffer, cannot keep confirmed rows only")
+            if len(meta) == len(tr) and meta:
+                # Diagnostic: what the training buffer holds. "early" = rows from before the operator started confirming: they were admitted by
+                # the detector alone, not by the operator. y > 0 attack rows, y < 0 the cool-down rows after an attack.
+                mt, my = np.array([m[0] for m in meta]), np.array([m[2] for m in meta])
+                early = mt < confirm_from
+                self._comp = getattr(self, "_comp", {})
+                self._comp[d] = {"rows": len(meta), "early": int(early.sum()), "attack": int((my > 0).sum()), "attack_early": int(((my > 0) & early).sum()),
+                                 "cooldown": int((my < 0).sum())}
+                if getattr(self.a, "rebaseline_confirmed_only", False):
+                    tr = [r for r, e in zip(tr, early) if not e]
+                    meta = [m for m, e in zip(meta, early) if not e]
+                    # The held-back validation rows set the threshold (and, federated, nothing else filters them): same rule.
+                    if len(val_times) != len(va):
+                        raise RuntimeError(f"device {d}: validation row times are not aligned, cannot keep confirmed rows only")
+                    va = [r for r, vt in zip(va, val_times) if vt >= confirm_from]
+                    if len(tr) < 100 or len(va) < 10:
+                        continue
             persist = float(getattr(self.a, "rebaseline_novel_persist", 0.0) or 0.0)
             if persist > 0.0 and len(meta) == len(tr):
                 keep = transient_novel_keep(np.array([m[0] for m in meta]), np.array([m[1] for m in meta], dtype=np.int64), ag.known_keys, persist)
+                my = np.array([m[2] for m in meta]); mt = np.array([m[0] for m in meta])
+                self._comp.setdefault(d, {}).update(dropped=int((~keep).sum()), dropped_attack=int(((~keep) & (my > 0)).sum()), dropped_early=int(((~keep) & (mt < confirm_from)).sum()))
                 self._dropped = getattr(self, "_dropped", {})
                 self._dropped[d] = [int((~keep).sum()), int(len(keep))]
                 tr = [r for r, kp in zip(tr, keep) if kp]
@@ -233,7 +256,7 @@ class Run:
         def bundle(w, thr):
             return ModelBundle(w.numpy().copy(), first.scorer.scale.mean, first.scorer.scale.std, float(thr), first.scorer.window, first.scorer.meta, first.scorer.features)
 
-        info = {"mode": mode, "agents_trained": sorted(trained), "dropped_by_check": getattr(self, "_dropped", {})}
+        info = {"mode": mode, "agents_trained": sorted(trained), "dropped_by_check": getattr(self, "_dropped", {}), "composition": getattr(self, "_comp", {})}
         if not trained:
             return info
         if mode == "local":
@@ -280,6 +303,7 @@ class Run:
                 pkts, y = self.sources[d].pop(t)
                 if not pkts:
                     continue
+                self.agents[d].diag_y = y
                 if getattr(a, 'oracle_clean', False):
                     self.agents[d].oracle_y = y
                 if getattr(a, 'operator_confirm_after', 0.0):
@@ -411,6 +435,7 @@ def main() -> None:
     p.add_argument("--rebaseline-novel-persist", type=float, default=None, help="with --rebaseline: drop confirmed rows of endpoints the device did not use in its first 30 min and that appear in fewer than this share of the window's 60 s buckets (0 = off)")
     p.add_argument("--churn", type=int, default=0, help="endless mode: short normal exchanges per 5 min with servers from a pool of 300 (natural endpoint churn) on the --churn-devices")
     p.add_argument("--churn-devices", type=int, nargs="*", default=None)
+    p.add_argument("--rebaseline-confirmed-only", action=argparse.BooleanOptionalAction, default=None, help="with --rebaseline: train only on rows from after the operator started confirming; older buffered rows were admitted by the detector alone and hold the attacks it missed (on in --profile drift-repair)")
     p.add_argument("--operator-miss", type=float, default=0.0, help="with --operator-confirm-after: probability that a 60 s stretch of attack traffic is wrongly confirmed as normal")
     p.add_argument("--rebaseline-adaptive", action="store_true", help="with --rebaseline-crossfit: per-device quantile, --rebaseline-q-lo unless the tail is heavy, then --rebaseline-q")
     p.add_argument("--rebaseline-q-lo", type=float, default=0.97)

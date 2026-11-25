@@ -93,11 +93,15 @@ def test_tracked_training_rows_stay_aligned_with_their_endpoint():
             agent.process(pkts)
     assert len(agent.train_rows) > 0 and len(agent.train_meta) == len(agent.train_rows)
     assert len(agent.known_keys) > 0
+    assert all(len(m) == 3 for m in agent.train_meta)                                    # (time, endpoint, true label)
+    times = [m[0] for m in agent.train_meta]
+    assert len(agent.val_times) == len(agent.val_rows)
+    assert times == sorted(times)                                                        # what --rebaseline-confirmed-only relies on
 
 
 def _args(**kw):
     base = dict(profile="drift-repair", operator_confirm_after=600.0, rebaseline="", rebaseline_crossfit=False, rebaseline_adaptive=False,
-                rebaseline_novel_persist=None, min_rows=None)
+                rebaseline_novel_persist=None, rebaseline_confirmed_only=None, min_rows=None)
     return Namespace(**{**base, **kw})
 
 
@@ -105,9 +109,11 @@ def test_drift_repair_profile():
     a = _args()
     apply_profile(a)
     assert (a.rebaseline, a.rebaseline_crossfit, a.rebaseline_adaptive, a.rebaseline_novel_persist, a.min_rows) == ("local", True, True, 0.2, 100)
-    explicit = _args(rebaseline_novel_persist=0.0, min_rows=500)
+    assert a.rebaseline_confirmed_only is True
+    explicit = _args(rebaseline_novel_persist=0.0, min_rows=500, rebaseline_confirmed_only=False)
     apply_profile(explicit)
     assert explicit.rebaseline_novel_persist == 0.0 and explicit.min_rows == 500        # explicit values win
+    assert explicit.rebaseline_confirmed_only is False
     with pytest.raises(SystemExit):
         apply_profile(_args(operator_confirm_after=0.0))
     with pytest.raises(SystemExit):

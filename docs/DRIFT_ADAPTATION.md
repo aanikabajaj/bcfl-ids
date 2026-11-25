@@ -2,6 +2,8 @@
 
 Problem: earlier drift tests (packet counts, packet sizes) did not hurt a frozen model, so there was nothing for federation to repair. This page uses drifts that do hurt, and tests what repairs them. All runs are the simulated lab, 9 devices, 4 hours, drift at hour 1, seed 7; one run per setting (no repeats), so differences of a few points are within noise.
 
+**Read first:** the sections are in the order the work was done. Re-baseline numbers measured before "Correction: the training buffer held missed attacks" (near the end) used a flawed training buffer; "Re-run with the corrected buffer" replaces them.
+
 ## The drifts
 
 A drift is a lasting change in what a device does normally, the kind a firmware update or a new way of using it causes. Attacks are unchanged. Each was first checked on a frozen model (share of normal packets flagged after warm-up, whole fleet): no drift 2.2%.
@@ -238,9 +240,86 @@ The check does not hurt the churn devices: after the re-baseline, seed 1's false
 - Do not rely on automatic live rounds to follow drift.
 - Treat federation as a cold start and threshold tool (`docs/FEDERATION_BENEFIT.md`), not as a drift repair.
 
+## Correction: the training buffer held missed attacks (why the endpoint check helped an exact operator)
+
+**This supersedes the explanations given above for the endpoint check, and affects every earlier re-baseline number on this page.** The re-baseline trains on the agent's training buffer, which keeps the latest 30,000 rows. Rows from before the operator started confirming are admitted by the detector alone, so they include the attacks it missed. On busy devices (4 to 8) the buffer had been refilled with confirmed rows. On devices 1, 2, 3 and 9 it had not: on seed 1, device 3, 8,273 of 15,362 buffered rows were attack rows. So the "exact operator" was not exact: the re-baseline learned missed attacks as normal. The endpoint check removed many of them (seeds 2 and 3: every row it dropped was an attack row; seed 1: 11,277 of 12,614), which is why it also helped the exact operator. The earlier reading, that it removed normal traffic to many endpoints and gave a tighter model, was wrong.
+
+Fix: `--rebaseline-confirmed-only` trains only on rows from after the confirmation started (now part of `--profile drift-repair`). The held-back validation rows, which set the threshold in the non-cross-fit and federated paths, are filtered by the same rule. Operator at 30 or 60 minutes, 4.5 h, seeds 1 to 3, mean detection / false positives after the first 35 minutes:
+
+| Operator | Old buffer | Old buffer + check | Confirmed rows only | Confirmed only + check |
+|---|---|---|---|---|
+| 30 min, exact | 0.72 / 1.4% | 0.82 / 1.6% | **0.91 / 1.8%** | 0.91 / 1.8% (drops no rows) |
+| 30 min, misses 30% | 0.55 / 1.4% | 0.78 / 1.5% | 0.70 / 1.7% | **0.88 / 1.8%** |
+| 60 min, misses 30% | 0.63 / 1.9% | 0.78 / 1.8% | 0.79 / 2.1% | 0.89 / 2.2% |
+
+- With an exact operator, keeping only confirmed rows is the whole fix: the check does not change the result.
+- With a mislabelling operator both are needed: the check removes mislabelled attack rows and brings detection close to the exact operator (0.88 against 0.91). It does not always remove all of them, and it can remove some normal rows too (next section). The check is worth keeping for the mislabelling case only.
+- Cost of the fix: a device needs at least 100 confirmed rows in the window, or it keeps its old model. All devices had that here.
+
+## Re-run with the corrected buffer
+
+46 runs with `--rebaseline-confirmed-only`, all finished; every one re-baselined all 9 devices, and every device trained on confirmed rows only (training-row counts checked against the buffer's composition). Frozen figures are from the earlier runs (no re-baseline, so unaffected). These numbers replace the matching ones above.
+
+**New-service drift, five seeds** (10-minute operator, exact, hours 2-3, detection / false positives; "with check" is the profile's default):
+
+| Seed | Frozen | Old buffer | Confirmed only | Confirmed only + check |
+|---|---|---|---|---|
+| 7 | 0.71 / 19% | 0.66 / 1.3% | 0.89 / 1.7% | 0.89 / 1.7% |
+| 1 | 0.77 / 21% | 0.76 / 1.2% | 0.94 / 1.7% | 0.92 / 1.9% |
+| 2 | 0.69 / 19.9% | 0.78 / 1.1% | 0.92 / 1.2% | 0.92 / 1.1% |
+| 3 | 0.72 / 21.1% | 0.66 / 0.8% | 0.88 / 1.1% | 0.88 / 1.1% |
+| 4 | 0.76 / 21.4% | 0.64 / 1.2% | 0.92 / 1.2% | 0.92 / 1.3% |
+| mean | 0.73 / 20.5% | 0.70 / 1.1% | **0.91 / 1.4%** | 0.91 / 1.4% |
+
+The repair is better than reported before: all five seeds beat the frozen model's detection (by 16 to 23 points) at about 1.4% false positives. The earlier "no detection gain" came from the flaw.
+
+**Mislabelling operator at 10 minutes** (seeds 1-3, 85-120 min and 2-3 h):
+
+| Operator | 85-120 min | 2-3 h |
+|---|---|---|
+| Frozen | 0.76 / 19.3% | 0.72 / 20.8% |
+| Exact, no check | 0.93 / 1.1% | 0.91 / 1.3% |
+| Misses 30%, no check | 0.78 / 1.1% | 0.78 / 1.5% |
+| Misses 30%, check | 0.93 / 0.9% | 0.91 / 1.9% |
+
+(10% missed was not re-run.)
+
+**Operator at 60 minutes** (seeds 1-3, first 35 min after the re-baseline and the rest): exact 0.92 / 2.5% and 0.91 / 2.2%; misses 30% with the check 0.89 / 2.4% and 0.89 / 2.2%.
+
+**Timing drift, five seeds** (hours 2-3): **still not repaired.**
+
+| Seed | Frozen | Cross-fit, adaptive | Random validation rows |
+|---|---|---|---|
+| 7 | 0.47 / 8.9% | 0.45 / 3.0% | 0.61 / 29.9% |
+| 1 | 0.37 / 11.0% | 0.51 / 10.4% | 0.69 / 24.0% |
+| 2 | 0.53 / 9.9% | 0.60 / 9.7% | 0.54 / 16.2% |
+| 3 | 0.61 / 9.5% | 0.50 / 16.1% | 0.64 / 28.9% |
+| 4 | 0.34 / 10.6% | 0.47 / 6.9% | 0.40 / 6.9% |
+| mean | 0.46 / 10.0% | 0.51 / 9.2% | 0.58 / 21.2% |
+
+The cross-fit rule is 5 points up in detection on average, but up on three seeds and down on two, with one seed's false positives much worse: not a result to rely on. Random validation rows give more detection at about twice the frozen model's false positives. The verdict therefore did not come from the contaminated buffer.
+
+**Local against federated re-baseline** (seeds 7, 1, 2, plain thresholds): first 35 min local 0.88 / 3.7%, federated 0.85 / 3.9%; hours 2-3 local 0.91 / 1.4%, federated 0.84 / 2.3%. Local is still at least as good, but the gap is 7 points, not the 21 measured before, and the federated version also beats the frozen model (0.72 on these seeds).
+
+**Churn on low-rate devices** (`--churn 120`, devices 2 and 3, operator at 30 min, seeds 1 and 2):
+
+| Setup | First 35 min after | After that |
+|---|---|---|
+| Frozen | 0.72 / 20.8% | 0.67 / 25.0% |
+| Exact, no check | 0.87 / 1.6% | 0.90 / 2.3% |
+| Exact, check | 0.87 / 1.5% | 0.90 / 2.2% |
+| Misses 30%, no check | 0.69 / 1.4% | 0.65 / 2.1% |
+| Misses 30%, check | 0.86 / 1.4% | 0.86 / 2.0% |
+
+The churn tests now do exercise the check: with an exact operator it dropped about a quarter of the confirmed rows on devices 2 and 3 (2,700 to 3,100 of about 11,000), none of them attacks. False positives on those devices after the re-baseline stayed at 0.0% to 0.1%, with the check as without it (78% to 79% of their normal rows alerted before). The churn here still has one shape (same sizes, port 443); varied churn is untested.
+
+**What the check drops** (true labels, all runs with it): at 60 minutes and with the 10-minute mislabelling operator almost only attack rows, except one seed (seed 2) where it also dropped 4,633 normal rows, with an exact operator too, without changing the result. Under churn it also drops normal rows. It can miss many mislabelled rows: at 60 minutes on seed 3 it removed 20,439 of 46,932.
+
+**Still measured with the old buffer, not re-run:** drift C and the first results table, the timing-drift single-seed settings (last-fifth block, quantile and margin sweep), the two failed checks (`--rebaseline-drop-k`, `--rebaseline-drop-stretch`), the 10% mislabelling operator, the `--churn 20` runs, and churn on devices 6 and 8. Conclusions that rest only on those are unconfirmed.
+
 ## The drift-repair profile
 
-`--profile drift-repair` stands for `--rebaseline local --rebaseline-crossfit --rebaseline-adaptive --rebaseline-novel-persist 0.2 --min-rows 100`. `--operator-confirm-after` must still be given (it is the operator's action); explicit flags win, so `--rebaseline-novel-persist 0` turns the endpoint check off. It is for the new-service kind of drift, not timing drift. It was not tested together with `--profile hardened` or with federated rounds.
+`--profile drift-repair` stands for `--rebaseline local --rebaseline-crossfit --rebaseline-adaptive --rebaseline-novel-persist 0.2 --rebaseline-confirmed-only --min-rows 100` (`--no-rebaseline-confirmed-only` turns that part off). `--operator-confirm-after` must still be given (it is the operator's action); explicit flags win, so `--rebaseline-novel-persist 0` turns the endpoint check off. It is for the new-service kind of drift, not timing drift. It was not tested together with `--profile hardened` or with federated rounds.
 
 ```
 python -m live.lab_run --endless --speed 20 --hours 4.5 --seed 1 --model artifacts/ae_lab --drift-at 3600 --drift-kind new_service --drift-strength 10 --profile drift-repair --operator-confirm-after 1800 --operator-miss 0.3
