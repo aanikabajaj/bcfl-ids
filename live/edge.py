@@ -72,6 +72,9 @@ class EdgeAgent:
         self.extractor = FeatureExtractor()
         self.scorer = Scorer(bundle)
         self.vote = make_vote(bundle)
+        # Optional second vote over a longer stretch (a TimedVote), for traffic too sparse to reach the model's own vote minimum; an alert is raised
+        # when either vote raises one. Off unless set (see set_slow_vote and docs/SLOW_ATTACKER.md). It is kept when a new model is installed.
+        self.slow_vote: TimedVote | None = None
         self.threshold_mode, self.q, self.quarantine = threshold_mode, q, quarantine
         self.local_threshold: float | None = None
         self.lock = threading.Lock()   # the capture loop appends rows while a federated round reads them from another thread
@@ -94,6 +97,12 @@ class EdgeAgent:
         self._run_start: float | None = None
         self.counters = {"packets": 0, "alerts": 0, "flagged": 0, "kept_for_training": 0}
 
+    def set_slow_vote(self, seconds: float, min_rows: int) -> None:
+        """Add the second vote: more than half of the rows of the last `seconds` flagged, with at least `min_rows` rows in view."""
+        if seconds <= 0 or min_rows < 1:
+            raise ValueError("slow vote needs seconds > 0 and min_rows >= 1")
+        self.slow_vote = TimedVote(1_000_000, float(seconds), int(min_rows))   # bounded by time, not by a row count
+
     # ---------------------------------------------------------------- inference
     @property
     def threshold(self) -> float:
@@ -112,6 +121,8 @@ class EdgeAgent:
         thr = self.threshold
         flags = errs > thr
         alert_raw = self.vote.push_many(times, flags)
+        if self.slow_vote is not None:
+            alert_raw = alert_raw | self.slow_vote.push_many(times, flags)
         if self.novelty_k is not None:
             alert_raw = alert_raw | self._novelty(pkts, times)
         alert = alert_raw

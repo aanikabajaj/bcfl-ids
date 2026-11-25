@@ -115,6 +115,13 @@ class Run:
         return np.asarray(_json.loads(Path(path).read_text()).get(str(d), []), dtype=np.int64)
 
     def _make_agent(self, d: int):
+        agent = self._build_agent(d)
+        slow = getattr(self.a, "slow_vote", None)
+        if slow:
+            agent.set_slow_vote(slow[0], int(slow[1]))
+        return agent
+
+    def _build_agent(self, d: int):
         if d in self.attackers:
             from .poison import PoisonedAgent
             pa = PoisonedAgent(d, self.bundle, mode=self.a.attack, threshold_mode=self.a.threshold_mode, seed=self.a.seed)
@@ -447,6 +454,7 @@ def main() -> None:
     p.add_argument("--churn-session", type=float, default=0.0, help="each 5 min chunk's churn exchanges all start within one stretch of this many seconds (0 = spread over the chunk)")
     p.add_argument("--steady", type=float, default=0.0, help="endless mode: from --drift-at on, an attacker on the --steady-devices opens this many short upload exchanges per minute, evenly spaced, each with a new endpoint; the operator never notices it")
     p.add_argument("--steady-devices", type=int, nargs="*", default=None)
+    p.add_argument("--slow-vote", type=float, nargs=2, default=None, metavar=("SECONDS", "MIN_ROWS"), help="also alert when more than half the rows of the last SECONDS are flagged and there are at least MIN_ROWS of them; catches traffic too sparse for the model's own vote (10 20 suggested, docs/SLOW_ATTACKER.md; off by default)")
     p.add_argument("--churn-style", choices=["uniform", "varied"], default="uniform", help="uniform: every churn exchange has the same sizes and port; varied: duration, spacing, sizes and port differ per exchange")
     p.add_argument("--rebaseline-confirmed-only", action=argparse.BooleanOptionalAction, default=None, help="with --rebaseline: train only on rows from after the operator started confirming; older buffered rows were admitted by the detector alone and hold the attacks it missed (on in --profile drift-repair)")
     p.add_argument("--operator-miss", type=float, default=0.0, help="with --operator-confirm-after: probability that a 60 s stretch of attack traffic is wrongly confirmed as normal")
