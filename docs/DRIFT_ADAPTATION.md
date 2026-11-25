@@ -392,18 +392,28 @@ Last period (after the first 35 minutes), mean detection / false positives over 
 - **150 s sessions: the burst check mostly holds**, although it drops rows (4,900 to 9,600 a run, none of them attacks).
 - **60 s sessions: it fails completely.** It dropped exactly the rows the plain check dropped, and about half of those devices' normal rows alert. The likely reason is the rule itself: when most 60 s stretches hold no churn, the median is zero and the burst check is the plain check.
 
-Evenly spread attacker, share of its rows under an alert (devices 2 and 3, seeds 1 to 3):
+The evenly spread attacker: the share of its rows under an alert fell from 96-100% before the re-baseline to 5-8% after it, with every setting. **Those alert figures do not measure detection of this attacker, and the first reading of them (the re-baseline loses it whatever the check) was wrong.** See the next part.
 
-| | No check | Plain check | Burst check |
-|---|---|---|---|
-| Before the re-baseline | 96-100% | 96-100% | 96-100% |
-| After the re-baseline | 5-7% | 5-8% | 5-7% |
+### Why the attacker's alert figures mislead
 
-- **The re-baseline loses this attacker, whatever the check.** The plain check removed every one of its rows from the confirmed training rows (about 5,300 per device) and the result was the same as keeping them. So it is not only that the rows are learned as normal: the re-baselined model and threshold miss this traffic even when not trained on it. Why was not investigated.
-- The burst check kept all of those rows, as expected, and that made no measurable difference here.
-- Not shown: whether the same attacker would be caught after a re-baseline for a different drift. The attacker's short uploads may resemble the new service (500-byte requests every 2 s) closely enough, but that is a guess.
+- **It is too slow to raise an alert by itself, with the original model too.** An alert needs at least 20 rows from the device within 2 s, more than half of them flagged. The attacker gives about 15. With no drift, the original model flags about 80% of its rows but only 0.2% to 1.7% of them are under an alert. With the minimum lowered to 10 rows, 99% are (`python -m experiments_ae.steady_vote_probe`; on the same traffic without the attacker there were no false alerts, but lowering the minimum was not tested in full lab runs).
+- **The 96-100% before the re-baseline was the drift, not the attacker.** 96% to 98% of the normal rows on those devices were under an alert then too. The 5-8% afterwards is probably the lab's random attacks raising alerts while the attacker was sending.
 
-**What this means for the default.** In these runs the burst check was never meaningfully worse than the plain check, so `--profile drift-repair` still sets it. It is not a general answer to churn: a device whose new connections come in short sessions gets the plain check's false alarms. For such a device, `--rebaseline-novel-persist 0` (no check) avoids them, at the price of the protection against a mislabelling operator.
+So the question has to be asked per row. `python -m experiments_ae.steady_probe <seed> none|plain|absent` repeats the run up to the re-baseline on devices 2 and 3 and scores the same fresh traffic (one hour, with the new service, no random attacks) with the old and the new model. Share of the attacker's rows flagged, 2 devices x 3 seeds:
+
+| Model | Attacker rows flagged |
+|---|---|
+| Original model | 85% |
+| Re-baselined, no attacker before it | 41-74% |
+| Re-baselined, plain check removed its rows | 39-90% |
+| Re-baselined, trained on its rows (no check; the burst check keeps them too) | **2-4%** |
+
+- **The burst check lets this attacker be learned as normal.** It kept all of its rows, and afterwards almost none of them are flagged. The plain check prevents that. This is the cost expected when the burst check was designed.
+- **A re-baseline loses part of the detection even without the attacker** (85% to between 41% and 90%). The new threshold is stricter than the old one (0.40-0.54 against 1.00), so the loss comes from the retrained weights: the new model reconstructs this traffic much better (median error about 1 times the threshold instead of 5.8).
+- None of this changes an alert today, because the attacker stays under the 20-row minimum with every model. It would matter for a faster attacker spread the same way, or with a lower minimum; neither was run.
+- The probe used the no-check setting for "trained on its rows"; the burst check dropped no rows in these attacker runs. Not shown: other drift kinds.
+
+**What this means for the default.** `--profile drift-repair` still sets the burst check. It trades protection against an evenly spread attacker (row level) for fewer false alarms under steady churn. It is also not a general answer to churn: a device whose new connections come in short sessions gets the plain check's false alarms. For such a device, `--rebaseline-novel-persist 0` (no check) avoids them, at the price of the protection against a mislabelling operator.
 
 ## The drift-repair profile
 
