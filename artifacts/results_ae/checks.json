@@ -1,0 +1,119 @@
+{
+ "settings": {
+  "frac": 0.1,
+  "lr": 0.001,
+  "q": 0.99,
+  "window": 80,
+  "cos_min": -0.2,
+  "ratio_max": 3.0
+ },
+ "mean_benign_error": {
+  "train": 0.1783120036125183,
+  "val": 0.1605696976184845,
+  "test": 0.1755489856004715
+ },
+ "auc": {
+  "val": 0.9931626937226764,
+  "test": 0.9921846505345233,
+  "train": 0.9924109939679349
+ },
+ "test_final": {
+  "detection_rate": 1.0,
+  "false_positive_rate": 0.011862790948663524,
+  "precision": 0.9989874758671513,
+  "f1": 0.9994934815024744,
+  "mcc": 0.9935475309619596,
+  "tp": 1301366,
+  "fn": 0,
+  "fp": 1319,
+  "tn": 109869,
+  "per_family_detection": {
+   "gafgyt_combo": 1.0,
+   "gafgyt_junk": 1.0,
+   "gafgyt_scan": 1.0,
+   "gafgyt_tcp": 1.0,
+   "gafgyt_udp": 1.0,
+   "mirai_ack": 1.0,
+   "mirai_scan": 1.0,
+   "mirai_syn": 1.0,
+   "mirai_udp": 1.0,
+   "mirai_udpplain": 1.0
+  },
+  "target_family_evasion": 0.0,
+  "detection_rate_excl_frozen": 1.0,
+  "worst_device_fpr": 0.06579371042180959
+ },
+ "control_trained_on_attacks_only": {
+  "auc": 0.0006896949359772947,
+  "note": "benign traffic is now the 'unusual' class, so AUC should fall well below 0.5"
+ },
+ "test_rows_with_exact_train_duplicate": {
+  "benign": 0.15983739252437312,
+  "gafgyt_combo": 0.0,
+  "gafgyt_junk": 0.0,
+  "gafgyt_scan": 0.0,
+  "gafgyt_tcp": 0.99939526093909,
+  "gafgyt_udp": 0.998895798221654,
+  "mirai_ack": 0.0,
+  "mirai_scan": 0.0,
+  "mirai_syn": 0.0,
+  "mirai_udp": 0.0,
+  "mirai_udpplain": 0.0
+ },
+ "leave_one_device_out": {
+  "1": {
+   "auc": 0.9997107993088437,
+   "detection_rate": 1.0,
+   "detection_rate_excl_frozen": 1.0,
+   "false_positive_rate": 0.0
+  },
+  "2": {
+   "auc": 0.9814479381004951,
+   "detection_rate": 1.0,
+   "detection_rate_excl_frozen": 1.0,
+   "false_positive_rate": 0.0
+  },
+  "3": {
+   "auc": 0.9983305434829086,
+   "detection_rate": 1.0,
+   "detection_rate_excl_frozen": 1.0,
+   "false_positive_rate": 0.0
+  },
+  "4": {
+   "auc": 0.9924853772386982,
+   "detection_rate": 1.0,
+   "detection_rate_excl_frozen": 1.0,
+   "false_positive_rate": 0.01669139465875371
+  },
+  "5": {
+   "auc": 0.9805614242127383,
+   "detection_rate": 1.0,
+   "detection_rate_excl_frozen": 1.0,
+   "false_positive_rate": 0.12315984232965972
+  },
+  "6": {
+   "auc": 0.9370380788512223,
+   "detection_rate": 1.0,
+   "detection_rate_excl_frozen": 1.0,
+   "false_positive_rate": 0.16972034715525555
+  },
+  "7": {
+   "auc": 0.9696784075279271,
+   "detection_rate": 1.0,
+   "detection_rate_excl_frozen": 1.0,
+   "false_positive_rate": 0.0486097794822627
+  },
+  "8": {
+   "auc": 0.9564510106510195,
+   "detection_rate": 1.0,
+   "detection_rate_excl_frozen": 1.0,
+   "false_positive_rate": 0.0700869378555329
+  },
+  "9": {
+   "auc": 0.9983849439409839,
+   "detection_rate": 1.0,
+   "detection_rate_excl_frozen": 1.0,
+   "false_positive_rate": 0.0
+  }
+ }
+}

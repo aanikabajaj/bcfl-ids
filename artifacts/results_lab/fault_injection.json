@@ -1,0 +1,65 @@
+{
+ "baseline": {
+  "participants": 9,
+  "seconds": 0.15,
+  "version": 2
+ },
+ "agent_crash": {
+  "participants": 8,
+  "left_out": [
+   {
+    "device": 9,
+    "stage": "update",
+    "error": "RuntimeError: agent crashed"
+   }
+  ],
+  "round_published": true,
+  "seconds": 0.1
+ },
+ "agent_hang": {
+  "participants": 8,
+  "left_out": [
+   {
+    "device": 9,
+    "stage": "update",
+    "error": "no answer within 3 s"
+   }
+  ],
+  "round_published": true,
+  "round_seconds": 3.16,
+  "agent_timeout_s": 3.0
+ },
+ "bus_down": {
+  "first_round": {
+   "transport": "local-fallback",
+   "published": true
+  },
+  "second_round_within_cooldown": {
+   "transport": "local",
+   "published": true
+  },
+  "fallbacks": [
+   {
+    "round": 1,
+    "reason": "ConnectionError: bus is down"
+   }
+  ]
+ },
+ "chain_down": {
+  "rounds_completed_while_chain_down": 5,
+  "seconds_for_5_rounds": 0.6,
+  "pending_jobs": 5,
+  "chain_online": false,
+  "local_reputation_still_answers": 80,
+  "caught_up": true,
+  "catch_up_seconds": 0.44,
+  "consistent_with_local": true,
+  "failures_seen": 1
+ },
+ "coordinator_restart_with_unsent_verdicts": {
+  "jobs_on_disk_at_crash": 3,
+  "replayed_after_restart": true,
+  "replay_seconds": 0.35,
+  "entries_on_chain": 27
+ }
+}

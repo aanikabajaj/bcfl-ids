@@ -1,0 +1,404 @@
+{
+ "settings": {
+  "model": "C:\\Dev\\bcfl-ids\\artifacts\\ae_lab",
+  "split": "test",
+  "devices": null,
+  "speed": 20.0,
+  "tick": 0.1,
+  "seconds": 0.0,
+  "hours": 4.0,
+  "endless": true,
+  "federate": true,
+  "round_seconds": 600.0,
+  "registry": "artifacts\\registry_drift2_B_gated",
+  "threshold_mode": "global",
+  "lr": 0.0001,
+  "threshold_policy": "vote",
+  "train_margin": 0.0,
+  "retention_min": 0.9,
+  "anchor_rows": 300,
+  "anchor_primary": true,
+  "anchor_max": 1.25,
+  "drift_at": 3600.0,
+  "drift_gain": 1.0,
+  "drift_min": 0.05,
+  "drift_size": 1.0,
+  "novelty_k": 0,
+  "learn_seconds": 300.0,
+  "profiles": "",
+  "drift_kind": "timing",
+  "drift_strength": 2.0,
+  "min_rows": 500,
+  "operator_confirm_after": 0.0,
+  "oracle_clean": false,
+  "seed": 7,
+  "attack": "",
+  "attackers": null,
+  "chain_rpc": "",
+  "log": "runtime\\drift2_B_gated.jsonl",
+  "log_every": 30.0,
+  "out": "artifacts\\results_lab\\drift2_B_gated.json"
+ },
+ "stream_seconds": 14400.0,
+ "wall_seconds": 2027.7,
+ "packets": 21342725,
+ "packets_per_wall_second": 10525.8,
+ "raw": {
+  "detection_rate": 0.19862246269091482,
+  "false_positive_rate": 0.05403250410290219,
+  "tp": 528444,
+  "fn": 2132101,
+  "fp": 986120,
+  "tn": 17264376,
+  "per_family_detection": {
+   "gafgyt_combo": 0.15550381010819345,
+   "gafgyt_junk": 0.03727896783401655,
+   "gafgyt_scan": 0.05517584063324171,
+   "gafgyt_tcp": 0.2498599603708751,
+   "gafgyt_udp": 0.23327007477795342,
+   "mirai_ack": 0.3179779059840116,
+   "mirai_scan": 0.16640631945238185,
+   "mirai_syn": 0.24623248415093457,
+   "mirai_udp": 0.19500002253866508,
+   "mirai_udpplain": 0.26561405501599744
+  }
+ },
+ "smoothed": {
+  "detection_rate": 0.18463472709538836,
+  "false_positive_rate": 0.04823929168829165,
+  "tp": 491229,
+  "fn": 2169316,
+  "fp": 880391,
+  "tn": 17370105,
+  "per_family_detection": {
+   "gafgyt_combo": 0.1625156678571616,
+   "gafgyt_junk": 0.03875488085246141,
+   "gafgyt_scan": 0.047142177081125405,
+   "gafgyt_tcp": 0.22242891421214123,
+   "gafgyt_udp": 0.19649254711554576,
+   "mirai_ack": 0.351553566346726,
+   "mirai_scan": 0.17869978791226934,
+   "mirai_syn": 0.20228787985121763,
+   "mirai_udp": 0.16387412606326152,
+   "mirai_udpplain": 0.2558178670520353
+  }
+ },
+ "alert_onsets_during_normal_traffic": 29286,
+ "worst_tick_ms": {
+  "p50": 5.525800050236285,
+  "p95": 11.635980010032652,
+  "p99": 16.453828024677957,
+  "max": 1054.7311000409536
+ },
+ "tick_ms_while_a_round_runs": {
+  "p50": 8.458950003841892,
+  "p99": 33.08437299216163,
+  "max": 226.560499984771,
+  "ticks": 2072
+ },
+ "round_errors": [],
+ "rounds": [
+  {
+   "round": 1,
+   "skipped": "no drift: median share of normal rows flagged 0.007 < 0.05",
+   "version": null,
+   "drift_rate": 0.007011393514460999,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 2,
+   "skipped": "no drift: median share of normal rows flagged 0.013 < 0.05",
+   "version": null,
+   "drift_rate": 0.013,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 3,
+   "skipped": "no drift: median share of normal rows flagged 0.003 < 0.05",
+   "version": null,
+   "drift_rate": 0.0025,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 4,
+   "skipped": "no drift: median share of normal rows flagged 0.007 < 0.05",
+   "version": null,
+   "drift_rate": 0.007100591715976331,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 5,
+   "skipped": "no drift: median share of normal rows flagged 0.008 < 0.05",
+   "version": null,
+   "drift_rate": 0.008237716975581053,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 6,
+   "skipped": "no drift: median share of normal rows flagged 0.011 < 0.05",
+   "version": null,
+   "drift_rate": 0.011422044545973729,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 7,
+   "skipped": "no drift: median share of normal rows flagged 0.031 < 0.05",
+   "version": null,
+   "drift_rate": 0.030837004405286344,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 1,
+   "accepted": 9,
+   "version": null,
+   "skipped": true,
+   "retention_guard": {
+    "median_alert_ratio": 0.7547019124031067,
+    "limit": 0.9,
+    "reporting": 9
+   },
+   "seconds": 22.6,
+   "participants": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "failed_agents": [],
+   "transport": "local",
+   "rejected": [],
+   "reputation": {
+    "1": 72,
+    "2": 72,
+    "3": 72,
+    "4": 72,
+    "5": 72,
+    "6": 72,
+    "7": 72,
+    "8": 72,
+    "9": 72
+   }
+  },
+  {
+   "round": 2,
+   "accepted": 9,
+   "version": null,
+   "skipped": true,
+   "retention_guard": {
+    "median_alert_ratio": 0.7797341346740723,
+    "limit": 0.9,
+    "reporting": 9
+   },
+   "seconds": 9.57,
+   "participants": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "failed_agents": [],
+   "transport": "local",
+   "rejected": [],
+   "reputation": {
+    "1": 74,
+    "2": 74,
+    "3": 74,
+    "4": 74,
+    "5": 74,
+    "6": 74,
+    "7": 74,
+    "8": 74,
+    "9": 74
+   }
+  },
+  {
+   "round": 3,
+   "accepted": 9,
+   "version": 2,
+   "threshold": 1.92519873380661,
+   "voted_threshold": 1.92519873380661,
+   "threshold_clamped": false,
+   "model_hash": "0xe2ce34573099e37b81d9e68224e2c7a6a0e36c49ccfd6626d14fee083af5b13b",
+   "seconds": 9.7,
+   "participants": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "failed_agents": [],
+   "transport": "local",
+   "rejected": [],
+   "reputation": {
+    "1": 76,
+    "2": 76,
+    "3": 76,
+    "4": 76,
+    "5": 76,
+    "6": 76,
+    "7": 76,
+    "8": 76,
+    "9": 76
+   }
+  },
+  {
+   "round": 11,
+   "skipped": "no drift: median share of normal rows flagged 0.030 < 0.05",
+   "version": null,
+   "drift_rate": 0.029838709677419355,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 12,
+   "skipped": "no drift: median share of normal rows flagged 0.030 < 0.05",
+   "version": null,
+   "drift_rate": 0.030006523157208087,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 13,
+   "skipped": "no drift: median share of normal rows flagged 0.032 < 0.05",
+   "version": null,
+   "drift_rate": 0.03218465539661899,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 14,
+   "skipped": "no drift: median share of normal rows flagged 0.036 < 0.05",
+   "version": null,
+   "drift_rate": 0.03642206748794858,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 15,
+   "skipped": "no drift: median share of normal rows flagged 0.036 < 0.05",
+   "version": null,
+   "drift_rate": 0.03642206748794858,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 16,
+   "skipped": "no drift: median share of normal rows flagged 0.036 < 0.05",
+   "version": null,
+   "drift_rate": 0.03642206748794858,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 17,
+   "skipped": "no drift: median share of normal rows flagged 0.036 < 0.05",
+   "version": null,
+   "drift_rate": 0.03642206748794858,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 18,
+   "skipped": "no drift: median share of normal rows flagged 0.018 < 0.05",
+   "version": null,
+   "drift_rate": 0.0185,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 19,
+   "skipped": "no drift: median share of normal rows flagged 0.023 < 0.05",
+   "version": null,
+   "drift_rate": 0.023,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 20,
+   "skipped": "no drift: median share of normal rows flagged 0.036 < 0.05",
+   "version": null,
+   "drift_rate": 0.03642206748794858,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 21,
+   "skipped": "no drift: median share of normal rows flagged 0.036 < 0.05",
+   "version": null,
+   "drift_rate": 0.03642206748794858,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 22,
+   "skipped": "no drift: median share of normal rows flagged 0.036 < 0.05",
+   "version": null,
+   "drift_rate": 0.03642206748794858,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  },
+  {
+   "round": 23,
+   "skipped": "no drift: median share of normal rows flagged 0.036 < 0.05",
+   "version": null,
+   "drift_rate": 0.03642206748794858,
+   "transport": "local",
+   "rejected": [],
+   "reputation": {}
+  }
+ ],
+ "swaps": [
+  {
+   "stream_t": 6045.3,
+   "version": 2,
+   "threshold": 1.92519873380661
+  }
+ ],
+ "agent_restarts": {},
+ "attackers": [],
+ "attack": "",
+ "chain": null,
+ "final_model_version": 2,
+ "rss_mb": 1098.047488
+}

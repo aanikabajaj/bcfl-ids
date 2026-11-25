@@ -1,0 +1,87 @@
+{
+ "runs": [
+  {
+   "device": 7,
+   "repeat": 1,
+   "minutes_per_site": 3.0,
+   "local": {
+    "auc": NaN,
+    "detection_at_1pct_oracle_fpr": NaN,
+    "detection": NaN,
+    "false_positive_rate": NaN,
+    "raw_false_positive_rate": NaN
+   },
+   "local_diverged": 3,
+   "federated_3_sites": {
+    "diverged": true,
+    "auc": NaN,
+    "detection_at_1pct_oracle_fpr": NaN,
+    "detection": NaN,
+    "false_positive_rate": NaN,
+    "raw_false_positive_rate": NaN
+   },
+   "pooled_3_sites": {
+    "auc": 0.02873268409654813,
+    "detection_at_1pct_oracle_fpr": 0.0,
+    "detection": 0.994214316489198,
+    "false_positive_rate": 0.994931348646221,
+    "raw_false_positive_rate": 0.9987809572693442
+   },
+   "federated_9_sites": {
+    "auc": 0.8596069490439088,
+    "detection_at_1pct_oracle_fpr": 0.15301286391333785,
+    "detection": 0.055948790545946946,
+    "false_positive_rate": 0.002790966251764404,
+    "raw_false_positive_rate": 0.004223876128149194
+   },
+   "pooled_9_sites": {
+    "auc": 0.8830589703632896,
+    "detection_at_1pct_oracle_fpr": 0.7601403336000493,
+    "detection": 0.8491413799470672,
+    "false_positive_rate": 0.2352110868728346,
+    "raw_false_positive_rate": 0.27885067795885193
+   }
+  },
+  {
+   "device": 7,
+   "repeat": 1,
+   "minutes_per_site": 10.0,
+   "local": {
+    "auc": 0.2766712598103693,
+    "detection_at_1pct_oracle_fpr": 0.08818038201924457,
+    "detection": 0.9383065591596397,
+    "false_positive_rate": 0.7680004847655303,
+    "raw_false_positive_rate": 0.7820515562399305
+   },
+   "local_diverged": 0,
+   "federated_3_sites": {
+    "auc": 0.7824331418749151,
+    "detection_at_1pct_oracle_fpr": 0.13584046285468088,
+    "detection": 0.14433433864713485,
+    "false_positive_rate": 0.05956200008554686,
+    "raw_false_positive_rate": 0.0614440309679627
+   },
+   "pooled_3_sites": {
+    "auc": 0.7907187825188273,
+    "detection_at_1pct_oracle_fpr": 0.11792946390102788,
+    "detection": 0.7661106665846003,
+    "false_positive_rate": 0.11677146156807391,
+    "raw_false_positive_rate": 0.12626716283844475
+   },
+   "federated_9_sites": {
+    "auc": 0.8827988309340209,
+    "detection_at_1pct_oracle_fpr": 0.8160891241459962,
+    "detection": 0.7160091093740383,
+    "false_positive_rate": 0.0,
+    "raw_false_positive_rate": 0.0002566405748748877
+   },
+   "pooled_9_sites": {
+    "auc": 0.8836100942296774,
+    "detection_at_1pct_oracle_fpr": 0.8152889764264172,
+    "detection": 0.9913214747337971,
+    "false_positive_rate": 0.6836691047521279,
+    "raw_false_positive_rate": 0.6854655887762522
+   }
+  }
+ ]
+}

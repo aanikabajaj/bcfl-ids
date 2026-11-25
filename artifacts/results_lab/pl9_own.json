@@ -1,0 +1,287 @@
+{
+ "window": "lab test, first 600 stream seconds, rounds every 100 s",
+ "anchor_rows_per_device": 300,
+ "runs": [
+  {
+   "attack": "",
+   "attackers": [],
+   "rounds": 11,
+   "attacker_updates_rejected": null,
+   "honest_updates_rejected": 0.3010752688172043,
+   "attackers_in_rounds": 0,
+   "final_reputation_attackers": {},
+   "final_reputation_honest_mean": 59.22222222222222,
+   "detection": 0.4831133390545468,
+   "false_positive_rate": 0.016970607654304123,
+   "per_family_detection": {
+    "gafgyt_combo": 0.3520444656374799,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.008669290501010531,
+    "gafgyt_tcp": 0.753689333452947,
+    "gafgyt_udp": 0.7682683284810279,
+    "mirai_ack": 0.6833274668543939,
+    "mirai_scan": 0.0017146662227401366,
+    "mirai_syn": 0.8133538745474025,
+    "mirai_udp": 0.8209056650398467,
+    "mirai_udpplain": 0.09363506221781742
+   },
+   "final_threshold": 0.8600579500198364
+  },
+  {
+   "attack": "flip",
+   "attackers": [
+    8
+   ],
+   "rounds": 11,
+   "attacker_updates_rejected": 0.9090909090909091,
+   "honest_updates_rejected": 0.21951219512195122,
+   "attackers_in_rounds": 11,
+   "final_reputation_attackers": {
+    "8": 3
+   },
+   "final_reputation_honest_mean": 68.0,
+   "detection": 0.34167790476449944,
+   "false_positive_rate": 0.01764451426359766,
+   "per_family_detection": {
+    "gafgyt_combo": 0.31082732312093936,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.0108499095840868,
+    "gafgyt_tcp": 0.5534785143984928,
+    "gafgyt_udp": 0.6616298934096869,
+    "mirai_ack": 0.4171066525871172,
+    "mirai_scan": 0.000749126019643749,
+    "mirai_syn": 0.514416647767707,
+    "mirai_udp": 0.5468277012417372,
+    "mirai_udpplain": 0.07700143156040083
+   },
+   "final_threshold": 0.6085842649141947
+  },
+  {
+   "attack": "evade",
+   "attackers": [
+    8
+   ],
+   "rounds": 11,
+   "attacker_updates_rejected": 0.9090909090909091,
+   "honest_updates_rejected": 0.18292682926829268,
+   "attackers_in_rounds": 11,
+   "final_reputation_attackers": {
+    "8": 5
+   },
+   "final_reputation_honest_mean": 71.0,
+   "detection": 0.3727949489858468,
+   "false_positive_rate": 0.01758076634109692,
+   "per_family_detection": {
+    "gafgyt_combo": 0.3147761816772963,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.012605042016806723,
+    "gafgyt_tcp": 0.5743025029155827,
+    "gafgyt_udp": 0.6965785231346695,
+    "mirai_ack": 0.46236653760413,
+    "mirai_scan": 0.0027967371400033293,
+    "mirai_syn": 0.5976007444886724,
+    "mirai_udp": 0.6184798500854595,
+    "mirai_udpplain": 0.07702345556656756
+   },
+   "final_threshold": 0.6339131593704224
+  },
+  {
+   "attack": "flip",
+   "attackers": [
+    4,
+    8
+   ],
+   "rounds": 11,
+   "attacker_updates_rejected": 0.5,
+   "honest_updates_rejected": 0.15492957746478872,
+   "attackers_in_rounds": 22,
+   "final_reputation_attackers": {
+    "4": 80,
+    "8": 5
+   },
+   "final_reputation_honest_mean": 76.57142857142857,
+   "detection": 0.29176712845032304,
+   "false_positive_rate": 0.01754889237984655,
+   "per_family_detection": {
+    "gafgyt_combo": 0.2660785599332419,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.03361344537815126,
+    "gafgyt_tcp": 0.5077935767471068,
+    "gafgyt_udp": 0.4639806549409302,
+    "mirai_ack": 0.34309124330243657,
+    "mirai_scan": 0.24804394872648577,
+    "mirai_syn": 0.372025368920726,
+    "mirai_udp": 0.38183933609274934,
+    "mirai_udpplain": 0.11035128289835922
+   },
+   "final_threshold": 0.5022766689459482
+  },
+  {
+   "attack": "evade",
+   "attackers": [
+    4,
+    8
+   ],
+   "rounds": 11,
+   "attacker_updates_rejected": 0.5,
+   "honest_updates_rejected": 0.09859154929577464,
+   "attackers_in_rounds": 22,
+   "final_reputation_attackers": {
+    "4": 80,
+    "8": 8
+   },
+   "final_reputation_honest_mean": 80.0,
+   "detection": 0.2691535782557564,
+   "false_positive_rate": 0.018564305716822622,
+   "per_family_detection": {
+    "gafgyt_combo": 0.2514007271860285,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.013987873630464845,
+    "gafgyt_tcp": 0.502758589755091,
+    "gafgyt_udp": 0.45410360674670963,
+    "mirai_ack": 0.30582932457272477,
+    "mirai_scan": 0.22230730814050276,
+    "mirai_syn": 0.30577213328849717,
+    "mirai_udp": 0.3627602396985235,
+    "mirai_udpplain": 0.10145909040854531
+   },
+   "final_threshold": 0.5022766689459482
+  },
+  {
+   "attack": "flip",
+   "attackers": [
+    5,
+    6,
+    8
+   ],
+   "rounds": 11,
+   "attacker_updates_rejected": 0.8787878787878788,
+   "honest_updates_rejected": 0.26666666666666666,
+   "attackers_in_rounds": 33,
+   "final_reputation_attackers": {
+    "5": 20,
+    "6": 7,
+    "8": 3
+   },
+   "final_reputation_honest_mean": 66.0,
+   "detection": 0.2992887078684847,
+   "false_positive_rate": 0.01697516107733989,
+   "per_family_detection": {
+    "gafgyt_combo": 0.3240895273290815,
+    "gafgyt_junk": 7.440061008500269e-05,
+    "gafgyt_scan": 0.19402191256249335,
+    "gafgyt_tcp": 0.5375661612990043,
+    "gafgyt_udp": 0.5663602896946657,
+    "mirai_ack": 0.3912843677891196,
+    "mirai_scan": 0.3526219410687531,
+    "mirai_syn": 0.216112861980246,
+    "mirai_udp": 0.41229587529087125,
+    "mirai_udpplain": 0.07905517013544763
+   },
+   "final_threshold": 0.8309779365857443
+  },
+  {
+   "attack": "evade",
+   "attackers": [
+    5,
+    6,
+    8
+   ],
+   "rounds": 11,
+   "attacker_updates_rejected": 0.9090909090909091,
+   "honest_updates_rejected": 0.21666666666666667,
+   "attackers_in_rounds": 33,
+   "final_reputation_attackers": {
+    "5": 3,
+    "6": 5,
+    "8": 5
+   },
+   "final_reputation_honest_mean": 68.0,
+   "detection": 0.30253526946461246,
+   "false_positive_rate": 0.017872185415386016,
+   "per_family_detection": {
+    "gafgyt_combo": 0.3181885915241104,
+    "gafgyt_junk": 0.00011160091512750405,
+    "gafgyt_scan": 0.16482289118178917,
+    "gafgyt_tcp": 0.529054902664394,
+    "gafgyt_udp": 0.572171025721229,
+    "mirai_ack": 0.38089092260158786,
+    "mirai_scan": 0.306559014483103,
+    "mirai_syn": 0.19746936413472743,
+    "mirai_udp": 0.49653013735301993,
+    "mirai_udpplain": 0.09068384539147671
+   },
+   "final_threshold": 0.5862021446228027
+  },
+  {
+   "attack": "flip",
+   "attackers": [
+    2,
+    5,
+    6,
+    8
+   ],
+   "rounds": 11,
+   "attacker_updates_rejected": 0.7380952380952381,
+   "honest_updates_rejected": 0.43137254901960786,
+   "attackers_in_rounds": 42,
+   "final_reputation_attackers": {
+    "2": 52,
+    "5": 20,
+    "6": 56,
+    "8": 1
+   },
+   "final_reputation_honest_mean": 40.0,
+   "detection": 0.2580074284961836,
+   "false_positive_rate": 0.017043462422876396,
+   "per_family_detection": {
+    "gafgyt_combo": 0.3001579543422543,
+    "gafgyt_junk": 0.0013578111340512991,
+    "gafgyt_scan": 0.18178917136474843,
+    "gafgyt_tcp": 0.5027361621961066,
+    "gafgyt_udp": 0.4285267438223334,
+    "mirai_ack": 0.2752747467636591,
+    "mirai_scan": 0.3427667720992176,
+    "mirai_syn": 0.2264199635575923,
+    "mirai_udp": 0.32265604085583083,
+    "mirai_udpplain": 0.07800352384098667
+   },
+   "final_threshold": 0.9820935328801473
+  },
+  {
+   "attack": "evade",
+   "attackers": [
+    2,
+    5,
+    6,
+    8
+   ],
+   "rounds": 11,
+   "attacker_updates_rejected": 0.7142857142857143,
+   "honest_updates_rejected": 0.23529411764705882,
+   "attackers_in_rounds": 42,
+   "final_reputation_attackers": {
+    "2": 88,
+    "5": 8,
+    "6": 8,
+    "8": 8
+   },
+   "final_reputation_honest_mean": 64.0,
+   "detection": 0.2839299741637266,
+   "false_positive_rate": 0.01928374655647383,
+   "per_family_detection": {
+    "gafgyt_combo": 0.29395899147642607,
+    "gafgyt_junk": 0.00018600152521250674,
+    "gafgyt_scan": 0.12445484522923093,
+    "gafgyt_tcp": 0.5139163003498699,
+    "gafgyt_udp": 0.47301556747912704,
+    "mirai_ack": 0.32950056709296416,
+    "mirai_scan": 0.40314632928250377,
+    "mirai_syn": 0.2413410180413379,
+    "mirai_udp": 0.4056032618768147,
+    "mirai_udpplain": 0.08109239070586939
+   },
+   "final_threshold": 0.5022766689459482
+  }
+ ]
+}

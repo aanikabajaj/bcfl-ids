@@ -1,0 +1,32 @@
+{
+ "devices": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9
+ ],
+ "stream_seconds": 120.0,
+ "packets": 134028,
+ "packets_per_second": 1116.9,
+ "per_packet_latency_ms": {
+  "p50": 6.961891398532316,
+  "p95": 12.03051566844806,
+  "p99": 15.36745237594007,
+  "p999": 131.88692756998526,
+  "max": 165.6209520297125,
+  "mean": 7.556360929795258
+ },
+ "batch_ms": {
+  "p50": 1.8021500145550817,
+  "p99": 5.346023018355484,
+  "max": 148.86599994497374
+ },
+ "largest_batch_packets": 385,
+ "alerts": 183,
+ "note": "latency = wall time from a packet's arrival to the end of the batch that scored it, one Python thread for all devices; capture and network time not included"
+}

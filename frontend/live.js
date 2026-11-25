@@ -1,0 +1,200 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const MAX_POINTS = 300;
+  const COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#8a5bd6", "#d6a21b", "#c2427a", "#3aa7b8", "#7a8a2a", "#6b6b6b"];
+  const state = { running: false, devices: [], names: {}, series: {}, threshold: null, segments: [], ws: null, fam: {}, delays: [] };
+
+  async function api(path, options) {
+    const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...options });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
+    return res.json();
+  }
+
+  function fmt(x, d = 2) { return x == null ? "-" : Number(x).toFixed(d); }
+  function pct(x, d = 1) { return x == null ? "-" : (100 * x).toFixed(d) + "%"; }
+
+  function setControls(running) {
+    state.running = running;
+    $("go").textContent = running ? "Stop" : "Start";
+    $("scenario").disabled = running;
+    $("mode").disabled = running;
+    $("fed").disabled = running;
+    $("atk").disabled = running;
+    $("natk").disabled = running;
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    $("mode").value = mode;
+    $("labOpts").hidden = mode !== "lab";
+    $("rateWrap").hidden = mode === "lab";
+    $("roundsPanel").hidden = mode !== "lab";
+    $("modeNote").textContent = mode === "lab"
+      ? "Packets from the virtual lab go through the feature extractor and a lab-trained autoencoder, one edge agent per device. The traffic is simulated; every other stage is the real pipeline."
+      : "Recorded N-BaIoT traffic replayed through the autoencoder at a chosen rate. The pipeline is live; the traffic is a recording.";
+  }
+
+  function onRound(m) {
+    const feed = $("rounds"); if (feed.querySelector(".note")) feed.innerHTML = "";
+    const div = document.createElement("div"); div.className = "alert"; div.style.borderLeftColor = "var(--accent)"; div.style.background = "var(--raised)";
+    if (m.skipped) div.innerHTML = `<b>Round ${m.round} skipped</b><small>${m.skipped}</small>`;
+    else {
+      const rej = m.rejected && m.rejected.length ? `rejected by the trust gate: ${m.rejected.map((d) => state.names[d] || d).join(", ")}` : "no update rejected";
+      const rep = m.reputation ? Object.entries(m.reputation).map(([d, r]) => `${state.names[d] || d}: ${r}`).join(", ") : "";
+      const failed = m.failed_agents && m.failed_agents.length ? `. Left out of this round: ${m.failed_agents.map((f) => (state.names[f.device] || f.device) + " (" + f.error + ")").join("; ")}` : "";
+      div.innerHTML = `<b>Round ${m.round}: model v${m.version} is live</b> (${m.accepted} of ${(m.participants || []).length} updates accepted, ${m.seconds}s, new threshold ${Number(m.threshold).toPrecision(3)}${m.threshold_clamped ? ", clamped" : ""}, via ${m.transport || "local"})<small>${rej}${failed}<br>reputation after this round: ${rep}</small>`;
+    }
+    feed.prepend(div); while (feed.children.length > 20) feed.lastChild.remove();
+  }
+
+  function onRoundFailed(m) {
+    const feed = $("rounds"); if (feed.querySelector(".note")) feed.innerHTML = "";
+    const div = document.createElement("div"); div.className = "alert"; div.innerHTML = `<b>A round failed; the previous model stays live</b><small>${m.error}</small>`;
+    feed.prepend(div);
+  }
+
+  function updateCounters(c, status) {
+    const attackRows = c.tp + c.fn, benignRows = c.fp + c.tn;
+    $("tpr").textContent = attackRows ? pct(c.tp / attackRows) : "-";
+    $("tprSub").textContent = `${c.tp.toLocaleString()} of ${attackRows.toLocaleString()} attack rows flagged`;
+    $("fpr").textContent = benignRows ? pct(c.fp / benignRows, 2) : "-";
+    $("fprSub").textContent = `${c.fp.toLocaleString()} of ${benignRows.toLocaleString()} benign rows flagged`;
+  }
+
+  function draw() {
+    const cv = $("chart"), ctx = cv.getContext("2d");
+    const cs = getComputedStyle(document.documentElement);
+    const W = cv.width = cv.clientWidth * devicePixelRatio, H = cv.height = cv.clientHeight * devicePixelRatio;
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = `${11 * devicePixelRatio}px system-ui`;
+    const pad = { l: 48 * devicePixelRatio, r: 8 * devicePixelRatio, t: 8 * devicePixelRatio, b: 20 * devicePixelRatio };
+    const all = state.devices.flatMap((d) => state.series[d] || []).filter((v) => v > 0);
+    if (!all.length || state.threshold == null) return;
+    const lo = Math.log10(Math.min(...all, state.threshold) * 0.7), hi = Math.log10(Math.max(...all, state.threshold) * 1.4);
+    const y = (v) => pad.t + (1 - (Math.log10(Math.max(v, 1e-9)) - lo) / (hi - lo)) * (H - pad.t - pad.b);
+    const n = MAX_POINTS, x = (i) => pad.l + (i / (n - 1)) * (W - pad.l - pad.r);
+    ctx.strokeStyle = cs.getPropertyValue("--grid"); ctx.fillStyle = cs.getPropertyValue("--muted"); ctx.lineWidth = 1;
+    for (let p = Math.ceil(lo); p <= Math.floor(hi); p++) {
+      const yy = y(10 ** p); ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke(); ctx.fillText("1e" + p, 4, yy + 4);
+    }
+    // attack segments as shaded bands
+    ctx.fillStyle = "rgba(179,42,42,0.10)";
+    for (const s of state.segments) {
+      if (s.family === "benign") continue;
+      const a = Math.max(0, s.from), b = Math.min(n - 1, s.to);
+      if (b > a) ctx.fillRect(x(a), pad.t, x(b) - x(a), H - pad.t - pad.b);
+    }
+    ctx.strokeStyle = cs.getPropertyValue("--bad"); ctx.setLineDash([6 * devicePixelRatio, 4 * devicePixelRatio]); ctx.lineWidth = 1.5 * devicePixelRatio;
+    ctx.beginPath(); ctx.moveTo(pad.l, y(state.threshold)); ctx.lineTo(W - pad.r, y(state.threshold)); ctx.stroke(); ctx.setLineDash([]);
+    state.devices.forEach((d, k) => {
+      const s = state.series[d] || []; if (s.length < 2) return;
+      ctx.strokeStyle = COLORS[k % COLORS.length]; ctx.lineWidth = 1.6 * devicePixelRatio; ctx.beginPath();
+      s.forEach((v, i) => { const xx = x(n - s.length + i); i ? ctx.lineTo(xx, y(v)) : ctx.moveTo(xx, y(v)); }); ctx.stroke();
+    });
+  }
+
+  function onTick(m) {
+    state.threshold = m.threshold;
+    const idx = (state.segments.length ? state.segments[state.segments.length - 1].to : -1);
+    for (const s of m.series) {
+      const arr = (state.series[s.device] = state.series[s.device] || []);
+      arr.push(s.err_mean); if (arr.length > MAX_POINTS) arr.shift();
+    }
+    const last = state.segments[state.segments.length - 1];
+    const pos = Math.min(MAX_POINTS - 1, (state.series[m.series[0].device] || []).length - 1);
+    if (last && last.family === m.segment.family) last.to = pos; else state.segments.push({ family: m.segment.family, from: pos, to: pos });
+    // slide bands left once the window is full
+    if ((state.series[m.series[0].device] || []).length >= MAX_POINTS) for (const s of state.segments) { s.from -= 1; s.to -= 1; }
+    state.segments = state.segments.filter((s) => s.to >= 0);
+    const attack = m.segment.family !== "benign";
+    $("seg").textContent = m.segment.family; $("seg").className = "seg" + (attack ? " attack" : "");
+    $("segSub").textContent = `${m.segment.remaining}s left, stream time ${m.elapsed}s`;
+    updateCounters(m.counters);
+    $("lat").textContent = fmt(m.latency_ms, 1);
+    $("thr").textContent = Math.round(m.rows_per_s).toLocaleString();
+    $("thrSub").textContent = `rows per second across ${m.series.length} device${m.series.length > 1 ? "s" : ""}`;
+    $("ver").textContent = "v" + m.model_version;
+    $("verSub").textContent = `threshold ${m.threshold.toPrecision(3)}`;
+    draw();
+  }
+
+  function onAlert(m) {
+    const feed = $("alerts"); if (feed.querySelector(".note")) feed.innerHTML = "";
+    const div = document.createElement("div"); div.className = "alert";
+    const tf = m.top_features.slice(0, 3).map((f) => `${f.feature} (${f.error.toFixed(1)})`).join(", ");
+    div.innerHTML = `<b>${m.device_name}</b> at ${m.elapsed}s, error ${m.error.toPrecision(3)} over ${m.threshold.toPrecision(3)}<small>true traffic: ${m.true_family}. Worst features: ${tf}</small>`;
+    feed.prepend(div); while (feed.children.length > 30) feed.lastChild.remove();
+  }
+
+  function onDelay(m) {
+    state.delays.push(m);
+    const tb = $("delays").querySelector("tbody");
+    const tr = document.createElement("tr"); tr.innerHTML = `<td>${state.names[m.device] || m.device}</td><td>${m.family}</td><td class="n">${m.seconds}</td>`;
+    tb.prepend(tr); while (tb.children.length > 40) tb.lastChild.remove();
+  }
+
+  async function refreshFamilies() {
+    try {
+      const s = await api("/api/live/status");
+      const tb = $("fam").querySelector("tbody"); tb.innerHTML = "";
+      Object.entries(s.by_family).sort().forEach(([f, v]) => { const tr = document.createElement("tr"); tr.innerHTML = `<td>${f}</td><td class="n">${pct(v.total ? v.flagged / v.total : null)}</td><td class="n">${v.total.toLocaleString()}</td>`; tb.appendChild(tr); });
+      $("latSub").textContent = `p50 ${fmt(s.latency_ms.p50, 1)}  p95 ${fmt(s.latency_ms.p95, 1)}  p99 ${fmt(s.latency_ms.p99, 1)}`;
+    } catch (e) { /* the next poll will try again */ }
+  }
+
+  function connect() {
+    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/live`);
+    state.ws = ws;
+    ws.onopen = () => { $("conn").textContent = "connected"; };
+    ws.onclose = () => { $("conn").textContent = "reconnecting"; setTimeout(connect, 1500); };
+    ws.onmessage = (ev) => {
+      const m = JSON.parse(ev.data);
+      if (m.type === "tick") onTick(m);
+      else if (m.type === "alert") onAlert(m);
+      else if (m.type === "delay") onDelay(m);
+      else if (m.type === "round") onRound(m);
+      else if (m.type === "round_failed") onRoundFailed(m);
+      else if (m.type === "state") setControls(m.running);
+      else if (m.type === "hello") { setMode(m.status.mode || "replay"); setControls(m.status.running); $("ver").textContent = "v" + m.status.model_version; $("verSub").textContent = `threshold ${m.status.threshold.toPrecision(3)}`; }
+    };
+  }
+
+  async function loadOptions(mode) {
+    const o = await api("/api/live/options?mode=" + mode);
+    state.names = {};
+    for (const d of o.devices) state.names[d.id] = d.name;
+    state.devices = o.devices.map((d) => d.id);
+    $("legend").innerHTML = o.devices.map((d, k) => `<span><i style="background:${COLORS[k % COLORS.length]}"></i>${d.name}</span>`).join("") + `<span><i style="background:var(--bad)"></i>threshold</span>`;
+    $("scenario").innerHTML = Object.entries(o.scenarios).map(([k, v]) => `<option value="${k}">${k.replace(/_/g, " ")} (${v.reduce((a, s) => a + s.seconds, 0)}s)</option>`).join("");
+  }
+
+  function resetView() {
+    state.series = {}; state.segments = []; state.delays = [];
+    $("delays").querySelector("tbody").innerHTML = ""; $("alerts").innerHTML = '<span class="note">No alerts yet.</span>';
+    $("rounds").innerHTML = '<span class="note">Tick "live federated rounds" and start to see rounds here.</span>';
+    $("fam").querySelector("tbody").innerHTML = "";
+    const cv = $("chart"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
+  }
+
+  async function init() {
+    setMode("replay");
+    await loadOptions("replay");
+    $("mode").onchange = async () => { setMode($("mode").value); await loadOptions(state.mode); resetView(); };
+    $("rate").oninput = () => { $("rateLabel").textContent = $("rate").value; if (state.running && state.mode === "replay") api("/api/live/configure", { method: "POST", body: JSON.stringify({ rate: Number($("rate").value) }) }); };
+    $("go").onclick = async () => {
+      if (state.running) { await api("/api/live/stop", { method: "POST" }); return; }
+      resetView();
+      const body = { mode: state.mode, scenario: $("scenario").value };
+      if (state.mode === "lab") {
+        body.speed = Number($("speed").value); body.federate = $("fed").checked || $("atk").value !== ""; body.round_seconds = 60;
+        body.attack = $("atk").value; body.n_attackers = Number($("natk").value);
+        if ($("atk").value !== "") $("fed").checked = true;
+      }
+      else body.rate = Number($("rate").value);
+      await api("/api/live/start", { method: "POST", body: JSON.stringify(body) });
+    };
+    connect();
+    setInterval(refreshFamilies, 2000);
+  }
+  init().catch((e) => { $("conn").textContent = "error: " + e.message; });
+})();

@@ -1,0 +1,59 @@
+{
+ "clients": 9,
+ "rounds": 10,
+ "note": "per-transaction = the original ChainLedger (waits for every receipt); batched = live.chainqueue.BatchedChainLedger",
+ "instant_blocks": {
+  "per_transaction": {
+   "transactions": 110,
+   "gas": 11301581,
+   "round_blocked_s": {
+    "median": 0.20265626907348633,
+    "p95": 0.2464240789413452,
+    "max": 0.26167941093444824
+   }
+  },
+  "batched": {
+   "transactions": 11,
+   "gas": 7685156,
+   "round_blocked_s": {
+    "median": 0.0013259649276733398,
+    "p95": 0.02229379415512081,
+    "max": 0.03883647918701172
+   },
+   "commit_confirmed_after_s": {
+    "median": 0.028339385986328125,
+    "p95": 0.06436277627944945,
+    "max": 0.06888079643249512
+   },
+   "all_committed": true,
+   "consistent_with_local_mirror": true
+  }
+ },
+ "one_second_blocks": {
+  "per_transaction": {
+   "transactions": 110,
+   "gas": 11301581,
+   "round_blocked_s": {
+    "median": 10.082788348197937,
+    "p95": 10.14712905883789,
+    "max": 10.154963254928589
+   }
+  },
+  "batched": {
+   "transactions": 11,
+   "gas": 7685156,
+   "round_blocked_s": {
+    "median": 0.0021331310272216797,
+    "p95": 0.01769592761993406,
+    "max": 0.027521610260009766
+   },
+   "commit_confirmed_after_s": {
+    "median": 7.319894313812256,
+    "p95": 11.123494017124175,
+    "max": 11.542300462722778
+   },
+   "all_committed": true,
+   "consistent_with_local_mirror": true
+  }
+ }
+}

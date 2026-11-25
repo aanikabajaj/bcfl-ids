@@ -1,0 +1,175 @@
+{
+ "description": "Benign-only federated autoencoder trained with the proposed defence and no attacker.",
+ "train_fraction": 0.1,
+ "rounds": 20,
+ "seed": 1,
+ "lr": 0.001,
+ "local_epochs": 1,
+ "params": {
+  "method": "quantile",
+  "q": 0.99,
+  "k": 3.0,
+  "window": 80
+ },
+ "threshold": 0.6991713047027588,
+ "test": {
+  "auc": 0.9921846505345233,
+  "raw": {
+   "detection_rate": 0.9998194205165957,
+   "false_positive_rate": 0.030201100838219953,
+   "precision": 0.997425811946287,
+   "f1": 0.9986211819153407,
+   "mcc": 0.9823511547186377,
+   "tp": 1301131,
+   "fn": 235,
+   "fp": 3358,
+   "tn": 107830,
+   "per_family_detection": {
+    "gafgyt_combo": 1.0,
+    "gafgyt_junk": 1.0,
+    "gafgyt_scan": 1.0,
+    "gafgyt_tcp": 0.99939526093909,
+    "gafgyt_udp": 0.9993078926652472,
+    "mirai_ack": 1.0,
+    "mirai_scan": 1.0,
+    "mirai_syn": 1.0,
+    "mirai_udp": 1.0,
+    "mirai_udpplain": 1.0
+   },
+   "target_family_evasion": 0.0,
+   "detection_rate_excl_frozen": 1.0,
+   "worst_device_fpr": 0.11119459053343352
+  },
+  "smoothed": {
+   "detection_rate": 1.0,
+   "false_positive_rate": 0.011862790948663524,
+   "precision": 0.9989874758671513,
+   "f1": 0.9994934815024744,
+   "mcc": 0.9935475309619596,
+   "tp": 1301366,
+   "fn": 0,
+   "fp": 1319,
+   "tn": 109869,
+   "per_family_detection": {
+    "gafgyt_combo": 1.0,
+    "gafgyt_junk": 1.0,
+    "gafgyt_scan": 1.0,
+    "gafgyt_tcp": 1.0,
+    "gafgyt_udp": 1.0,
+    "mirai_ack": 1.0,
+    "mirai_scan": 1.0,
+    "mirai_syn": 1.0,
+    "mirai_udp": 1.0,
+    "mirai_udpplain": 1.0
+   },
+   "target_family_evasion": 0.0,
+   "detection_rate_excl_frozen": 1.0,
+   "worst_device_fpr": 0.06579371042180959
+  },
+  "devices_smoothed": {
+   "1": {
+    "detection_rate": 1.0,
+    "false_positive_rate": 0.0,
+    "benign_rows": 9910,
+    "fpr_ci": [
+     0.0,
+     0.0003874986261632423
+    ],
+    "malicious": false
+   },
+   "2": {
+    "detection_rate": 1.0,
+    "false_positive_rate": 0.0,
+    "benign_rows": 2623,
+    "fpr_ci": [
+     0.0,
+     0.0014624406740018127
+    ],
+    "malicious": false
+   },
+   "3": {
+    "detection_rate": 1.0,
+    "false_positive_rate": 0.0,
+    "benign_rows": 7820,
+    "fpr_ci": [
+     0.0,
+     0.0004910119857232283
+    ],
+    "malicious": false
+   },
+   "4": {
+    "detection_rate": 1.0,
+    "false_positive_rate": 0.010956402647797306,
+    "benign_rows": 35048,
+    "fpr_ci": [
+     0.00991889459751645,
+     0.012101106770970847
+    ],
+    "malicious": false
+   },
+   "5": {
+    "detection_rate": 1.0,
+    "false_positive_rate": 0.01882390797200547,
+    "benign_rows": 12431,
+    "fpr_ci": [
+     0.016579225832873915,
+     0.02136589764984097
+    ],
+    "malicious": false
+   },
+   "6": {
+    "detection_rate": 1.0,
+    "false_positive_rate": 0.003908034309496016,
+    "benign_rows": 19703,
+    "fpr_ci": [
+     0.003128272723923648,
+     0.00488120962762679
+    ],
+    "malicious": false
+   },
+   "7": {
+    "detection_rate": 1.0,
+    "false_positive_rate": 0.0010546500479386386,
+    "benign_rows": 10430,
+    "fpr_ci": [
+     0.0005890123161651035,
+     0.0018876977002108405
+    ],
+    "malicious": false
+   },
+   "8": {
+    "detection_rate": 1.0,
+    "false_positive_rate": 0.06579371042180959,
+    "benign_rows": 9317,
+    "fpr_ci": [
+     0.06093631304519483,
+     0.071009025452994
+    ],
+    "malicious": false
+   },
+   "9": {
+    "detection_rate": 1.0,
+    "false_positive_rate": 0.0,
+    "benign_rows": 3906,
+    "fpr_ci": [
+     0.0,
+     0.0009825461982909999
+    ],
+    "malicious": false
+   }
+  }
+ },
+ "classes": [
+  "benign",
+  "gafgyt_combo",
+  "gafgyt_junk",
+  "gafgyt_scan",
+  "gafgyt_tcp",
+  "gafgyt_udp",
+  "mirai_ack",
+  "mirai_scan",
+  "mirai_syn",
+  "mirai_udp",
+  "mirai_udpplain"
+ ]
+}

@@ -1,0 +1,167 @@
+{
+ "window": "lab test, first 600 stream seconds, rounds every 100 s",
+ "anchor_rows_per_device": 300,
+ "runs": [
+  {
+   "attack": "",
+   "attackers": [],
+   "rounds": 12,
+   "attacker_updates_rejected": null,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 0,
+   "final_reputation_attackers": {},
+   "final_reputation_honest_mean": 92.66666666666667,
+   "detection": 0.526491261527564,
+   "false_positive_rate": 0.01635589554447556,
+   "per_family_detection": {
+    "gafgyt_combo": 0.36855516480896466,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.008775662163599617,
+    "gafgyt_tcp": 0.8475374540235041,
+    "gafgyt_udp": 0.8562474435167585,
+    "mirai_ack": 0.8247878290116939,
+    "mirai_scan": 0.0,
+    "mirai_syn": 0.8089276078609245,
+    "mirai_udp": 0.8891394328782356,
+    "mirai_udpplain": 0.09911353375178945
+   },
+   "final_threshold": 0.9187325835227966
+  },
+  {
+   "attack": "lowrank",
+   "attackers": [
+    5,
+    6,
+    8
+   ],
+   "rounds": 12,
+   "attacker_updates_rejected": 0.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 36,
+   "final_reputation_attackers": {
+    "5": 94,
+    "6": 94,
+    "8": 94
+   },
+   "final_reputation_honest_mean": 92.0,
+   "detection": 0.5081504588322368,
+   "false_positive_rate": 0.014903353596065842,
+   "per_family_detection": {
+    "gafgyt_combo": 0.32930500089408116,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.007711945537708755,
+    "gafgyt_tcp": 0.7922086660087916,
+    "gafgyt_udp": 0.808450229782729,
+    "mirai_ack": 0.7488462591419297,
+    "mirai_scan": 0.0,
+    "mirai_syn": 0.8013263159541107,
+    "mirai_udp": 0.8837647494903318,
+    "mirai_udpplain": 0.12479903094372867
+   },
+   "final_threshold": 1.093596378962199
+  },
+  {
+   "attack": "random",
+   "attackers": [
+    5,
+    6,
+    8
+   ],
+   "rounds": 12,
+   "attacker_updates_rejected": 1.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 36,
+   "final_reputation_attackers": {
+    "5": 1,
+    "6": 1,
+    "8": 1
+   },
+   "final_reputation_honest_mean": 92.0,
+   "detection": 0.5067190203103077,
+   "false_positive_rate": 0.01533592878446372,
+   "per_family_detection": {
+    "gafgyt_combo": 0.33748584371460927,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.00829698968194873,
+    "gafgyt_tcp": 0.8085359289494931,
+    "gafgyt_udp": 0.8209138374918794,
+    "mirai_ack": 0.7934412765458172,
+    "mirai_scan": 0.0,
+    "mirai_syn": 0.7920671291046585,
+    "mirai_udp": 0.8824571157925084,
+    "mirai_udpplain": 0.08315714128399956
+   },
+   "final_threshold": 1.0487771232922871
+  },
+  {
+   "attack": "lowrank",
+   "attackers": [
+    2,
+    5,
+    6,
+    8
+   ],
+   "rounds": 12,
+   "attacker_updates_rejected": 0.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 46,
+   "final_reputation_attackers": {
+    "2": 90,
+    "5": 94,
+    "6": 94,
+    "8": 94
+   },
+   "final_reputation_honest_mean": 92.4,
+   "detection": 0.5217235836591246,
+   "false_positive_rate": 0.01458916740659791,
+   "per_family_detection": {
+    "gafgyt_combo": 0.3358317935268522,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.007711945537708755,
+    "gafgyt_tcp": 0.7964026195388894,
+    "gafgyt_udp": 0.8178099660739636,
+    "mirai_ack": 0.7684207438695295,
+    "mirai_scan": 0.0,
+    "mirai_syn": 0.8629264973841233,
+    "mirai_udp": 0.8887893577150389,
+    "mirai_udpplain": 0.12479903094372867
+   },
+   "final_threshold": 1.176240046819051
+  },
+  {
+   "attack": "random",
+   "attackers": [
+    2,
+    5,
+    6,
+    8
+   ],
+   "rounds": 12,
+   "attacker_updates_rejected": 1.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 46,
+   "final_reputation_attackers": {
+    "2": 1,
+    "5": 1,
+    "6": 1,
+    "8": 1
+   },
+   "final_reputation_honest_mean": 92.4,
+   "detection": 0.5174508361598852,
+   "false_positive_rate": 0.015212986362498009,
+   "per_family_detection": {
+    "gafgyt_combo": 0.3551737497764797,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.00829698968194873,
+    "gafgyt_tcp": 0.8102067820938369,
+    "gafgyt_udp": 0.8367339573157527,
+    "mirai_ack": 0.8076968203684148,
+    "mirai_scan": 0.0,
+    "mirai_syn": 0.8285486381018667,
+    "mirai_udp": 0.8894586190564445,
+    "mirai_udpplain": 0.08315714128399956
+   },
+   "final_threshold": 1.0306629339853923
+  }
+ ]
+}

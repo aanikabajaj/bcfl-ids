@@ -1,0 +1,189 @@
+{
+ "settings": {
+  "model": "artifacts/ae_lab",
+  "own_model": [],
+  "split": "test",
+  "devices": null,
+  "speed": 20.0,
+  "tick": 0.1,
+  "seconds": 0.0,
+  "hours": 3.0,
+  "endless": true,
+  "federate": false,
+  "round_seconds": 120.0,
+  "registry": "C:\\Dev\\bcfl-ids\\artifacts\\registry_run",
+  "threshold_mode": "global",
+  "lr": 0.0001,
+  "threshold_policy": "vote",
+  "train_margin": 0.0,
+  "retention_min": 0.0,
+  "anchor_rows": 0,
+  "rank_min": null,
+  "attack_gap": null,
+  "peer_min": null,
+  "attack_replay_rows": 0,
+  "attack_min": 0.9,
+  "rebaseline_q": 0.99,
+  "rebaseline_margin": 1.0,
+  "rebaseline_crossfit": false,
+  "rebaseline_adaptive": false,
+  "rebaseline_q_lo": 0.97,
+  "rebaseline_tail_ratio": 3.0,
+  "rebaseline_folds": 5,
+  "rebaseline_block_val": false,
+  "profile": "",
+  "hold_rounds": false,
+  "update_rows": 0,
+  "anchor_own": false,
+  "anchor_primary": false,
+  "anchor_max": 1.25,
+  "drift_at": 3600.0,
+  "drift_gain": 1.0,
+  "drift_min": 0.0,
+  "drift_size": 1.0,
+  "novelty_k": 0,
+  "learn_seconds": 300.0,
+  "profiles": "",
+  "drift_kind": "new_service",
+  "drift_strength": 10.0,
+  "min_rows": 100,
+  "operator_confirm_after": 600.0,
+  "rebaseline": "",
+  "rebaseline_after": 900.0,
+  "threshold_rule": "voted",
+  "threshold_q": 0.995,
+  "threshold_trim_sites": 0,
+  "oracle_clean": false,
+  "seed": 3,
+  "attack": "",
+  "attackers": null,
+  "chain_rpc": "",
+  "log": "runtime/dr_A_fr3.jsonl",
+  "log_every": 60.0,
+  "out": "artifacts/results_lab/A_fr3.json",
+  "own_models": {}
+ },
+ "stream_seconds": 10800.0,
+ "wall_seconds": 1118.0,
+ "packets": 4311340,
+ "packets_per_wall_second": 3856.4,
+ "raw": {
+  "detection_rate": 0.6839752726443448,
+  "false_positive_rate": 0.2182720016905783,
+  "tp": 839778,
+  "fn": 388012,
+  "fp": 656916,
+  "tn": 2352705,
+  "per_family_detection": {
+   "gafgyt_combo": 0.6494125571574761,
+   "gafgyt_junk": 0.04775771219758887,
+   "gafgyt_scan": 0.12277404036406807,
+   "gafgyt_tcp": 0.8085018101096438,
+   "gafgyt_udp": 0.9590786243320748,
+   "mirai_ack": 0.9153974724601865,
+   "mirai_scan": 0.22732376362474305,
+   "mirai_syn": 0.9926676208301222,
+   "mirai_udp": 0.9200973627721558,
+   "mirai_udpplain": 0.6952310702030082
+  }
+ },
+ "smoothed": {
+  "detection_rate": 0.7060702563141905,
+  "false_positive_rate": 0.15619043062232754,
+  "tp": 866906,
+  "fn": 360884,
+  "fp": 470074,
+  "tn": 2539547,
+  "per_family_detection": {
+   "gafgyt_combo": 0.6762393295249939,
+   "gafgyt_junk": 0.012830551885022594,
+   "gafgyt_scan": 0.019410368025326474,
+   "gafgyt_tcp": 0.9455099945022458,
+   "gafgyt_udp": 0.9848775556518331,
+   "mirai_ack": 0.984488341433008,
+   "mirai_scan": 0.15587915219982382,
+   "mirai_syn": 0.9900033028734999,
+   "mirai_udp": 0.9509800163549014,
+   "mirai_udpplain": 0.7120011895355854
+  }
+ },
+ "alert_onsets_during_normal_traffic": 307873,
+ "normal_rows_and_alerted_by_phase_device": {
+  "pre": {
+   "1": [
+    128204,
+    64300
+   ],
+   "2": [
+    69177,
+    61850
+   ],
+   "3": [
+    68012,
+    60045
+   ],
+   "4": [
+    442983,
+    70390
+   ],
+   "5": [
+    554367,
+    34883
+   ],
+   "6": [
+    527369,
+    47353
+   ],
+   "7": [
+    287579,
+    50946
+   ],
+   "8": [
+    855981,
+    11101
+   ],
+   "9": [
+    75949,
+    69206
+   ]
+  }
+ },
+ "false_alert_onsets_by_device": {
+  "1": 6847,
+  "2": 5822,
+  "3": 6726,
+  "4": 1845,
+  "5": 2322,
+  "6": 2728,
+  "7": 6353,
+  "8": 548,
+  "9": 3421
+ },
+ "benign_rows_by_device": {
+  "1": 128204,
+  "2": 69177,
+  "3": 68012,
+  "4": 442983,
+  "5": 554367,
+  "6": 527369,
+  "7": 287579,
+  "8": 855981,
+  "9": 75949
+ },
+ "worst_tick_ms": {
+  "p50": 2.5637999642640352,
+  "p95": 6.683770020026712,
+  "p99": 11.217668968020005,
+  "max": 1410.7397999614477
+ },
+ "tick_ms_while_a_round_runs": null,
+ "round_errors": [],
+ "rounds": [],
+ "swaps": [],
+ "agent_restarts": {},
+ "attackers": [],
+ "attack": "",
+ "chain": null,
+ "final_model_version": 1,
+ "rss_mb": 740.51584
+}

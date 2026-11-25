@@ -1,0 +1,517 @@
+{
+ "budget": 40.0,
+ "per_device": [
+  {
+   "device": 1,
+   "chosen_delay_s": 0.0,
+   "by_delay": {
+    "0.0": {
+     "events": 20,
+     "noticed": 15,
+     "median_latency_s": 0.42647459716317826,
+     "p90_latency_s": 2.8588694627898805,
+     "false_alerts_per_hour": 12.093822726764122,
+     "row_detection": 0.805774055534682
+    },
+    "2.0": {
+     "events": 20,
+     "noticed": 15,
+     "median_latency_s": 2.4318906072840036,
+     "p90_latency_s": 4.861753378795766,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.690099021901172
+    },
+    "5.0": {
+     "events": 20,
+     "noticed": 14,
+     "median_latency_s": 5.426770692197351,
+     "p90_latency_s": 7.792054980011381,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.5503411831723369
+    },
+    "10.0": {
+     "events": 20,
+     "noticed": 12,
+     "median_latency_s": 10.368617461189388,
+     "p90_latency_s": 11.892268854031864,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.34567976050516924
+    },
+    "20.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    },
+    "40.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    }
+   }
+  },
+  {
+   "device": 2,
+   "chosen_delay_s": 0.0,
+   "by_delay": {
+    "0.0": {
+     "events": 20,
+     "noticed": 15,
+     "median_latency_s": 0.5709550425162888,
+     "p90_latency_s": 5.679559283452907,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.6780897311778046
+    },
+    "2.0": {
+     "events": 20,
+     "noticed": 14,
+     "median_latency_s": 2.5461083500413224,
+     "p90_latency_s": 4.712895289581138,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.578358951235362
+    },
+    "5.0": {
+     "events": 20,
+     "noticed": 13,
+     "median_latency_s": 5.52047728702928,
+     "p90_latency_s": 7.731018552260139,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.4509767515881331
+    },
+    "10.0": {
+     "events": 20,
+     "noticed": 11,
+     "median_latency_s": 10.493676707341365,
+     "p90_latency_s": 10.735140268539908,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.28974974470511783
+    },
+    "20.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    },
+    "40.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    }
+   }
+  },
+  {
+   "device": 3,
+   "chosen_delay_s": 0.0,
+   "by_delay": {
+    "0.0": {
+     "events": 20,
+     "noticed": 17,
+     "median_latency_s": 0.4150888453968946,
+     "p90_latency_s": 4.066916501882225,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.8514314240444512
+    },
+    "2.0": {
+     "events": 20,
+     "noticed": 16,
+     "median_latency_s": 2.419772642327189,
+     "p90_latency_s": 5.954969204413828,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.7296572830074013
+    },
+    "5.0": {
+     "events": 20,
+     "noticed": 14,
+     "median_latency_s": 5.411955495321308,
+     "p90_latency_s": 8.289733954540862,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.5902806415905194
+    },
+    "10.0": {
+     "events": 20,
+     "noticed": 13,
+     "median_latency_s": 10.40520507718793,
+     "p90_latency_s": 13.008787781046705,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.3724849695049161
+    },
+    "20.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    },
+    "40.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    }
+   }
+  },
+  {
+   "device": 4,
+   "chosen_delay_s": 5.0,
+   "by_delay": {
+    "0.0": {
+     "events": 20,
+     "noticed": 16,
+     "median_latency_s": 0.48599933686728036,
+     "p90_latency_s": 3.8759998550422097,
+     "false_alerts_per_hour": 126.13844157810573,
+     "row_detection": 0.7197915473599816
+    },
+    "2.0": {
+     "events": 20,
+     "noticed": 16,
+     "median_latency_s": 2.4979832691878983,
+     "p90_latency_s": 6.590065215845243,
+     "false_alerts_per_hour": 114.67131052555067,
+     "row_detection": 0.5890123315389608
+    },
+    "5.0": {
+     "events": 20,
+     "noticed": 14,
+     "median_latency_s": 5.394702016070369,
+     "p90_latency_s": 15.552129783671269,
+     "false_alerts_per_hour": 17.2006965788326,
+     "row_detection": 0.4445367082808384
+    },
+    "10.0": {
+     "events": 20,
+     "noticed": 10,
+     "median_latency_s": 10.285181068482416,
+     "p90_latency_s": 10.595410606317637,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.2863551330508151
+    },
+    "20.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    },
+    "40.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    }
+   }
+  },
+  {
+   "device": 5,
+   "chosen_delay_s": 0.0,
+   "by_delay": {
+    "0.0": {
+     "events": 20,
+     "noticed": 12,
+     "median_latency_s": 0.42826556845466257,
+     "p90_latency_s": 2.6006437808711786,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.588785135597733
+    },
+    "2.0": {
+     "events": 20,
+     "noticed": 12,
+     "median_latency_s": 2.4335957177381715,
+     "p90_latency_s": 4.6111976366033565,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.43245787531855007
+    },
+    "5.0": {
+     "events": 20,
+     "noticed": 9,
+     "median_latency_s": 5.324713322355819,
+     "p90_latency_s": 5.811103421789812,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.3527442851165798
+    },
+    "10.0": {
+     "events": 20,
+     "noticed": 9,
+     "median_latency_s": 10.334036321612075,
+     "p90_latency_s": 10.813334671381018,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.23210414210185995
+    },
+    "20.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    },
+    "40.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    }
+   }
+  },
+  {
+   "device": 6,
+   "chosen_delay_s": 0.0,
+   "by_delay": {
+    "0.0": {
+     "events": 20,
+     "noticed": 15,
+     "median_latency_s": 0.7226954646994272,
+     "p90_latency_s": 2.9458467546774045,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.7808147460339412
+    },
+    "2.0": {
+     "events": 20,
+     "noticed": 15,
+     "median_latency_s": 3.4656082945148228,
+     "p90_latency_s": 7.428068076284034,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.5856332852598929
+    },
+    "5.0": {
+     "events": 20,
+     "noticed": 13,
+     "median_latency_s": 6.221552584449455,
+     "p90_latency_s": 8.614323184577735,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.4413141829820021
+    },
+    "10.0": {
+     "events": 20,
+     "noticed": 10,
+     "median_latency_s": 10.777676161866111,
+     "p90_latency_s": 13.354278945538862,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.26618527372226725
+    },
+    "20.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    },
+    "40.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    }
+   }
+  },
+  {
+   "device": 7,
+   "chosen_delay_s": 0.0,
+   "by_delay": {
+    "0.0": {
+     "events": 20,
+     "noticed": 16,
+     "median_latency_s": 0.6750782907556641,
+     "p90_latency_s": 8.102848759211156,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.669659601068364
+    },
+    "2.0": {
+     "events": 20,
+     "noticed": 13,
+     "median_latency_s": 2.4736418674765446,
+     "p90_latency_s": 4.648877245006588,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.5612547593339774
+    },
+    "5.0": {
+     "events": 20,
+     "noticed": 12,
+     "median_latency_s": 5.456481557982443,
+     "p90_latency_s": 7.147289904352147,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.451827015968631
+    },
+    "10.0": {
+     "events": 20,
+     "noticed": 10,
+     "median_latency_s": 10.385451191627908,
+     "p90_latency_s": 10.858297917946766,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.29803943854066034
+    },
+    "20.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    },
+    "40.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    }
+   }
+  },
+  {
+   "device": 8,
+   "chosen_delay_s": 0.0,
+   "by_delay": {
+    "0.0": {
+     "events": 20,
+     "noticed": 14,
+     "median_latency_s": 0.6759199321504639,
+     "p90_latency_s": 11.075311511928714,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.4615593408848667
+    },
+    "2.0": {
+     "events": 20,
+     "noticed": 5,
+     "median_latency_s": 4.134447042220927,
+     "p90_latency_s": 5.491903805705806,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.15025388775976325
+    },
+    "5.0": {
+     "events": 20,
+     "noticed": 4,
+     "median_latency_s": 10.31610770475254,
+     "p90_latency_s": 14.470933332357891,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.06430940543260223
+    },
+    "10.0": {
+     "events": 20,
+     "noticed": 2,
+     "median_latency_s": 12.255752764453064,
+     "p90_latency_s": 13.880079485062742,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.018404379977623453
+    },
+    "20.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    },
+    "40.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    }
+   }
+  },
+  {
+   "device": 9,
+   "chosen_delay_s": 0.0,
+   "by_delay": {
+    "0.0": {
+     "events": 20,
+     "noticed": 15,
+     "median_latency_s": 0.7420089898532751,
+     "p90_latency_s": 4.500553519278764,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.7481839593405231
+    },
+    "2.0": {
+     "events": 20,
+     "noticed": 14,
+     "median_latency_s": 2.6225986176768856,
+     "p90_latency_s": 6.847495166134288,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.6256353043262675
+    },
+    "5.0": {
+     "events": 20,
+     "noticed": 14,
+     "median_latency_s": 5.631260275452405,
+     "p90_latency_s": 11.432110874798855,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.4899219040535515
+    },
+    "10.0": {
+     "events": 20,
+     "noticed": 11,
+     "median_latency_s": 10.341338890624684,
+     "p90_latency_s": 11.410028084672376,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.3054047353415148
+    },
+    "20.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    },
+    "40.0": {
+     "events": 20,
+     "noticed": 0,
+     "median_latency_s": null,
+     "p90_latency_s": null,
+     "false_alerts_per_hour": 0.0,
+     "row_detection": 0.0
+    }
+   }
+  }
+ ],
+ "fixed_delay_totals": {
+  "0.0": {
+   "events": 180,
+   "noticed": 135
+  },
+  "2.0": {
+   "events": 180,
+   "noticed": 120
+  },
+  "5.0": {
+   "events": 180,
+   "noticed": 107
+  },
+  "10.0": {
+   "events": 180,
+   "noticed": 88
+  },
+  "20.0": {
+   "events": 180,
+   "noticed": 0
+  },
+  "40.0": {
+   "events": 180,
+   "noticed": 0
+  }
+ }
+}

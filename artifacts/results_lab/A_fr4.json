@@ -1,0 +1,189 @@
+{
+ "settings": {
+  "model": "artifacts/ae_lab",
+  "own_model": [],
+  "split": "test",
+  "devices": null,
+  "speed": 20.0,
+  "tick": 0.1,
+  "seconds": 0.0,
+  "hours": 3.0,
+  "endless": true,
+  "federate": false,
+  "round_seconds": 120.0,
+  "registry": "C:\\Dev\\bcfl-ids\\artifacts\\registry_run",
+  "threshold_mode": "global",
+  "lr": 0.0001,
+  "threshold_policy": "vote",
+  "train_margin": 0.0,
+  "retention_min": 0.0,
+  "anchor_rows": 0,
+  "rank_min": null,
+  "attack_gap": null,
+  "peer_min": null,
+  "attack_replay_rows": 0,
+  "attack_min": 0.9,
+  "rebaseline_q": 0.99,
+  "rebaseline_margin": 1.0,
+  "rebaseline_crossfit": false,
+  "rebaseline_adaptive": false,
+  "rebaseline_q_lo": 0.97,
+  "rebaseline_tail_ratio": 3.0,
+  "rebaseline_folds": 5,
+  "rebaseline_block_val": false,
+  "profile": "",
+  "hold_rounds": false,
+  "update_rows": 0,
+  "anchor_own": false,
+  "anchor_primary": false,
+  "anchor_max": 1.25,
+  "drift_at": 3600.0,
+  "drift_gain": 1.0,
+  "drift_min": 0.0,
+  "drift_size": 1.0,
+  "novelty_k": 0,
+  "learn_seconds": 300.0,
+  "profiles": "",
+  "drift_kind": "new_service",
+  "drift_strength": 10.0,
+  "min_rows": 100,
+  "operator_confirm_after": 600.0,
+  "rebaseline": "",
+  "rebaseline_after": 900.0,
+  "threshold_rule": "voted",
+  "threshold_q": 0.995,
+  "threshold_trim_sites": 0,
+  "oracle_clean": false,
+  "seed": 4,
+  "attack": "",
+  "attackers": null,
+  "chain_rpc": "",
+  "log": "runtime/dr_A_fr4.jsonl",
+  "log_every": 60.0,
+  "out": "artifacts/results_lab/A_fr4.json",
+  "own_models": {}
+ },
+ "stream_seconds": 10800.0,
+ "wall_seconds": 1134.8,
+ "packets": 4494362,
+ "packets_per_wall_second": 3960.5,
+ "raw": {
+  "detection_rate": 0.6553171890904447,
+  "false_positive_rate": 0.21112711271765822,
+  "tp": 846601,
+  "fn": 445294,
+  "fp": 661172,
+  "tn": 2470458,
+  "per_family_detection": {
+   "gafgyt_combo": 0.5502890564251665,
+   "gafgyt_junk": 0.047761390860935886,
+   "gafgyt_scan": 0.1394922654018218,
+   "gafgyt_tcp": 0.7650812763395545,
+   "gafgyt_udp": 0.9237688480968724,
+   "mirai_ack": 0.8710366589493068,
+   "mirai_scan": 0.20876391255194815,
+   "mirai_syn": 0.9599979745809915,
+   "mirai_udp": 0.8697964264330508,
+   "mirai_udpplain": 0.5022680222055197
+  }
+ },
+ "smoothed": {
+  "detection_rate": 0.6806505172633999,
+  "false_positive_rate": 0.15197548880295564,
+  "tp": 879329,
+  "fn": 412566,
+  "fp": 475931,
+  "tn": 2655699,
+  "per_family_detection": {
+   "gafgyt_combo": 0.5344782897776575,
+   "gafgyt_junk": 0.009978679912961294,
+   "gafgyt_scan": 0.04338920929229774,
+   "gafgyt_tcp": 0.7618302227573751,
+   "gafgyt_udp": 0.9624580617793375,
+   "mirai_ack": 0.9612984830471355,
+   "mirai_scan": 0.13171345317898828,
+   "mirai_syn": 0.9916306793110682,
+   "mirai_udp": 0.98691425330098,
+   "mirai_udpplain": 0.5118444822448145
+  }
+ },
+ "alert_onsets_during_normal_traffic": 306919,
+ "normal_rows_and_alerted_by_phase_device": {
+  "pre": {
+   "1": [
+    153737,
+    70630
+   ],
+   "2": [
+    70068,
+    62426
+   ],
+   "3": [
+    65979,
+    58097
+   ],
+   "4": [
+    439585,
+    67514
+   ],
+   "5": [
+    524978,
+    37060
+   ],
+   "6": [
+    566241,
+    46370
+   ],
+   "7": [
+    317068,
+    54320
+   ],
+   "8": [
+    917516,
+    9905
+   ],
+   "9": [
+    76458,
+    69609
+   ]
+  }
+ },
+ "false_alert_onsets_by_device": {
+  "1": 6647,
+  "2": 6017,
+  "3": 6604,
+  "4": 1751,
+  "5": 2164,
+  "6": 2695,
+  "7": 6593,
+  "8": 641,
+  "9": 3466
+ },
+ "benign_rows_by_device": {
+  "1": 153737,
+  "2": 70068,
+  "3": 65979,
+  "4": 439585,
+  "5": 524978,
+  "6": 566241,
+  "7": 317068,
+  "8": 917516,
+  "9": 76458
+ },
+ "worst_tick_ms": {
+  "p50": 2.6779999025166035,
+  "p95": 6.895610003266483,
+  "p99": 10.583354027476162,
+  "max": 1173.1018000282347
+ },
+ "tick_ms_while_a_round_runs": null,
+ "round_errors": [],
+ "rounds": [],
+ "swaps": [],
+ "agent_restarts": {},
+ "attackers": [],
+ "attack": "",
+ "chain": null,
+ "final_model_version": 1,
+ "rss_mb": 784.0768
+}

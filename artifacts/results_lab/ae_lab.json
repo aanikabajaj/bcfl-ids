@@ -1,0 +1,4016 @@
+{
+ "settings": {
+  "mode": "build",
+  "fracs": [
+   0.05,
+   0.15
+  ],
+  "epochs": 1,
+  "qs": [
+   0.99,
+   0.995
+  ],
+  "windows": [
+   40,
+   80
+  ],
+  "lr": 0.001,
+  "rounds": 20,
+  "frac": 0.15,
+  "q": 0.99,
+  "window": 80,
+  "vote_seconds": 2.0,
+  "min_rows": 20,
+  "skip_checks": false
+ },
+ "threshold": 1.0045533378918965,
+ "test": {
+  "split": "test",
+  "threshold": 1.0045533378918965,
+  "window": 80,
+  "raw": {
+   "detection_rate": 0.6382342791498096,
+   "false_positive_rate": 0.019083395942900074,
+   "precision": 0.9926010536127903,
+   "mcc": 0.4951165141543662,
+   "tp": 562241,
+   "fn": 318691,
+   "fp": 4191,
+   "tn": 215424,
+   "per_family_detection": {
+    "gafgyt_combo": 0.5534213506586398,
+    "gafgyt_junk": 0.0052080427059501885,
+    "gafgyt_scan": 0.06579087331134986,
+    "gafgyt_tcp": 0.8592894949313716,
+    "gafgyt_udp": 0.8481509107095594,
+    "mirai_ack": 0.8810375845750714,
+    "mirai_scan": 0.24028633261195273,
+    "mirai_syn": 0.8624963831301369,
+    "mirai_udp": 0.8650666172442907,
+    "mirai_udpplain": 0.42730426164519325
+   }
+  },
+  "smoothed": {
+   "detection_rate": 0.68273260592191,
+   "false_positive_rate": 0.016487944812512808,
+   "precision": 0.9940154893217554,
+   "mcc": 0.5352057119135095,
+   "tp": 601441,
+   "fn": 279491,
+   "fp": 3621,
+   "tn": 215994,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6145914048995649,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.01616849271354111,
+    "gafgyt_tcp": 0.91479770341796,
+    "gafgyt_udp": 0.9224152450614759,
+    "mirai_ack": 0.9321639485314248,
+    "mirai_scan": 0.21469951722989844,
+    "mirai_syn": 0.9723006420432773,
+    "mirai_udp": 0.9233644282448878,
+    "mirai_udpplain": 0.43716000440480124
+   }
+  },
+  "per_device": {
+   "1": {
+    "detection_rate": 0.805774055534682,
+    "false_positive_rate": 0.07888040712468193,
+    "benign_rows": 786,
+    "false_alerts_per_hour": 12.093822726764122
+   },
+   "2": {
+    "detection_rate": 0.6780897311778046,
+    "false_positive_rate": 0.0,
+    "benign_rows": 190,
+    "false_alerts_per_hour": 0.0
+   },
+   "3": {
+    "detection_rate": 0.8514314240444512,
+    "false_positive_rate": 0.0,
+    "benign_rows": 98,
+    "false_alerts_per_hour": 0.0
+   },
+   "4": {
+    "detection_rate": 0.7197915473599816,
+    "false_positive_rate": 0.11449252050828373,
+    "benign_rows": 31085,
+    "false_alerts_per_hour": 126.13844157810573
+   },
+   "5": {
+    "detection_rate": 0.588785135597733,
+    "false_positive_rate": 0.0,
+    "benign_rows": 35880,
+    "false_alerts_per_hour": 0.0
+   },
+   "6": {
+    "detection_rate": 0.7808147460339412,
+    "false_positive_rate": 0.0,
+    "benign_rows": 28384,
+    "false_alerts_per_hour": 0.0
+   },
+   "7": {
+    "detection_rate": 0.669659601068364,
+    "false_positive_rate": 0.0,
+    "benign_rows": 11593,
+    "false_alerts_per_hour": 0.0
+   },
+   "8": {
+    "detection_rate": 0.4615593408848667,
+    "false_positive_rate": 0.0,
+    "benign_rows": 111047,
+    "false_alerts_per_hour": 0.0
+   },
+   "9": {
+    "detection_rate": 0.7481839593405231,
+    "false_positive_rate": 0.0,
+    "benign_rows": 552,
+    "false_alerts_per_hour": 0.0
+   }
+  },
+  "delays": [
+   {
+    "device": 1,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 0.959,
+    "rows": 2562,
+    "detected": true,
+    "delay_s": 2.877392484828306,
+    "share_flagged": 0.6057767369242779
+   },
+   {
+    "device": 1,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 0.562,
+    "rows": 3064,
+    "detected": true,
+    "delay_s": 0.8415430098139041,
+    "share_flagged": 0.9024151436031331
+   },
+   {
+    "device": 1,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 1.141,
+    "rows": 11169,
+    "detected": true,
+    "delay_s": 1.4672440069607546,
+    "share_flagged": 0.9089443996776793
+   },
+   {
+    "device": 1,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.353,
+    "rows": 6777,
+    "detected": true,
+    "delay_s": 0.045078630833813804,
+    "share_flagged": 0.9971963995868378
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.093,
+    "rows": 4385,
+    "detected": true,
+    "delay_s": 0.42647459716317826,
+    "share_flagged": 0.976054732041049
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 0.76,
+    "rows": 349,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 1,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.34,
+    "rows": 2681,
+    "detected": true,
+    "delay_s": 2.6536415729260625,
+    "share_flagged": 0.8646027601641179
+   },
+   {
+    "device": 1,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 1.009,
+    "rows": 6093,
+    "detected": true,
+    "delay_s": 0.19683525645086775,
+    "share_flagged": 0.9921221073362876
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 1.011,
+    "rows": 2425,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 1.253,
+    "rows": 5095,
+    "detected": true,
+    "delay_s": 0.308645109867939,
+    "share_flagged": 0.9837095191364083
+   },
+   {
+    "device": 1,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.302,
+    "rows": 2508,
+    "detected": true,
+    "delay_s": 3.392161609701361,
+    "share_flagged": 0.46331738437001596
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 0.691,
+    "rows": 1885,
+    "detected": true,
+    "delay_s": 2.831084929732242,
+    "share_flagged": 0.6694960212201592
+   },
+   {
+    "device": 1,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 0.582,
+    "rows": 3590,
+    "detected": true,
+    "delay_s": 0.18719209743903775,
+    "share_flagged": 0.9916434540389972
+   },
+   {
+    "device": 1,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 1.355,
+    "rows": 6665,
+    "detected": true,
+    "delay_s": 0.17095043770859775,
+    "share_flagged": 0.9915978994748688
+   },
+   {
+    "device": 1,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.361,
+    "rows": 6588,
+    "detected": true,
+    "delay_s": 0.29567871218387154,
+    "share_flagged": 0.9851244687310261
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.377,
+    "rows": 5585,
+    "detected": true,
+    "delay_s": 0.42610553088161396,
+    "share_flagged": 0.9806624888093106
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.972,
+    "rows": 2359,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 0.774,
+    "rows": 3112,
+    "detected": true,
+    "delay_s": 0.4396065926794108,
+    "share_flagged": 0.9768637532133676
+   },
+   {
+    "device": 1,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.507,
+    "rows": 4986,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.146,
+    "rows": 629,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 0.938,
+    "rows": 4669,
+    "detected": true,
+    "delay_s": 0.4895700597335235,
+    "share_flagged": 0.975583636753052
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.392,
+    "rows": 5544,
+    "detected": true,
+    "delay_s": 0.5191201332472701,
+    "share_flagged": 0.9763708513708513
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.114,
+    "rows": 3085,
+    "detected": true,
+    "delay_s": 2.6949327676629764,
+    "share_flagged": 0.8178282009724474
+   },
+   {
+    "device": 2,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.329,
+    "rows": 2701,
+    "detected": true,
+    "delay_s": 2.718211067674929,
+    "share_flagged": 0.8378378378378378
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.998,
+    "rows": 2292,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.193,
+    "rows": 638,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 0.839,
+    "rows": 4874,
+    "detected": true,
+    "delay_s": 0.17814420322429214,
+    "share_flagged": 0.9909725071809602
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 1.023,
+    "rows": 4116,
+    "detected": true,
+    "delay_s": 0.12220121705104248,
+    "share_flagged": 0.9953838678328474
+   },
+   {
+    "device": 2,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 0.716,
+    "rows": 3589,
+    "detected": true,
+    "delay_s": 0.5709550425162888,
+    "share_flagged": 0.9715798272499303
+   },
+   {
+    "device": 2,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.601,
+    "rows": 6044,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.474,
+    "rows": 4045,
+    "detected": true,
+    "delay_s": 2.672791486100323,
+    "share_flagged": 0.7426452410383189
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 1.092,
+    "rows": 2581,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 1.266,
+    "rows": 6255,
+    "detected": true,
+    "delay_s": 0.16972294188599335,
+    "share_flagged": 0.9888089528377298
+   },
+   {
+    "device": 2,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.907,
+    "rows": 8981,
+    "detected": true,
+    "delay_s": 16.74786558966116,
+    "share_flagged": 0.032290390825075156
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 0.696,
+    "rows": 354,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 0.672,
+    "rows": 4046,
+    "detected": true,
+    "delay_s": 0.17905791218800005,
+    "share_flagged": 0.9911023232822541
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 0.681,
+    "rows": 2781,
+    "detected": true,
+    "delay_s": 0.6484316518944979,
+    "share_flagged": 0.9690758719884933
+   },
+   {
+    "device": 2,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.104,
+    "rows": 5340,
+    "detected": true,
+    "delay_s": 0.43771695305986213,
+    "share_flagged": 0.9786516853932584
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 0.613,
+    "rows": 2416,
+    "detected": true,
+    "delay_s": 0.7344659123991732,
+    "share_flagged": 0.9606788079470199
+   },
+   {
+    "device": 2,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 0.52,
+    "rows": 1052,
+    "detected": true,
+    "delay_s": 7.6537914273048955,
+    "share_flagged": 0.21958174904942965
+   },
+   {
+    "device": 3,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.222,
+    "rows": 6228,
+    "detected": true,
+    "delay_s": 0.4120571628191101,
+    "share_flagged": 0.9799293513166345
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 0.719,
+    "rows": 1933,
+    "detected": true,
+    "delay_s": 2.7899985043986817,
+    "share_flagged": 0.6176927056389032
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.33,
+    "rows": 5377,
+    "detected": true,
+    "delay_s": 0.4150888453968946,
+    "share_flagged": 0.9802864050585829
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 1.158,
+    "rows": 4718,
+    "detected": true,
+    "delay_s": 0.5838754752476234,
+    "share_flagged": 0.9728698601102161
+   },
+   {
+    "device": 3,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 1.183,
+    "rows": 12008,
+    "detected": true,
+    "delay_s": 1.113269291139659,
+    "share_flagged": 0.9457028647568287
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.32,
+    "rows": 676,
+    "detected": true,
+    "delay_s": 17.36649999538713,
+    "share_flagged": 0.07544378698224852
+   },
+   {
+    "device": 3,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 0.929,
+    "rows": 1887,
+    "detected": true,
+    "delay_s": 4.421565134010962,
+    "share_flagged": 0.18282988871224165
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 1.259,
+    "rows": 2998,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 3,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 1.378,
+    "rows": 6876,
+    "detected": true,
+    "delay_s": 0.18114588879871008,
+    "share_flagged": 0.9909831297265852
+   },
+   {
+    "device": 3,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 0.602,
+    "rows": 3534,
+    "detected": true,
+    "delay_s": 0.34492103799311735,
+    "share_flagged": 0.9818902093944539
+   },
+   {
+    "device": 3,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 1.113,
+    "rows": 5787,
+    "detected": true,
+    "delay_s": 0.07071979717511567,
+    "share_flagged": 0.9967167789873855
+   },
+   {
+    "device": 3,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 0.697,
+    "rows": 4161,
+    "detected": true,
+    "delay_s": 0.40236841261503287,
+    "share_flagged": 0.9836577745734199
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 0.68,
+    "rows": 1791,
+    "detected": true,
+    "delay_s": 2.783189631634741,
+    "share_flagged": 0.6320491345616974
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 1.247,
+    "rows": 5052,
+    "detected": true,
+    "delay_s": 0.3984430979071476,
+    "share_flagged": 0.9825811559778306
+   },
+   {
+    "device": 3,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.252,
+    "rows": 2459,
+    "detected": true,
+    "delay_s": 3.478639568091239,
+    "share_flagged": 0.681577877185848
+   },
+   {
+    "device": 3,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.067,
+    "rows": 5480,
+    "detected": true,
+    "delay_s": 0.3076353553824447,
+    "share_flagged": 0.9846715328467154
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.421,
+    "rows": 5739,
+    "detected": true,
+    "delay_s": 0.2551780555459118,
+    "share_flagged": 0.9867572747865482
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.706,
+    "rows": 1674,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 3,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 1.351,
+    "rows": 13420,
+    "detected": true,
+    "delay_s": 3.8304840804630658,
+    "share_flagged": 0.7876304023845008
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 0.669,
+    "rows": 348,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 0.717,
+    "rows": 365,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 4,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.193,
+    "rows": 6652,
+    "detected": true,
+    "delay_s": 0.004455218027942465,
+    "share_flagged": 0.9936861094407697
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.271,
+    "rows": 5830,
+    "detected": true,
+    "delay_s": 0.25542732126450574,
+    "share_flagged": 0.9859348198970841
+   },
+   {
+    "device": 4,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 0.691,
+    "rows": 4189,
+    "detected": true,
+    "delay_s": 0.5854800899760448,
+    "share_flagged": 0.97015994270709
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 0.96,
+    "rows": 3345,
+    "detected": true,
+    "delay_s": 2.7969605697780935,
+    "share_flagged": 0.6648729446935725
+   },
+   {
+    "device": 4,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.862,
+    "rows": 9384,
+    "detected": true,
+    "delay_s": 1.5259787053382752,
+    "share_flagged": 0.6204177323103154
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.671,
+    "rows": 2394,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 0.721,
+    "rows": 3558,
+    "detected": true,
+    "delay_s": 0.5970687827611982,
+    "share_flagged": 0.9710511523327712
+   },
+   {
+    "device": 4,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.463,
+    "rows": 3605,
+    "detected": true,
+    "delay_s": 4.955039140306326,
+    "share_flagged": 0.3292649098474341
+   },
+   {
+    "device": 4,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 1.384,
+    "rows": 9098,
+    "detected": true,
+    "delay_s": 0.184546793509071,
+    "share_flagged": 0.9916465157177402
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.037,
+    "rows": 1233,
+    "detected": true,
+    "delay_s": 1.9724127820354624,
+    "share_flagged": 0.20519059205190593
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 1.32,
+    "rows": 3674,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 4,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.776,
+    "rows": 9163,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 4,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 0.876,
+    "rows": 5886,
+    "detected": true,
+    "delay_s": 0.24890997856709873,
+    "share_flagged": 0.9884471627590894
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 0.848,
+    "rows": 4755,
+    "detected": true,
+    "delay_s": 0.3865185837585159,
+    "share_flagged": 0.9793901156677182
+   },
+   {
+    "device": 4,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 1.472,
+    "rows": 10187,
+    "detected": true,
+    "delay_s": 0.18966211678525724,
+    "share_flagged": 0.9910670462353981
+   },
+   {
+    "device": 4,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 0.929,
+    "rows": 6192,
+    "detected": true,
+    "delay_s": 0.28518782705577905,
+    "share_flagged": 0.9833656330749354
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.0,
+    "rows": 5468,
+    "detected": true,
+    "delay_s": 0.3856934071809519,
+    "share_flagged": 0.981528895391368
+   },
+   {
+    "device": 4,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.456,
+    "rows": 4423,
+    "detected": true,
+    "delay_s": 5.286226364582035,
+    "share_flagged": 0.28600497399954783
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.403,
+    "rows": 5371,
+    "detected": true,
+    "delay_s": 2.6180124495786004,
+    "share_flagged": 0.6957735989573636
+   },
+   {
+    "device": 5,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 0.649,
+    "rows": 6659,
+    "detected": true,
+    "delay_s": 0.5112261376925744,
+    "share_flagged": 0.8923261751013666
+   },
+   {
+    "device": 5,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.199,
+    "rows": 5226,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.949,
+    "rows": 5142,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.299,
+    "rows": 6207,
+    "detected": true,
+    "delay_s": 2.78804930815204,
+    "share_flagged": 0.554857419043016
+   },
+   {
+    "device": 5,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 0.736,
+    "rows": 3807,
+    "detected": true,
+    "delay_s": 0.7782393579764175,
+    "share_flagged": 0.9645390070921985
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 0.82,
+    "rows": 2689,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.3,
+    "rows": 5260,
+    "detected": true,
+    "delay_s": 0.2733773905911221,
+    "share_flagged": 0.9868821292775666
+   },
+   {
+    "device": 5,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 1.007,
+    "rows": 4918,
+    "detected": true,
+    "delay_s": 0.3225677916325367,
+    "share_flagged": 0.983733224888166
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 1.006,
+    "rows": 4485,
+    "detected": true,
+    "delay_s": 0.4927409057472687,
+    "share_flagged": 0.9770345596432553
+   },
+   {
+    "device": 5,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.736,
+    "rows": 8668,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.899,
+    "rows": 3461,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 1.436,
+    "rows": 9944,
+    "detected": true,
+    "delay_s": 0.21323047510122706,
+    "share_flagged": 0.9897425583266292
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.056,
+    "rows": 542,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.74,
+    "rows": 7423,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.241,
+    "rows": 3880,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 1.174,
+    "rows": 7649,
+    "detected": true,
+    "delay_s": 0.1630424138129456,
+    "share_flagged": 0.9884952281343966
+   },
+   {
+    "device": 5,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.184,
+    "rows": 7948,
+    "detected": true,
+    "delay_s": 0.3192314863008505,
+    "share_flagged": 0.9830145948666331
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 0.964,
+    "rows": 3854,
+    "detected": true,
+    "delay_s": 0.36379023116205644,
+    "share_flagged": 0.9745718733783083
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 0.722,
+    "rows": 2771,
+    "detected": true,
+    "delay_s": 0.9139940353434213,
+    "share_flagged": 0.956694334175388
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.141,
+    "rows": 4631,
+    "detected": true,
+    "delay_s": 2.8998852734075626,
+    "share_flagged": 0.6104513064133017
+   },
+   {
+    "device": 6,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 1.395,
+    "rows": 15655,
+    "detected": true,
+    "delay_s": 0.7226954646994272,
+    "share_flagged": 0.9619929734908975
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 0.862,
+    "rows": 4132,
+    "detected": true,
+    "delay_s": 0.8313663662665931,
+    "share_flagged": 0.9469990319457889
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.812,
+    "rows": 1975,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.381,
+    "rows": 8099,
+    "detected": true,
+    "delay_s": 0.23560695100059093,
+    "share_flagged": 0.9862946042721323
+   },
+   {
+    "device": 6,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 0.565,
+    "rows": 2793,
+    "detected": true,
+    "delay_s": 1.4649162933437765,
+    "share_flagged": 0.9262441818832796
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.367,
+    "rows": 4998,
+    "detected": true,
+    "delay_s": 2.92402431386472,
+    "share_flagged": 0.6800720288115246
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.328,
+    "rows": 646,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.395,
+    "rows": 2862,
+    "detected": true,
+    "delay_s": 3.7665949985039333,
+    "share_flagged": 0.2693920335429769
+   },
+   {
+    "device": 6,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 0.56,
+    "rows": 2894,
+    "detected": true,
+    "delay_s": 0.10329437837208388,
+    "share_flagged": 0.9941257774706289
+   },
+   {
+    "device": 6,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 0.739,
+    "rows": 6284,
+    "detected": true,
+    "delay_s": 0.2952912465989357,
+    "share_flagged": 0.9856779121578613
+   },
+   {
+    "device": 6,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 1.474,
+    "rows": 14852,
+    "detected": true,
+    "delay_s": 1.3906791362824151,
+    "share_flagged": 0.9055346081335847
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 0.651,
+    "rows": 4212,
+    "detected": true,
+    "delay_s": 1.0079695592430653,
+    "share_flagged": 0.44753086419753085
+   },
+   {
+    "device": 6,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 0.752,
+    "rows": 3756,
+    "detected": true,
+    "delay_s": 0.6336165310476645,
+    "share_flagged": 0.9680511182108626
+   },
+   {
+    "device": 6,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.341,
+    "rows": 5325,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 0.592,
+    "rows": 6152,
+    "detected": true,
+    "delay_s": 0.36860074799369613,
+    "share_flagged": 0.9223016905071522
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 0.774,
+    "rows": 3376,
+    "detected": true,
+    "delay_s": 0.5576522582996404,
+    "share_flagged": 0.917654028436019
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 0.952,
+    "rows": 2576,
+    "detected": true,
+    "delay_s": 2.9603950485525274,
+    "share_flagged": 0.7065217391304348
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 0.918,
+    "rows": 468,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 1.043,
+    "rows": 6829,
+    "detected": true,
+    "delay_s": 0.21333723098723567,
+    "share_flagged": 0.9802313662322448
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 1.369,
+    "rows": 3350,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 7,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 0.654,
+    "rows": 3344,
+    "detected": true,
+    "delay_s": 0.8372339256584382,
+    "share_flagged": 0.9605263157894737
+   },
+   {
+    "device": 7,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.768,
+    "rows": 7778,
+    "detected": true,
+    "delay_s": 4.1860847302632465,
+    "share_flagged": 0.05515556698380046
+   },
+   {
+    "device": 7,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 1.38,
+    "rows": 8253,
+    "detected": true,
+    "delay_s": 0.1289983879560168,
+    "share_flagged": 0.9941839331152308
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.01,
+    "rows": 2657,
+    "detected": true,
+    "delay_s": 2.7313822059968516,
+    "share_flagged": 0.6849830636055702
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.347,
+    "rows": 670,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 7,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.14,
+    "rows": 2293,
+    "detected": true,
+    "delay_s": 2.2440965487166977,
+    "share_flagged": 0.41474051460968164
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 1.242,
+    "rows": 5016,
+    "detected": true,
+    "delay_s": 0.2526276551234332,
+    "share_flagged": 0.9900318979266348
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.591,
+    "rows": 1475,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.041,
+    "rows": 4272,
+    "detected": true,
+    "delay_s": 0.44029430987575324,
+    "share_flagged": 0.9782303370786517
+   },
+   {
+    "device": 7,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.008,
+    "rows": 5103,
+    "detected": true,
+    "delay_s": 0.5129226558528899,
+    "share_flagged": 0.9757005682931609
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.823,
+    "rows": 1870,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 0.65,
+    "rows": 2677,
+    "detected": true,
+    "delay_s": 0.9697580127358378,
+    "share_flagged": 0.9570414643257378
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 1.316,
+    "rows": 5323,
+    "detected": true,
+    "delay_s": 0.47037404132061056,
+    "share_flagged": 0.9789592335149352
+   },
+   {
+    "device": 7,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.879,
+    "rows": 8835,
+    "detected": true,
+    "delay_s": 17.702124911893407,
+    "share_flagged": 0.0178834182229768
+   },
+   {
+    "device": 7,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 1.479,
+    "rows": 8971,
+    "detected": true,
+    "delay_s": 0.1339958282187581,
+    "share_flagged": 0.9946494259279902
+   },
+   {
+    "device": 7,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 1.09,
+    "rows": 5439,
+    "detected": true,
+    "delay_s": 0.31662196985053015,
+    "share_flagged": 0.9838205552491267
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.105,
+    "rows": 3065,
+    "detected": true,
+    "delay_s": 2.7882705761876423,
+    "share_flagged": 0.6969004893964111
+   },
+   {
+    "device": 7,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.138,
+    "rows": 4907,
+    "detected": true,
+    "delay_s": 12.019612788159066,
+    "share_flagged": 0.039739148155695944
+   },
+   {
+    "device": 7,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.176,
+    "rows": 5715,
+    "detected": true,
+    "delay_s": 0.2550731202627503,
+    "share_flagged": 0.9874015748031496
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 0.651,
+    "rows": 322,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 1.219,
+    "rows": 8515,
+    "detected": true,
+    "delay_s": 0.4713366886899166,
+    "share_flagged": 0.8833822665883735
+   },
+   {
+    "device": 8,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 1.367,
+    "rows": 11825,
+    "detected": true,
+    "delay_s": 0.2239527230249223,
+    "share_flagged": 0.98723044397463
+   },
+   {
+    "device": 8,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 0.552,
+    "rows": 6283,
+    "detected": true,
+    "delay_s": 0.8805031756110111,
+    "share_flagged": 0.08674200222823492
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.456,
+    "rows": 7521,
+    "detected": true,
+    "delay_s": 2.6689458132805157,
+    "share_flagged": 0.600319106501795
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.22,
+    "rows": 4073,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.489,
+    "rows": 9433,
+    "detected": true,
+    "delay_s": 0.1378192608444806,
+    "share_flagged": 0.9706350047704866
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.619,
+    "rows": 5009,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.875,
+    "rows": 12228,
+    "detected": true,
+    "delay_s": 19.976715026356032,
+    "share_flagged": 0.0010631337912986587
+   },
+   {
+    "device": 8,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.002,
+    "rows": 5489,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.247,
+    "rows": 9703,
+    "detected": true,
+    "delay_s": 0.27932642677660624,
+    "share_flagged": 0.9847469854684119
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 1.065,
+    "rows": 7818,
+    "detected": true,
+    "delay_s": 0.3331599020293652,
+    "share_flagged": 0.786902020977232
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.204,
+    "rows": 4149,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 0.742,
+    "rows": 7962,
+    "detected": true,
+    "delay_s": 0.41485986539737496,
+    "share_flagged": 0.8320773674956041
+   },
+   {
+    "device": 8,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.13,
+    "rows": 5776,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.59,
+    "rows": 4913,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 1.111,
+    "rows": 9140,
+    "detected": true,
+    "delay_s": 0.29078150661189284,
+    "share_flagged": 0.9733041575492342
+   },
+   {
+    "device": 8,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.959,
+    "rows": 13075,
+    "detected": true,
+    "delay_s": 13.940095581630885,
+    "share_flagged": 0.19778202676864245
+   },
+   {
+    "device": 8,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 0.635,
+    "rows": 6833,
+    "detected": true,
+    "delay_s": 0.9357515678275377,
+    "share_flagged": 0.25991511781062493
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 0.757,
+    "rows": 5568,
+    "detected": true,
+    "delay_s": 2.7527657963473757,
+    "share_flagged": 0.10362787356321838
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 0.565,
+    "rows": 5738,
+    "detected": true,
+    "delay_s": 4.390815349290278,
+    "share_flagged": 0.022133147438131752
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 0.562,
+    "rows": 297,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 9,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.627,
+    "rows": 6324,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.463,
+    "rows": 3979,
+    "detected": true,
+    "delay_s": 2.7510106324752996,
+    "share_flagged": 0.7245539080170897
+   },
+   {
+    "device": 9,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 0.633,
+    "rows": 3291,
+    "detected": true,
+    "delay_s": 0.8206440250432934,
+    "share_flagged": 0.9592828927377697
+   },
+   {
+    "device": 9,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 0.726,
+    "rows": 1463,
+    "detected": true,
+    "delay_s": 6.538878752720848,
+    "share_flagged": 0.026657552973342446
+   },
+   {
+    "device": 9,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 0.877,
+    "rows": 4337,
+    "detected": true,
+    "delay_s": 0.1121270310068212,
+    "share_flagged": 0.9921604795941895
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 1.123,
+    "rows": 4517,
+    "detected": true,
+    "delay_s": 0.33420953856511915,
+    "share_flagged": 0.9827319017046713
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 1.282,
+    "rows": 3123,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 0.579,
+    "rows": 2314,
+    "detected": true,
+    "delay_s": 0.7420089898532751,
+    "share_flagged": 0.9688850475367329
+   },
+   {
+    "device": 9,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 1.431,
+    "rows": 8493,
+    "detected": true,
+    "delay_s": 0.16274484346286044,
+    "share_flagged": 0.9934063346285176
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 0.669,
+    "rows": 354,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 1.266,
+    "rows": 3048,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 9,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 1.173,
+    "rows": 11627,
+    "detected": true,
+    "delay_s": 0.9642769637011952,
+    "share_flagged": 0.8180958114732949
+   },
+   {
+    "device": 9,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 1.3,
+    "rows": 7747,
+    "detected": true,
+    "delay_s": 0.13922268010537664,
+    "share_flagged": 0.9925132309281012
+   },
+   {
+    "device": 9,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 0.72,
+    "rows": 1533,
+    "detected": true,
+    "delay_s": 5.418186223156226,
+    "share_flagged": 0.3222439660795825
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.223,
+    "rows": 4892,
+    "detected": true,
+    "delay_s": 0.19421942304143158,
+    "share_flagged": 0.9901880621422731
+   },
+   {
+    "device": 9,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 0.575,
+    "rows": 2898,
+    "detected": true,
+    "delay_s": 0.490409942873157,
+    "share_flagged": 0.9744651483781919
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 0.507,
+    "rows": 2063,
+    "detected": true,
+    "delay_s": 1.4085602385712264,
+    "share_flagged": 0.9389238972370334
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 0.679,
+    "rows": 1889,
+    "detected": true,
+    "delay_s": 3.1241044634625723,
+    "share_flagged": 0.6326098464796188
+   },
+   {
+    "device": 9,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.282,
+    "rows": 6481,
+    "detected": true,
+    "delay_s": 0.3347448064287164,
+    "share_flagged": 0.9814843388365992
+   }
+  ],
+  "false_alerts_per_hour_per_device": 15.462191612051646,
+  "auc": 0.9579347633579471,
+  "delay_summary": {
+   "segments": 180,
+   "detected": 135,
+   "median_delay_s": 0.5191201332472701,
+   "p95_delay_s": 6.873352555096059
+  }
+ },
+ "stealth": {
+  "split": "stealth",
+  "threshold": 1.0045533378918965,
+  "window": 80,
+  "raw": {
+   "detection_rate": 0.04456004427227449,
+   "false_positive_rate": 0.021095745617898353,
+   "precision": 0.6117921183264107,
+   "mcc": 0.0668450614114772,
+   "tp": 6039,
+   "fn": 129486,
+   "fp": 3832,
+   "tn": 177816,
+   "per_family_detection": {
+    "gafgyt_combo": 0.0459502283530618,
+    "gafgyt_junk": 0.017719193992761062,
+    "gafgyt_scan": 0.036090458488228006,
+    "gafgyt_tcp": 0.04975520892633496,
+    "gafgyt_udp": 0.021644335209704272,
+    "mirai_ack": 0.010953069141248955,
+    "mirai_scan": 0.022593120293099938,
+    "mirai_syn": 0.17027109351203168,
+    "mirai_udp": 0.12695984703632887,
+    "mirai_udpplain": 0.008681135225375626
+   }
+  },
+  "smoothed": {
+   "detection_rate": 0.023456926766279283,
+   "false_positive_rate": 0.017638509645027747,
+   "precision": 0.49804167319442266,
+   "mcc": 0.020496699324786805,
+   "tp": 3179,
+   "fn": 132346,
+   "fp": 3204,
+   "tn": 178444,
+   "per_family_detection": {
+    "gafgyt_combo": 0.024699412806412527,
+    "gafgyt_junk": 0.013397439360380315,
+    "gafgyt_scan": 0.032063197026022304,
+    "gafgyt_tcp": 0.01810315381987931,
+    "gafgyt_udp": 0.0,
+    "mirai_ack": 0.0022818894044268653,
+    "mirai_scan": 0.022593120293099938,
+    "mirai_syn": 0.10881815412732257,
+    "mirai_udp": 0.02638623326959847,
+    "mirai_udpplain": 0.008606937488406604
+   }
+  },
+  "per_device": {
+   "1": {
+    "detection_rate": 0.013861709067188518,
+    "false_positive_rate": 0.12354463130659767,
+    "benign_rows": 3092,
+    "false_alerts_per_hour": 9.410576833869735
+   },
+   "2": {
+    "detection_rate": 0.009502923976608187,
+    "false_positive_rate": 0.0,
+    "benign_rows": 265,
+    "false_alerts_per_hour": 0.0
+   },
+   "3": {
+    "detection_rate": 0.013614893025840511,
+    "false_positive_rate": 0.0,
+    "benign_rows": 154,
+    "false_alerts_per_hour": 0.0
+   },
+   "4": {
+    "detection_rate": 0.08094931961855781,
+    "false_positive_rate": 0.07883121962120788,
+    "benign_rows": 35798,
+    "false_alerts_per_hour": 60.7800092450767
+   },
+   "5": {
+    "detection_rate": 0.0,
+    "false_positive_rate": 0.0,
+    "benign_rows": 23886,
+    "false_alerts_per_hour": 0.0
+   },
+   "6": {
+    "detection_rate": 0.014492251152792705,
+    "false_positive_rate": 0.0,
+    "benign_rows": 37283,
+    "false_alerts_per_hour": 0.0
+   },
+   "7": {
+    "detection_rate": 0.012256451952901497,
+    "false_positive_rate": 0.0,
+    "benign_rows": 23060,
+    "false_alerts_per_hour": 0.0
+   },
+   "8": {
+    "detection_rate": 0.001265572473798695,
+    "false_positive_rate": 0.0,
+    "benign_rows": 57406,
+    "false_alerts_per_hour": 0.0
+   },
+   "9": {
+    "detection_rate": 0.16168271667511405,
+    "false_positive_rate": 0.0,
+    "benign_rows": 704,
+    "false_alerts_per_hour": 0.0
+   }
+  },
+  "delays": [
+   {
+    "device": 1,
+    "kind": "mirai_syn",
+    "variant": "stealth",
+    "intensity": 0.054,
+    "rows": 467,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 1,
+    "kind": "mirai_udp",
+    "variant": "stealth",
+    "intensity": 0.075,
+    "rows": 602,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_scan",
+    "variant": "stealth",
+    "intensity": 0.051,
+    "rows": 51,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_udp",
+    "variant": "stealth",
+    "intensity": 0.059,
+    "rows": 376,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 1,
+    "kind": "mirai_scan",
+    "variant": "stealth",
+    "intensity": 0.031,
+    "rows": 1643,
+    "detected": true,
+    "delay_s": 16.87257539301754,
+    "share_flagged": 0.051734631771150334
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_combo",
+    "variant": "stealth",
+    "intensity": 0.064,
+    "rows": 250,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_tcp",
+    "variant": "stealth",
+    "intensity": 0.076,
+    "rows": 492,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 1,
+    "kind": "mirai_ack",
+    "variant": "stealth",
+    "intensity": 0.071,
+    "rows": 513,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 1,
+    "kind": "mirai_udpplain",
+    "variant": "stealth",
+    "intensity": 0.074,
+    "rows": 1079,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_junk",
+    "variant": "stealth",
+    "intensity": 0.063,
+    "rows": 659,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_scan",
+    "variant": "stealth",
+    "intensity": 0.055,
+    "rows": 48,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "mirai_syn",
+    "variant": "stealth",
+    "intensity": 0.077,
+    "rows": 690,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "mirai_udp",
+    "variant": "stealth",
+    "intensity": 0.068,
+    "rows": 546,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "mirai_ack",
+    "variant": "stealth",
+    "intensity": 0.059,
+    "rows": 436,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "mirai_udpplain",
+    "variant": "stealth",
+    "intensity": 0.061,
+    "rows": 924,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_udp",
+    "variant": "stealth",
+    "intensity": 0.055,
+    "rows": 355,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_tcp",
+    "variant": "stealth",
+    "intensity": 0.078,
+    "rows": 481,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "mirai_scan",
+    "variant": "stealth",
+    "intensity": 0.041,
+    "rows": 131,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_junk",
+    "variant": "stealth",
+    "intensity": 0.064,
+    "rows": 236,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_combo",
+    "variant": "stealth",
+    "intensity": 0.058,
+    "rows": 257,
+    "detected": true,
+    "delay_s": 19.90391634478874,
+    "share_flagged": 0.1517509727626459
+   },
+   {
+    "device": 3,
+    "kind": "mirai_syn",
+    "variant": "stealth",
+    "intensity": 0.041,
+    "rows": 365,
+    "detected": true,
+    "delay_s": 4.384269019607018,
+    "share_flagged": 0.13424657534246576
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_junk",
+    "variant": "stealth",
+    "intensity": 0.073,
+    "rows": 297,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 3,
+    "kind": "mirai_scan",
+    "variant": "stealth",
+    "intensity": 0.036,
+    "rows": 113,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_tcp",
+    "variant": "stealth",
+    "intensity": 0.045,
+    "rows": 292,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_combo",
+    "variant": "stealth",
+    "intensity": 0.055,
+    "rows": 209,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 3,
+    "kind": "mirai_udpplain",
+    "variant": "stealth",
+    "intensity": 0.072,
+    "rows": 1082,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_scan",
+    "variant": "stealth",
+    "intensity": 0.078,
+    "rows": 68,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_udp",
+    "variant": "stealth",
+    "intensity": 0.065,
+    "rows": 408,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 3,
+    "kind": "mirai_ack",
+    "variant": "stealth",
+    "intensity": 0.041,
+    "rows": 327,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 3,
+    "kind": "mirai_udp",
+    "variant": "stealth",
+    "intensity": 0.057,
+    "rows": 438,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_combo",
+    "variant": "stealth",
+    "intensity": 0.076,
+    "rows": 2521,
+    "detected": true,
+    "delay_s": 11.888321955266292,
+    "share_flagged": 0.08290360967869893
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_junk",
+    "variant": "stealth",
+    "intensity": 0.042,
+    "rows": 2214,
+    "detected": true,
+    "delay_s": 4.403588419778316,
+    "share_flagged": 0.1120144534778681
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_scan",
+    "variant": "stealth",
+    "intensity": 0.034,
+    "rows": 2084,
+    "detected": true,
+    "delay_s": 18.044352504832204,
+    "share_flagged": 0.09932821497120921
+   },
+   {
+    "device": 4,
+    "kind": "mirai_scan",
+    "variant": "stealth",
+    "intensity": 0.069,
+    "rows": 2431,
+    "detected": true,
+    "delay_s": 10.927281877144196,
+    "share_flagged": 0.10201563142739613
+   },
+   {
+    "device": 4,
+    "kind": "mirai_udp",
+    "variant": "stealth",
+    "intensity": 0.061,
+    "rows": 2664,
+    "detected": true,
+    "delay_s": 7.374837764926269,
+    "share_flagged": 0.0762012012012012
+   },
+   {
+    "device": 4,
+    "kind": "mirai_udpplain",
+    "variant": "stealth",
+    "intensity": 0.042,
+    "rows": 2242,
+    "detected": true,
+    "delay_s": 3.4864236857247306,
+    "share_flagged": 0.10347903657448707
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_udp",
+    "variant": "stealth",
+    "intensity": 0.055,
+    "rows": 442,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_tcp",
+    "variant": "stealth",
+    "intensity": 0.034,
+    "rows": 2388,
+    "detected": true,
+    "delay_s": 12.616224978966784,
+    "share_flagged": 0.05862646566164154
+   },
+   {
+    "device": 4,
+    "kind": "mirai_ack",
+    "variant": "stealth",
+    "intensity": 0.065,
+    "rows": 508,
+    "detected": true,
+    "delay_s": 5.314001040400399,
+    "share_flagged": 0.047244094488188976
+   },
+   {
+    "device": 4,
+    "kind": "mirai_syn",
+    "variant": "stealth",
+    "intensity": 0.056,
+    "rows": 1172,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "mirai_syn",
+    "variant": "stealth",
+    "intensity": 0.049,
+    "rows": 2998,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "mirai_udp",
+    "variant": "stealth",
+    "intensity": 0.066,
+    "rows": 525,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_junk",
+    "variant": "stealth",
+    "intensity": 0.061,
+    "rows": 281,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_udp",
+    "variant": "stealth",
+    "intensity": 0.077,
+    "rows": 470,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_scan",
+    "variant": "stealth",
+    "intensity": 0.08,
+    "rows": 1802,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "mirai_ack",
+    "variant": "stealth",
+    "intensity": 0.066,
+    "rows": 526,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_combo",
+    "variant": "stealth",
+    "intensity": 0.07,
+    "rows": 279,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_tcp",
+    "variant": "stealth",
+    "intensity": 0.038,
+    "rows": 1176,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "mirai_scan",
+    "variant": "stealth",
+    "intensity": 0.066,
+    "rows": 1788,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 5,
+    "kind": "mirai_udpplain",
+    "variant": "stealth",
+    "intensity": 0.072,
+    "rows": 1898,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "mirai_syn",
+    "variant": "stealth",
+    "intensity": 0.079,
+    "rows": 3200,
+    "detected": true,
+    "delay_s": 1.7895735255115142,
+    "share_flagged": 0.1246875
+   },
+   {
+    "device": 6,
+    "kind": "mirai_scan",
+    "variant": "stealth",
+    "intensity": 0.075,
+    "rows": 5543,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_combo",
+    "variant": "stealth",
+    "intensity": 0.068,
+    "rows": 4217,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "mirai_udp",
+    "variant": "stealth",
+    "intensity": 0.057,
+    "rows": 3264,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_udp",
+    "variant": "stealth",
+    "intensity": 0.073,
+    "rows": 2917,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_junk",
+    "variant": "stealth",
+    "intensity": 0.062,
+    "rows": 249,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "mirai_ack",
+    "variant": "stealth",
+    "intensity": 0.05,
+    "rows": 7129,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "mirai_udpplain",
+    "variant": "stealth",
+    "intensity": 0.056,
+    "rows": 1397,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_tcp",
+    "variant": "stealth",
+    "intensity": 0.04,
+    "rows": 864,
+    "detected": true,
+    "delay_s": 7.54891876118927,
+    "share_flagged": 0.02199074074074074
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_scan",
+    "variant": "stealth",
+    "intensity": 0.059,
+    "rows": 63,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_scan",
+    "variant": "stealth",
+    "intensity": 0.064,
+    "rows": 43,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_udp",
+    "variant": "stealth",
+    "intensity": 0.045,
+    "rows": 4725,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 7,
+    "kind": "mirai_udpplain",
+    "variant": "stealth",
+    "intensity": 0.074,
+    "rows": 14121,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_junk",
+    "variant": "stealth",
+    "intensity": 0.063,
+    "rows": 11964,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_tcp",
+    "variant": "stealth",
+    "intensity": 0.037,
+    "rows": 229,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 7,
+    "kind": "mirai_udp",
+    "variant": "stealth",
+    "intensity": 0.072,
+    "rows": 564,
+    "detected": true,
+    "delay_s": 29.65390658508477,
+    "share_flagged": 0.005319148936170213
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_combo",
+    "variant": "stealth",
+    "intensity": 0.077,
+    "rows": 365,
+    "detected": true,
+    "delay_s": 11.895933979065376,
+    "share_flagged": 0.010958904109589041
+   },
+   {
+    "device": 7,
+    "kind": "mirai_ack",
+    "variant": "stealth",
+    "intensity": 0.075,
+    "rows": 574,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 7,
+    "kind": "mirai_syn",
+    "variant": "stealth",
+    "intensity": 0.058,
+    "rows": 526,
+    "detected": true,
+    "delay_s": 4.067596815795696,
+    "share_flagged": 0.7604562737642585
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_scan",
+    "variant": "stealth",
+    "intensity": 0.046,
+    "rows": 2232,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "mirai_syn",
+    "variant": "stealth",
+    "intensity": 0.044,
+    "rows": 2993,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "mirai_scan",
+    "variant": "stealth",
+    "intensity": 0.075,
+    "rows": 2770,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "mirai_udp",
+    "variant": "stealth",
+    "intensity": 0.06,
+    "rows": 1531,
+    "detected": true,
+    "delay_s": 2.8531354065380583,
+    "share_flagged": 0.020901371652514697
+   },
+   {
+    "device": 8,
+    "kind": "mirai_udpplain",
+    "variant": "stealth",
+    "intensity": 0.063,
+    "rows": 3235,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_combo",
+    "variant": "stealth",
+    "intensity": 0.057,
+    "rows": 2468,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_junk",
+    "variant": "stealth",
+    "intensity": 0.041,
+    "rows": 2384,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_udp",
+    "variant": "stealth",
+    "intensity": 0.038,
+    "rows": 2528,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_tcp",
+    "variant": "stealth",
+    "intensity": 0.039,
+    "rows": 2514,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "mirai_ack",
+    "variant": "stealth",
+    "intensity": 0.047,
+    "rows": 2630,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_junk",
+    "variant": "stealth",
+    "intensity": 0.049,
+    "rows": 227,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_combo",
+    "variant": "stealth",
+    "intensity": 0.033,
+    "rows": 163,
+    "detected": true,
+    "delay_s": 22.209367744570045,
+    "share_flagged": 0.07975460122699386
+   },
+   {
+    "device": 9,
+    "kind": "mirai_udp",
+    "variant": "stealth",
+    "intensity": 0.036,
+    "rows": 326,
+    "detected": true,
+    "delay_s": 4.323077852288407,
+    "share_flagged": 0.1165644171779141
+   },
+   {
+    "device": 9,
+    "kind": "mirai_syn",
+    "variant": "stealth",
+    "intensity": 0.075,
+    "rows": 721,
+    "detected": true,
+    "delay_s": 3.6015754142554215,
+    "share_flagged": 0.8058252427184466
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_tcp",
+    "variant": "stealth",
+    "intensity": 0.06,
+    "rows": 347,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 9,
+    "kind": "mirai_scan",
+    "variant": "stealth",
+    "intensity": 0.07,
+    "rows": 224,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 9,
+    "kind": "mirai_udpplain",
+    "variant": "stealth",
+    "intensity": 0.06,
+    "rows": 977,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_scan",
+    "variant": "stealth",
+    "intensity": 0.059,
+    "rows": 65,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 9,
+    "kind": "mirai_ack",
+    "variant": "stealth",
+    "intensity": 0.07,
+    "rows": 504,
+    "detected": true,
+    "delay_s": 7.141786755128123,
+    "share_flagged": 0.011904761904761904
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_udp",
+    "variant": "stealth",
+    "intensity": 0.061,
+    "rows": 392,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   }
+  ],
+  "false_alerts_per_hour_per_device": 7.848394640535185,
+  "auc": 0.6798596370449188,
+  "delay_summary": {
+   "segments": 89,
+   "detected": 21,
+   "median_delay_s": 7.374837764926269,
+   "p95_delay_s": 22.209367744570045
+  }
+ },
+ "val": {
+  "split": "val",
+  "threshold": 1.0045533378918965,
+  "window": 80,
+  "raw": {
+   "detection_rate": 0.644275520868578,
+   "false_positive_rate": 0.017357781496162343,
+   "precision": 0.9504098315198705,
+   "mcc": 0.7050529465987694,
+   "tp": 85688,
+   "fn": 47311,
+   "fp": 4471,
+   "tn": 253108,
+   "per_family_detection": {
+    "gafgyt_combo": 0.515891391286045,
+    "gafgyt_junk": 0.5783501211271197,
+    "gafgyt_scan": 0.05067369654364382,
+    "gafgyt_tcp": 0.7788507581803671,
+    "gafgyt_udp": 0.8234352489194814,
+    "mirai_ack": 0.9078366445916115,
+    "mirai_scan": 0.36693791440626883,
+    "mirai_syn": 0.8193695662732527,
+    "mirai_udp": 0.7646102135964437,
+    "mirai_udpplain": 0.3497726348478687
+   }
+  },
+  "smoothed": {
+   "detection_rate": 0.6600425567109527,
+   "false_positive_rate": 0.013723944886811425,
+   "precision": 0.9612899693385896,
+   "mcc": 0.7236361269891086,
+   "tp": 87785,
+   "fn": 45214,
+   "fp": 3535,
+   "tn": 254044,
+   "per_family_detection": {
+    "gafgyt_combo": 0.5629341191328141,
+    "gafgyt_junk": 0.6115007012622721,
+    "gafgyt_scan": 0.005565319273579379,
+    "gafgyt_tcp": 0.7993615323224261,
+    "gafgyt_udp": 0.9296462301904914,
+    "mirai_ack": 0.9376379690949227,
+    "mirai_scan": 0.304249547920434,
+    "mirai_syn": 0.821749477876536,
+    "mirai_udp": 0.7601648053778597,
+    "mirai_udpplain": 0.348922326148841
+   }
+  },
+  "per_device": {
+   "1": {
+    "detection_rate": 0.7912833254986233,
+    "false_positive_rate": 0.1608433734939759,
+    "benign_rows": 3320,
+    "false_alerts_per_hour": 13.884751934837686
+   },
+   "2": {
+    "detection_rate": 0.7521095229894954,
+    "false_positive_rate": 0.0,
+    "benign_rows": 255,
+    "false_alerts_per_hour": 0.0
+   },
+   "3": {
+    "detection_rate": 0.6784583301150846,
+    "false_positive_rate": 0.0,
+    "benign_rows": 142,
+    "false_alerts_per_hour": 0.0
+   },
+   "4": {
+    "detection_rate": 0.6742509892594686,
+    "false_positive_rate": 0.11093039588955014,
+    "benign_rows": 27053,
+    "false_alerts_per_hour": 94.63441369942555
+   },
+   "5": {
+    "detection_rate": 0.7863741339491916,
+    "false_positive_rate": 0.0,
+    "benign_rows": 38883,
+    "false_alerts_per_hour": 0.0
+   },
+   "6": {
+    "detection_rate": 0.58273173548946,
+    "false_positive_rate": 0.0,
+    "benign_rows": 41762,
+    "false_alerts_per_hour": 0.0
+   },
+   "7": {
+    "detection_rate": 0.273173358865418,
+    "false_positive_rate": 0.0,
+    "benign_rows": 32746,
+    "false_alerts_per_hour": 0.0
+   },
+   "8": {
+    "detection_rate": 0.6546682975129594,
+    "false_positive_rate": 0.0,
+    "benign_rows": 112646,
+    "false_alerts_per_hour": 0.0
+   },
+   "9": {
+    "detection_rate": 0.7966407465007777,
+    "false_positive_rate": 0.0,
+    "benign_rows": 772,
+    "false_alerts_per_hour": 0.0
+   }
+  },
+  "delays": [
+   {
+    "device": 1,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 0.985,
+    "rows": 752,
+    "detected": true,
+    "delay_s": 0.29800351165431493,
+    "share_flagged": 0.8843085106382979
+   },
+   {
+    "device": 1,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 1.481,
+    "rows": 2650,
+    "detected": true,
+    "delay_s": 0.08592671845872246,
+    "share_flagged": 0.9879245283018868
+   },
+   {
+    "device": 1,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 1.462,
+    "rows": 4325,
+    "detected": true,
+    "delay_s": 2.0112352513133374,
+    "share_flagged": 0.6580346820809249
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.225,
+    "rows": 1428,
+    "detected": true,
+    "delay_s": 0.14790695728333958,
+    "share_flagged": 0.9705882352941176
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.041,
+    "rows": 155,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 1,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 0.777,
+    "rows": 610,
+    "detected": true,
+    "delay_s": 0.012806250273570186,
+    "share_flagged": 0.11147540983606558
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 0.661,
+    "rows": 760,
+    "detected": true,
+    "delay_s": 0.9097011511476012,
+    "share_flagged": 0.8394736842105263
+   },
+   {
+    "device": 1,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 1.47,
+    "rows": 2233,
+    "detected": true,
+    "delay_s": 0.10490508051407232,
+    "share_flagged": 0.9776085982982534
+   },
+   {
+    "device": 1,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.016,
+    "rows": 1494,
+    "detected": true,
+    "delay_s": 0.46726036342624866,
+    "share_flagged": 0.9230254350736279
+   },
+   {
+    "device": 1,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.616,
+    "rows": 484,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.276,
+    "rows": 1899,
+    "detected": true,
+    "delay_s": 0.23981882132102328,
+    "share_flagged": 0.9589257503949447
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 0.818,
+    "rows": 921,
+    "detected": true,
+    "delay_s": 0.26854921784797625,
+    "share_flagged": 0.9457111834961998
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 1.424,
+    "rows": 1060,
+    "detected": true,
+    "delay_s": 0.2559037981827714,
+    "share_flagged": 0.9490566037735849
+   },
+   {
+    "device": 2,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 0.971,
+    "rows": 1415,
+    "detected": true,
+    "delay_s": 0.05261174927909451,
+    "share_flagged": 0.9872791519434629
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.194,
+    "rows": 189,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 0.607,
+    "rows": 362,
+    "detected": true,
+    "delay_s": 2.6839693667934625,
+    "share_flagged": 0.49171270718232046
+   },
+   {
+    "device": 2,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.605,
+    "rows": 1869,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 2,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 0.702,
+    "rows": 1232,
+    "detected": true,
+    "delay_s": 0.19870713905402226,
+    "share_flagged": 0.9659090909090909
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 1.384,
+    "rows": 1683,
+    "detected": true,
+    "delay_s": 0.13013505263370462,
+    "share_flagged": 0.9726678550207962
+   },
+   {
+    "device": 2,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.18,
+    "rows": 984,
+    "detected": true,
+    "delay_s": 1.142614504595258,
+    "share_flagged": 0.6453252032520326
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 0.798,
+    "rows": 115,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 3,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 0.814,
+    "rows": 473,
+    "detected": true,
+    "delay_s": 2.907998243550537,
+    "share_flagged": 0.5369978858350951
+   },
+   {
+    "device": 3,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 1.392,
+    "rows": 2496,
+    "detected": true,
+    "delay_s": 0.11579113318839518,
+    "share_flagged": 0.9839743589743589
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 1.085,
+    "rows": 756,
+    "detected": true,
+    "delay_s": 1.0611257999844383,
+    "share_flagged": 0.4828042328042328
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 0.971,
+    "rows": 1183,
+    "detected": true,
+    "delay_s": 0.4216993541576812,
+    "share_flagged": 0.9239222316145393
+   },
+   {
+    "device": 3,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 1.273,
+    "rows": 3846,
+    "detected": true,
+    "delay_s": 3.8844556100593763,
+    "share_flagged": 0.35647425897035884
+   },
+   {
+    "device": 3,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 0.53,
+    "rows": 796,
+    "detected": true,
+    "delay_s": 0.8421176199371985,
+    "share_flagged": 0.8291457286432161
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 1.207,
+    "rows": 1463,
+    "detected": true,
+    "delay_s": 0.37702626581085497,
+    "share_flagged": 0.9357484620642516
+   },
+   {
+    "device": 3,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 0.874,
+    "rows": 1310,
+    "detected": true,
+    "delay_s": 0.39051319533973583,
+    "share_flagged": 0.9282442748091603
+   },
+   {
+    "device": 3,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 0.591,
+    "rows": 509,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 0.998,
+    "rows": 1168,
+    "detected": true,
+    "delay_s": 0.2547294201031036,
+    "share_flagged": 0.9563356164383562
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.994,
+    "rows": 715,
+    "detected": true,
+    "delay_s": 0.35962665523402393,
+    "share_flagged": 0.9496503496503497
+   },
+   {
+    "device": 4,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 1.0,
+    "rows": 1492,
+    "detected": true,
+    "delay_s": 0.2988389978218038,
+    "share_flagged": 0.9557640750670241
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.459,
+    "rows": 541,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 0.85,
+    "rows": 987,
+    "detected": true,
+    "delay_s": 0.0034414046840538504,
+    "share_flagged": 0.6413373860182371
+   },
+   {
+    "device": 4,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.724,
+    "rows": 2504,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 4,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 1.022,
+    "rows": 2088,
+    "detected": true,
+    "delay_s": 0.16480872327883844,
+    "share_flagged": 0.9655172413793104
+   },
+   {
+    "device": 4,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.141,
+    "rows": 956,
+    "detected": true,
+    "delay_s": 0.004076857450854732,
+    "share_flagged": 0.11610878661087866
+   },
+   {
+    "device": 4,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.439,
+    "rows": 2409,
+    "detected": true,
+    "delay_s": 0.18018960996232636,
+    "share_flagged": 0.9713574097135741
+   },
+   {
+    "device": 4,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 1.082,
+    "rows": 1292,
+    "detected": true,
+    "delay_s": 0.2707917074640136,
+    "share_flagged": 0.9442724458204335
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 0.771,
+    "rows": 1141,
+    "detected": true,
+    "delay_s": 1.2412560008251603,
+    "share_flagged": 0.2962313759859772
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 1.38,
+    "rows": 1566,
+    "detected": true,
+    "delay_s": 0.5320401559802121,
+    "share_flagged": 0.8473818646232439
+   },
+   {
+    "device": 5,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.564,
+    "rows": 2234,
+    "detected": true,
+    "delay_s": 3.883938450469941,
+    "share_flagged": 0.3657117278424351
+   },
+   {
+    "device": 5,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 1.179,
+    "rows": 2787,
+    "detected": true,
+    "delay_s": 0.21931029185725492,
+    "share_flagged": 0.9623250807319699
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 1.37,
+    "rows": 2333,
+    "detected": true,
+    "delay_s": 0.33841064983425895,
+    "share_flagged": 0.9481354479211316
+   },
+   {
+    "device": 5,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 0.727,
+    "rows": 1774,
+    "detected": true,
+    "delay_s": 0.2657780139379611,
+    "share_flagged": 0.9582863585118376
+   },
+   {
+    "device": 5,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.395,
+    "rows": 818,
+    "detected": true,
+    "delay_s": 1.7721470887208852,
+    "share_flagged": 0.7017114914425427
+   },
+   {
+    "device": 5,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.372,
+    "rows": 2106,
+    "detected": true,
+    "delay_s": 0.1787319059130823,
+    "share_flagged": 0.9677113010446344
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 0.519,
+    "rows": 606,
+    "detected": true,
+    "delay_s": 0.42673709171867813,
+    "share_flagged": 0.9405940594059405
+   },
+   {
+    "device": 5,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.207,
+    "rows": 223,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 0.686,
+    "rows": 1240,
+    "detected": true,
+    "delay_s": 0.17278625898143218,
+    "share_flagged": 0.9725806451612903
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.997,
+    "rows": 706,
+    "detected": true,
+    "delay_s": 0.35732695862498076,
+    "share_flagged": 0.9461756373937678
+   },
+   {
+    "device": 6,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 1.259,
+    "rows": 759,
+    "detected": true,
+    "delay_s": 1.49160293044406,
+    "share_flagged": 0.6152832674571805
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.04,
+    "rows": 1034,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.607,
+    "rows": 1818,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 6,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 1.366,
+    "rows": 2007,
+    "detected": true,
+    "delay_s": 0.07005334989298717,
+    "share_flagged": 0.9905331340308918
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 0.64,
+    "rows": 1525,
+    "detected": true,
+    "delay_s": 0.8636646050454146,
+    "share_flagged": 0.4360655737704918
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 0.94,
+    "rows": 1782,
+    "detected": true,
+    "delay_s": 0.2934919716681179,
+    "share_flagged": 0.8900112233445566
+   },
+   {
+    "device": 6,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.087,
+    "rows": 1677,
+    "detected": true,
+    "delay_s": 1.2586013626951171,
+    "share_flagged": 0.20572450805008943
+   },
+   {
+    "device": 6,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 0.819,
+    "rows": 1304,
+    "detected": true,
+    "delay_s": 0.44087651804329653,
+    "share_flagged": 0.879601226993865
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.113,
+    "rows": 900,
+    "detected": true,
+    "delay_s": 0.17899542124723666,
+    "share_flagged": 0.9233333333333333
+   },
+   {
+    "device": 7,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 0.544,
+    "rows": 796,
+    "detected": true,
+    "delay_s": 0.751141634716987,
+    "share_flagged": 0.885678391959799
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 0.536,
+    "rows": 659,
+    "detected": true,
+    "delay_s": 0.6547282036390243,
+    "share_flagged": 0.9089529590288316
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 1.015,
+    "rows": 737,
+    "detected": true,
+    "delay_s": 0.26297416036686627,
+    "share_flagged": 0.9484396200814111
+   },
+   {
+    "device": 7,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 0.966,
+    "rows": 600,
+    "detected": true,
+    "delay_s": 2.118936183020196,
+    "share_flagged": 0.61
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.417,
+    "rows": 210,
+    "detected": true,
+    "delay_s": 5.273907659830002,
+    "share_flagged": 0.09047619047619047
+   },
+   {
+    "device": 7,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 1.129,
+    "rows": 3357,
+    "detected": true,
+    "delay_s": 5.511772239102356,
+    "share_flagged": 0.045874292523086085
+   },
+   {
+    "device": 7,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.014,
+    "rows": 2339,
+    "detected": true,
+    "delay_s": 0.5990702036378934,
+    "share_flagged": 0.4886703719538264
+   },
+   {
+    "device": 7,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 0.997,
+    "rows": 3892,
+    "detected": true,
+    "delay_s": 1.5204245303775679,
+    "share_flagged": 0.00539568345323741
+   },
+   {
+    "device": 7,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 0.748,
+    "rows": 3221,
+    "detected": true,
+    "delay_s": 1.0749503447641473,
+    "share_flagged": 0.008692952499223843
+   },
+   {
+    "device": 8,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 0.65,
+    "rows": 2526,
+    "detected": true,
+    "delay_s": 3.6356276008154964,
+    "share_flagged": 0.39588281868566905
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 0.871,
+    "rows": 722,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 0.785,
+    "rows": 1743,
+    "detected": true,
+    "delay_s": 0.4585693976459879,
+    "share_flagged": 0.9323006310958118
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 0.517,
+    "rows": 917,
+    "detected": true,
+    "delay_s": 5.622581493267717,
+    "share_flagged": 0.05670665212649945
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 0.682,
+    "rows": 1451,
+    "detected": true,
+    "delay_s": 0.3182711236986506,
+    "share_flagged": 0.9131633356305996
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 0.895,
+    "rows": 1662,
+    "detected": true,
+    "delay_s": 0.32689479911095987,
+    "share_flagged": 0.9464500601684718
+   },
+   {
+    "device": 8,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 0.893,
+    "rows": 2222,
+    "detected": true,
+    "delay_s": 0.2839998166382429,
+    "share_flagged": 0.9504950495049505
+   },
+   {
+    "device": 8,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.117,
+    "rows": 1465,
+    "detected": true,
+    "delay_s": 0.9433052620188391,
+    "share_flagged": 0.6791808873720137
+   },
+   {
+    "device": 8,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 0.952,
+    "rows": 1688,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 8,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 1.107,
+    "rows": 2773,
+    "detected": true,
+    "delay_s": 0.16882636042100785,
+    "share_flagged": 0.9224666426253155
+   },
+   {
+    "device": 9,
+    "kind": "mirai_ack",
+    "variant": "normal",
+    "intensity": 1.283,
+    "rows": 1949,
+    "detected": true,
+    "delay_s": 0.1910822468889819,
+    "share_flagged": 0.9630579784504875
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_scan",
+    "variant": "normal",
+    "intensity": 1.488,
+    "rows": 225,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 9,
+    "kind": "mirai_udpplain",
+    "variant": "normal",
+    "intensity": 1.486,
+    "rows": 4570,
+    "detected": true,
+    "delay_s": 1.722121603494088,
+    "share_flagged": 0.7111597374179431
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_combo",
+    "variant": "normal",
+    "intensity": 1.383,
+    "rows": 1087,
+    "detected": true,
+    "delay_s": 0.2697069239184202,
+    "share_flagged": 0.8344066237350506
+   },
+   {
+    "device": 9,
+    "kind": "mirai_syn",
+    "variant": "normal",
+    "intensity": 1.413,
+    "rows": 2653,
+    "detected": true,
+    "delay_s": 0.09575004784346675,
+    "share_flagged": 0.9841688654353562
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_junk",
+    "variant": "normal",
+    "intensity": 1.208,
+    "rows": 902,
+    "detected": false,
+    "delay_s": null,
+    "share_flagged": 0.0
+   },
+   {
+    "device": 9,
+    "kind": "mirai_udp",
+    "variant": "normal",
+    "intensity": 1.054,
+    "rows": 1550,
+    "detected": true,
+    "delay_s": 0.046454595858449466,
+    "share_flagged": 0.9890322580645161
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_tcp",
+    "variant": "normal",
+    "intensity": 1.423,
+    "rows": 1698,
+    "detected": true,
+    "delay_s": 0.36903475145663833,
+    "share_flagged": 0.9411071849234394
+   },
+   {
+    "device": 9,
+    "kind": "mirai_scan",
+    "variant": "normal",
+    "intensity": 0.59,
+    "rows": 370,
+    "detected": true,
+    "delay_s": 5.988906930817393,
+    "share_flagged": 0.002702702702702703
+   },
+   {
+    "device": 9,
+    "kind": "gafgyt_udp",
+    "variant": "normal",
+    "intensity": 0.87,
+    "rows": 1071,
+    "detected": true,
+    "delay_s": 0.18577157472100225,
+    "share_flagged": 0.9607843137254902
+   }
+  ],
+  "false_alerts_per_hour_per_device": 12.09340740445105,
+  "auc": 0.9547318153495113,
+  "delay_summary": {
+   "segments": 90,
+   "detected": 75,
+   "median_delay_s": 0.35732695862498076,
+   "p95_delay_s": 4.30129122499056
+  }
+ },
+ "mean_benign_error": {
+  "train": 0.4380657970905304,
+  "val": 0.4627261757850647,
+  "test": 0.4813930094242096
+ },
+ "auc_train": 0.9633582600706583,
+ "control_trained_on_attacks_only_auc": 0.735789057454791,
+ "leave_one_device_out": {
+  "1": {
+   "auc": 0.9194148026795537,
+   "detection_rate": 0.9912613475220284,
+   "false_positive_rate": 0.7391857506361323
+  },
+  "2": {
+   "auc": 0.8203291506620217,
+   "detection_rate": 0.9929445778019442,
+   "false_positive_rate": 0.0
+  },
+  "3": {
+   "auc": 0.962096198712159,
+   "detection_rate": 0.781336140472728,
+   "false_positive_rate": 0.0
+  },
+  "4": {
+   "auc": 0.8041571905264348,
+   "detection_rate": 0.9803382583132898,
+   "false_positive_rate": 0.23886118706771756
+  },
+  "5": {
+   "auc": 0.9850294178202823,
+   "detection_rate": 0.5846772659845575,
+   "false_positive_rate": 0.0
+  },
+  "6": {
+   "auc": 0.991896473176303,
+   "detection_rate": 0.5633779165102634,
+   "false_positive_rate": 0.0
+  },
+  "7": {
+   "auc": 0.9684574369976463,
+   "detection_rate": 0.7158265613456839,
+   "false_positive_rate": 0.006469421202449754
+  },
+  "8": {
+   "auc": 0.9647342783908017,
+   "detection_rate": 0.41092743510469976,
+   "false_positive_rate": 0.0
+  },
+  "9": {
+   "auc": 0.5271439443752773,
+   "detection_rate": 0.923986612123466,
+   "false_positive_rate": 0.0
+  }
+ }
+}

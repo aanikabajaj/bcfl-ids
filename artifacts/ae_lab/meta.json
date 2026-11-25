@@ -1,0 +1,27 @@
+{
+ "description": "Benign-only federated autoencoder trained on virtual-lab traffic (live.lab), proposed defence, no attacker.",
+ "train_fraction": 0.15,
+ "rounds": 20,
+ "lr": 0.001,
+ "local_epochs": 1,
+ "params": {
+  "q": 0.99,
+  "window": 80,
+  "vote_seconds": 2.0,
+  "min_rows": 20
+ },
+ "threshold": 1.0045533378918965,
+ "test": {
+  "auc": 0.9579347633579471,
+  "smoothed": {
+   "detection_rate": 0.68273260592191,
+   "false_positive_rate": 0.016487944812512808,
+   "precision": 0.9940154893217554,
+   "mcc": 0.5352057119135095,
+   "tp": 601441,
+   "fn": 279491,
+   "fp": 3621,
+   "tn": 215994
+  }
+ }
+}

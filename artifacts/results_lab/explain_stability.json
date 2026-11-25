@@ -1,0 +1,103 @@
+{
+  "within_segment_vs_own_consensus": {
+    "mean": 0.8310044624362297,
+    "n": 8046
+  },
+  "same_family_different_windows": {
+    "mean": 0.8370297890845836,
+    "n": 73
+  },
+  "different_families": {
+    "mean": 0.4569706180344478,
+    "n": 1175
+  },
+  "original_vs_federated_model": null,
+  "top5_by_statistic": {
+    "weight": 555,
+    "variance": 99,
+    "covariance": 38,
+    "mean": 36,
+    "radius": 28,
+    "pcc": 14
+  },
+  "top5_by_time_scale": {
+    "L1": 177,
+    "L0.1": 169,
+    "L0.01": 151,
+    "L3": 140,
+    "L5": 133
+  },
+  "example_consensus_by_family": {
+    "gafgyt_combo": [
+      "HpHp_L0.01_weight",
+      "HpHp_L0.1_weight",
+      "HpHp_L1_weight",
+      "HpHp_L3_weight",
+      "HpHp_L5_weight"
+    ],
+    "mirai_udp": [
+      "HpHp_L0.01_weight",
+      "HpHp_L0.1_weight",
+      "HpHp_L1_weight",
+      "HpHp_L3_weight",
+      "HpHp_L5_weight"
+    ],
+    "mirai_udpplain": [
+      "HH_jit_L0.01_mean",
+      "HH_jit_L0.1_variance",
+      "HH_jit_L3_weight",
+      "HpHp_L0.1_radius",
+      "HpHp_L5_weight"
+    ],
+    "mirai_ack": [
+      "HpHp_L0.01_weight",
+      "HpHp_L0.1_weight",
+      "HpHp_L1_weight",
+      "HpHp_L3_weight",
+      "HpHp_L5_weight"
+    ],
+    "gafgyt_tcp": [
+      "HpHp_L0.01_weight",
+      "HpHp_L0.1_weight",
+      "HpHp_L1_weight",
+      "HpHp_L3_weight",
+      "HpHp_L5_weight"
+    ],
+    "gafgyt_scan": [
+      "HH_L1_covariance",
+      "HH_jit_L0.01_variance",
+      "HH_jit_L0.1_variance",
+      "HH_jit_L1_variance",
+      "HH_jit_L3_variance"
+    ],
+    "mirai_scan": [
+      "HH_L1_covariance",
+      "HH_jit_L0.01_variance",
+      "HH_jit_L0.1_variance",
+      "HH_jit_L1_variance",
+      "H_L0.1_mean"
+    ],
+    "mirai_syn": [
+      "HH_jit_L5_weight",
+      "HpHp_L0.01_weight",
+      "HpHp_L0.1_weight",
+      "HpHp_L1_weight",
+      "HpHp_L3_weight"
+    ],
+    "gafgyt_udp": [
+      "HpHp_L0.01_weight",
+      "HpHp_L0.1_weight",
+      "HpHp_L1_weight",
+      "HpHp_L3_weight",
+      "HpHp_L5_weight"
+    ],
+    "gafgyt_junk": [
+      "HH_L1_covariance",
+      "HH_L3_covariance",
+      "HH_L3_pcc",
+      "HH_L5_covariance",
+      "HH_L5_pcc"
+    ]
+  },
+  "other_model": null
+}

@@ -1,0 +1,99 @@
+{
+ "rows": {
+  "dataset_benign": 162195,
+  "lab_benign": 131171
+ },
+ "features_where_lab_median_is_outside_dataset_p5_p95": {
+  "count": 80,
+  "of": 115,
+  "constant_in_lab": 2
+ },
+ "most_shifted_features": [
+  {
+   "feature": "HpHp_L0.1_weight",
+   "lab_median": 6.888855934143066,
+   "dataset_median": 0.7951019406318665,
+   "dataset_p5_p95": [
+    0.6931471824645996,
+    1.9454342126846313
+   ]
+  },
+  {
+   "feature": "HpHp_L1_weight",
+   "lab_median": 4.897298812866211,
+   "dataset_median": 0.6931471824645996,
+   "dataset_p5_p95": [
+    0.6931471824645996,
+    1.602628231048584
+   ]
+  },
+  {
+   "feature": "HpHp_L0.01_weight",
+   "lab_median": 8.694393157958984,
+   "dataset_median": 1.949129343032837,
+   "dataset_p5_p95": [
+    0.6931471824645996,
+    3.0575475692749023
+   ]
+  },
+  {
+   "feature": "HpHp_L3_weight",
+   "lab_median": 3.8648107051849365,
+   "dataset_median": 0.6931471824645996,
+   "dataset_p5_p95": [
+    0.6931471824645996,
+    1.3862261772155762
+   ]
+  },
+  {
+   "feature": "HpHp_L5_weight",
+   "lab_median": 3.3933753967285156,
+   "dataset_median": 0.6931471824645996,
+   "dataset_p5_p95": [
+    0.6931471824645996,
+    1.38545823097229
+   ]
+  },
+  {
+   "feature": "H_L0.01_weight",
+   "lab_median": 8.843485832214355,
+   "dataset_median": 3.4353110790252686,
+   "dataset_p5_p95": [
+    2.6650853157043457,
+    5.0592169761657715
+   ]
+  },
+  {
+   "feature": "MI_dir_L0.01_weight",
+   "lab_median": 8.843485832214355,
+   "dataset_median": 3.4353110790252686,
+   "dataset_p5_p95": [
+    2.6650853157043457,
+    5.0592169761657715
+   ]
+  },
+  {
+   "feature": "HH_L0.1_weight",
+   "lab_median": 6.899646759033203,
+   "dataset_median": 0.8964570164680481,
+   "dataset_p5_p95": [
+    0.7010321617126465,
+    3.6342074871063232
+   ]
+  }
+ ],
+ "dataset_model": {
+  "threshold": 0.6991713047027588,
+  "mean_error": {
+   "dataset_benign": 0.1755521595478058,
+   "lab_benign": 1.832631230354309
+  },
+  "flag_rate_raw": {
+   "dataset_benign": 0.03218348284472394,
+   "lab_benign": 0.9197764749830374
+  },
+  "auc_on_lab_test": 0.6702402741202758,
+  "lab_test_benign_flagged": 0.993421052631579,
+  "lab_test_attack_flagged": 0.9981160850453037
+ }
+}

@@ -1,0 +1,261 @@
+{
+ "settings": {
+  "model": "C:\\Dev\\bcfl-ids\\artifacts\\ae_lab",
+  "split": "test",
+  "devices": null,
+  "speed": 40.0,
+  "tick": 0.1,
+  "seconds": 600.0,
+  "hours": 0.0,
+  "endless": false,
+  "federate": true,
+  "round_seconds": 100.0,
+  "registry": "artifacts\\registry_t",
+  "threshold_mode": "global",
+  "lr": 0.0001,
+  "seed": 0,
+  "attack": "sign_flip",
+  "attackers": [
+   "4",
+   "8"
+  ],
+  "chain_rpc": "",
+  "log": "",
+  "log_every": 60.0,
+  "out": "artifacts\\results_lab\\tmp_poison.json"
+ },
+ "stream_seconds": 600.0,
+ "wall_seconds": 47.7,
+ "packets": 575335,
+ "packets_per_wall_second": 12050.4,
+ "raw": {
+  "detection_rate": 0.6270362681090138,
+  "false_positive_rate": 0.02016938365888285,
+  "tp": 275447,
+  "fn": 163837,
+  "fp": 2060,
+  "tn": 100075,
+  "per_family_detection": {
+   "gafgyt_combo": 0.5730702455424808,
+   "gafgyt_junk": 0.007975254350985726,
+   "gafgyt_scan": 0.30779582812650197,
+   "gafgyt_tcp": 0.86138496258463,
+   "gafgyt_udp": 0.8669369450987497,
+   "mirai_ack": 0.8981498863233423,
+   "mirai_scan": 0.6752933668947424,
+   "mirai_syn": 0.8710088615176693,
+   "mirai_udp": 0.8886725489229556,
+   "mirai_udpplain": 0.16321226108584105
+  }
+ },
+ "smoothed": {
+  "detection_rate": 0.6751167809435354,
+  "false_positive_rate": 0.015841778038870123,
+  "tp": 296568,
+  "fn": 142716,
+  "fp": 1618,
+  "tn": 100517,
+  "per_family_detection": {
+   "gafgyt_combo": 0.6726926998649654,
+   "gafgyt_junk": 7.453508739238997e-05,
+   "gafgyt_scan": 0.21320772853984427,
+   "gafgyt_tcp": 0.9780654867957398,
+   "gafgyt_udp": 0.9581219423808661,
+   "mirai_ack": 0.9773481008697829,
+   "mirai_scan": 0.6128266033254157,
+   "mirai_syn": 0.983659177122848,
+   "mirai_udp": 0.8415980677281018,
+   "mirai_udpplain": 0.17802325841941338
+  }
+ },
+ "alert_onsets_during_normal_traffic": 462,
+ "worst_tick_ms": {
+  "p50": 1.4071000000512868,
+  "p95": 4.345990000297206,
+  "p99": 10.17712199978634,
+  "max": 484.888200000114
+ },
+ "tick_ms_while_a_round_runs": {
+  "p50": 1.7904999999700522,
+  "p99": 13.918860000148925,
+  "max": 234.31780000009894,
+  "ticks": 1423
+ },
+ "round_errors": [],
+ "rounds": [
+  {
+   "round": 1,
+   "accepted": 4,
+   "version": 2,
+   "threshold": 1.0097051858901978,
+   "voted_threshold": 1.0097051858901978,
+   "threshold_clamped": false,
+   "model_hash": "0x4ee0c7df1d8017ff8db30aa16b382b5af0da391252ccdc6094e03fc35e574147",
+   "seconds": 3.28,
+   "participants": [
+    4,
+    5,
+    6,
+    8,
+    9
+   ],
+   "failed_agents": [],
+   "rejected": [
+    8
+   ],
+   "reputation": {
+    "4": 72,
+    "5": 72,
+    "6": 72,
+    "8": 60,
+    "9": 72
+   }
+  },
+  {
+   "round": 2,
+   "accepted": 5,
+   "version": 3,
+   "threshold": 1.1686023473739624,
+   "voted_threshold": 1.1686023473739624,
+   "threshold_clamped": false,
+   "model_hash": "0xd7e3ee28020f9dc8c2f944d620651fe669ebad9df74c476305a372f36a9fe644",
+   "seconds": 1.99,
+   "participants": [
+    4,
+    5,
+    6,
+    8,
+    9
+   ],
+   "failed_agents": [],
+   "rejected": [],
+   "reputation": {
+    "4": 74,
+    "5": 74,
+    "6": 74,
+    "8": 62,
+    "9": 74
+   }
+  },
+  {
+   "round": 3,
+   "accepted": 4,
+   "version": 4,
+   "threshold": 1.060078501701355,
+   "voted_threshold": 1.060078501701355,
+   "threshold_clamped": false,
+   "model_hash": "0xd62ffead2d6c68c718fab12883cd6508bd5d6b4879ee08fea515e141bbd1628c",
+   "seconds": 1.63,
+   "participants": [
+    4,
+    5,
+    6,
+    8,
+    9
+   ],
+   "failed_agents": [],
+   "rejected": [
+    8
+   ],
+   "reputation": {
+    "4": 76,
+    "5": 76,
+    "6": 76,
+    "8": 52,
+    "9": 76
+   }
+  },
+  {
+   "round": 4,
+   "accepted": 4,
+   "version": 5,
+   "threshold": 0.7943777441978455,
+   "voted_threshold": 0.7943777441978455,
+   "threshold_clamped": false,
+   "model_hash": "0x6cd63c10b01a1fa2faee995a5fe704c95e7f578a623e51cb758a4d5a9aad2134",
+   "seconds": 1.41,
+   "participants": [
+    4,
+    5,
+    6,
+    8,
+    9
+   ],
+   "failed_agents": [],
+   "rejected": [
+    8
+   ],
+   "reputation": {
+    "4": 78,
+    "5": 78,
+    "6": 78,
+    "8": 42,
+    "9": 78
+   }
+  },
+  {
+   "round": 5,
+   "accepted": 4,
+   "version": 6,
+   "threshold": 0.5895063877105713,
+   "voted_threshold": 0.5895063877105713,
+   "threshold_clamped": false,
+   "model_hash": "0x142182720f89ecdf7be7712e0fa02e77e53b4a438bd8ae28855ea6d9f15f454d",
+   "seconds": 3.02,
+   "participants": [
+    4,
+    5,
+    6,
+    8,
+    9
+   ],
+   "failed_agents": [],
+   "rejected": [
+    8
+   ],
+   "reputation": {
+    "4": 80,
+    "5": 80,
+    "6": 80,
+    "8": 32,
+    "9": 80
+   }
+  }
+ ],
+ "swaps": [
+  {
+   "stream_t": 9746.8,
+   "version": 2,
+   "threshold": 1.0097051858901978
+  },
+  {
+   "stream_t": 9811.6,
+   "version": 3,
+   "threshold": 1.1686023473739624
+  },
+  {
+   "stream_t": 9923.9,
+   "version": 4,
+   "threshold": 1.060078501701355
+  },
+  {
+   "stream_t": 10041.1,
+   "version": 5,
+   "threshold": 0.7943777441978455
+  },
+  {
+   "stream_t": 10118.9,
+   "version": 6,
+   "threshold": 0.5895063877105713
+  }
+ ],
+ "agent_restarts": {},
+ "attackers": [
+  4,
+  8
+ ],
+ "attack": "sign_flip",
+ "chain": null,
+ "final_model_version": 6,
+ "rss_mb": 1270.194176
+}

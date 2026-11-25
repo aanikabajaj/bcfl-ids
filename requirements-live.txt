@@ -1,0 +1,2 @@
+﻿# Extra packages for the packet-level live path (live/pcapio.py). Install into the project venv.
+scapy>=2.6

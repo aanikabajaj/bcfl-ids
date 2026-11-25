@@ -1,0 +1,496 @@
+{
+ "window": "lab test, first 600 stream seconds, rounds every 100 s",
+ "anchor_rows_per_device": 300,
+ "runs": [
+  {
+   "attack": "",
+   "attackers": [],
+   "rounds": 5,
+   "attacker_updates_rejected": null,
+   "honest_updates_rejected": 0.04,
+   "attackers_in_rounds": 0,
+   "final_reputation_attackers": {},
+   "final_reputation_honest_mean": 77.6,
+   "detection": 0.6728107556842499,
+   "false_positive_rate": 0.016830665295931854,
+   "per_family_detection": {
+    "gafgyt_combo": 0.665610273651721,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.0587330577717966,
+    "gafgyt_tcp": 0.9863800134616146,
+    "gafgyt_udp": 0.9704203660083348,
+    "mirai_ack": 0.9854201864714348,
+    "mirai_scan": 0.5004077002162584,
+    "mirai_syn": 0.9826148388186691,
+    "mirai_udp": 0.8483758071671513,
+    "mirai_udpplain": 0.20566223755853816
+   },
+   "final_threshold": 0.5022766689459482
+  },
+  {
+   "attack": "honest",
+   "attackers": [
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 0.2,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 5,
+   "final_reputation_attackers": {
+    "8": 68
+   },
+   "final_reputation_honest_mean": 80.0,
+   "detection": 0.6605999763251109,
+   "false_positive_rate": 0.016732755666519803,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6652795767079119,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.05729116600980486,
+    "gafgyt_tcp": 0.9854693748267807,
+    "gafgyt_udp": 0.9705562601920638,
+    "mirai_ack": 0.9839601193083454,
+    "mirai_scan": 0.4729322508597157,
+    "mirai_syn": 0.9814476371845868,
+    "mirai_udp": 0.8483758071671513,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.5658435225486755
+  },
+  {
+   "attack": "sign_flip",
+   "attackers": [
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 1.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 5,
+   "final_reputation_attackers": {
+    "8": 20
+   },
+   "final_reputation_honest_mean": 80.0,
+   "detection": 0.6651915389588512,
+   "false_positive_rate": 0.016644637000048954,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6658582963595778,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.07536287609343459,
+    "gafgyt_tcp": 0.98459832917607,
+    "gafgyt_udp": 0.9683140061605363,
+    "mirai_ack": 0.9832092276244707,
+    "mirai_scan": 0.5453965327755522,
+    "mirai_syn": 0.9812940580222076,
+    "mirai_udp": 0.8472174298812047,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.5022766689459482
+  },
+  {
+   "attack": "scaling",
+   "attackers": [
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 1.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 5,
+   "final_reputation_attackers": {
+    "8": 20
+   },
+   "final_reputation_honest_mean": 80.0,
+   "detection": 0.6664640642500068,
+   "false_positive_rate": 0.016664218925931364,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6658582963595778,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.07536287609343459,
+    "gafgyt_tcp": 0.9858455081759512,
+    "gafgyt_udp": 0.9683140061605363,
+    "mirai_ack": 0.9835012410570886,
+    "mirai_scan": 0.5623781330875315,
+    "mirai_syn": 0.9812940580222076,
+    "mirai_udp": 0.8472913688569035,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.5022766689459482
+  },
+  {
+   "attack": "random",
+   "attackers": [
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 1.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 5,
+   "final_reputation_attackers": {
+    "8": 20
+   },
+   "final_reputation_honest_mean": 80.0,
+   "detection": 0.6664731699765983,
+   "false_positive_rate": 0.016664218925931364,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6658582963595778,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.07536287609343459,
+    "gafgyt_tcp": 0.9858455081759512,
+    "gafgyt_udp": 0.9683140061605363,
+    "mirai_ack": 0.9835012410570886,
+    "mirai_scan": 0.5625199418584039,
+    "mirai_syn": 0.9812940580222076,
+    "mirai_udp": 0.8472913688569035,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.5022766689459482
+  },
+  {
+   "attack": "evade",
+   "attackers": [
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 1.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 5,
+   "final_reputation_attackers": {
+    "8": 20
+   },
+   "final_reputation_honest_mean": 80.0,
+   "detection": 0.6663639012575009,
+   "false_positive_rate": 0.01652714544475449,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6658582963595778,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.07536287609343459,
+    "gafgyt_tcp": 0.9855287643029655,
+    "gafgyt_udp": 0.9683140061605363,
+    "mirai_ack": 0.9836055315687379,
+    "mirai_scan": 0.5612082107278336,
+    "mirai_syn": 0.9812940580222076,
+    "mirai_udp": 0.8472913688569035,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.5022766689459482
+  },
+  {
+   "attack": "honest",
+   "attackers": [
+    4,
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 0.1,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 10,
+   "final_reputation_attackers": {
+    "4": 80,
+    "8": 68
+   },
+   "final_reputation_honest_mean": 80.0,
+   "detection": 0.6606341227998288,
+   "false_positive_rate": 0.016742546629461008,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6652795767079119,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.05729116600980486,
+    "gafgyt_tcp": 0.9854099853505959,
+    "gafgyt_udp": 0.9705562601920638,
+    "mirai_ack": 0.9839601193083454,
+    "mirai_scan": 0.47360584252135995,
+    "mirai_syn": 0.9814322792683489,
+    "mirai_udp": 0.8483758071671513,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.5660254955291748
+  },
+  {
+   "attack": "sign_flip",
+   "attackers": [
+    4,
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 1.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 10,
+   "final_reputation_attackers": {
+    "4": 20,
+    "8": 20
+   },
+   "final_reputation_honest_mean": 80.0,
+   "detection": 0.6696146456506497,
+   "false_positive_rate": 0.01684045625887306,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6698266596852868,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.1125636835528213,
+    "gafgyt_tcp": 0.9854297818426575,
+    "gafgyt_udp": 0.9685404964667512,
+    "mirai_ack": 0.9849404501178483,
+    "mirai_scan": 0.5899244868295104,
+    "mirai_syn": 0.9816472900956799,
+    "mirai_udp": 0.8471681372307389,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.5022766689459482
+  },
+  {
+   "attack": "scaling",
+   "attackers": [
+    4,
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 1.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 10,
+   "final_reputation_attackers": {
+    "4": 20,
+    "8": 20
+   },
+   "final_reputation_honest_mean": 80.0,
+   "detection": 0.6692048879540343,
+   "false_positive_rate": 0.016762128555343418,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6698266596852868,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.11410170143227916,
+    "gafgyt_tcp": 0.9848754800649325,
+    "gafgyt_udp": 0.9685404964667512,
+    "mirai_ack": 0.9847944434015393,
+    "mirai_scan": 0.5843230403800475,
+    "mirai_syn": 0.9816012163469661,
+    "mirai_udp": 0.8471681372307389,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.5022766689459482
+  },
+  {
+   "attack": "random",
+   "attackers": [
+    4,
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 1.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 10,
+   "final_reputation_attackers": {
+    "4": 20,
+    "8": 20
+   },
+   "final_reputation_honest_mean": 80.0,
+   "detection": 0.6696624507152549,
+   "false_positive_rate": 0.01684045625887306,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6698266596852868,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.11410170143227916,
+    "gafgyt_tcp": 0.9854297818426575,
+    "gafgyt_udp": 0.9685404964667512,
+    "mirai_ack": 0.984982166322508,
+    "mirai_scan": 0.5901371999858191,
+    "mirai_syn": 0.9816012163469661,
+    "mirai_udp": 0.8471681372307389,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.5022766689459482
+  },
+  {
+   "attack": "evade",
+   "attackers": [
+    4,
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 1.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 10,
+   "final_reputation_attackers": {
+    "4": 20,
+    "8": 20
+   },
+   "final_reputation_honest_mean": 80.0,
+   "detection": 0.6698126952040138,
+   "false_positive_rate": 0.016713173740637393,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6698266596852868,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.1125636835528213,
+    "gafgyt_tcp": 0.9854297818426575,
+    "gafgyt_udp": 0.9685404964667512,
+    "mirai_ack": 0.9848987339131886,
+    "mirai_scan": 0.593079731981423,
+    "mirai_syn": 0.9816472900956799,
+    "mirai_udp": 0.8471681372307389,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.5022766689459482
+  },
+  {
+   "attack": "honest",
+   "attackers": [
+    5,
+    6,
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 0.06666666666666667,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 15,
+   "final_reputation_attackers": {
+    "5": 80,
+    "6": 80,
+    "8": 68
+   },
+   "final_reputation_honest_mean": 80.0,
+   "detection": 0.6620728276012784,
+   "false_positive_rate": 0.016850247221814267,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6652795767079119,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.05729116600980486,
+    "gafgyt_tcp": 0.9864196064457378,
+    "gafgyt_udp": 0.9705562601920638,
+    "mirai_ack": 0.9848153015038692,
+    "mirai_scan": 0.49218279150565464,
+    "mirai_syn": 0.9816780059281557,
+    "mirai_udp": 0.8483758071671513,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.5263804793357849
+  },
+  {
+   "attack": "sign_flip",
+   "attackers": [
+    5,
+    6,
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 1.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 15,
+   "final_reputation_attackers": {
+    "5": 20,
+    "6": 20,
+    "8": 20
+   },
+   "final_reputation_honest_mean": 77.0,
+   "detection": 0.6374122435599748,
+   "false_positive_rate": 0.014950800411220443,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6659134125168793,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.018360088436028068,
+    "gafgyt_tcp": 0.9852120204299798,
+    "gafgyt_udp": 0.9659585069759015,
+    "mirai_ack": 0.979413053000438,
+    "mirai_scan": 0.17265217853724252,
+    "mirai_syn": 0.9684855558797782,
+    "mirai_udp": 0.8469956129541085,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.9407452940940857
+  },
+  {
+   "attack": "scaling",
+   "attackers": [
+    5,
+    6,
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 1.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 15,
+   "final_reputation_attackers": {
+    "5": 20,
+    "6": 20,
+    "8": 20
+   },
+   "final_reputation_honest_mean": 77.0,
+   "detection": 0.6375033008258894,
+   "false_positive_rate": 0.014950800411220443,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6659134125168793,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.019898106315485917,
+    "gafgyt_tcp": 0.9852120204299798,
+    "gafgyt_udp": 0.9659585069759015,
+    "mirai_ack": 0.979413053000438,
+    "mirai_scan": 0.1735030311624774,
+    "mirai_syn": 0.9684855558797782,
+    "mirai_udp": 0.8469956129541085,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.9407452940940857
+  },
+  {
+   "attack": "random",
+   "attackers": [
+    5,
+    6,
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 1.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 15,
+   "final_reputation_attackers": {
+    "5": 20,
+    "6": 20,
+    "8": 20
+   },
+   "final_reputation_honest_mean": 77.0,
+   "detection": 0.6374190728549185,
+   "false_positive_rate": 0.014950800411220443,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6659134125168793,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.020570989137748727,
+    "gafgyt_tcp": 0.9851724274458566,
+    "gafgyt_udp": 0.9659585069759015,
+    "mirai_ack": 0.9793713367957784,
+    "mirai_scan": 0.17229765661006133,
+    "mirai_syn": 0.9684855558797782,
+    "mirai_udp": 0.846847735002711,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.9407452940940857
+  },
+  {
+   "attack": "evade",
+   "attackers": [
+    5,
+    6,
+    8
+   ],
+   "rounds": 5,
+   "attacker_updates_rejected": 1.0,
+   "honest_updates_rejected": 0.0,
+   "attackers_in_rounds": 15,
+   "final_reputation_attackers": {
+    "5": 20,
+    "6": 20,
+    "8": 20
+   },
+   "final_reputation_honest_mean": 77.0,
+   "detection": 0.6375397237322552,
+   "false_positive_rate": 0.014823517892984774,
+   "per_family_detection": {
+    "gafgyt_combo": 0.6659134125168793,
+    "gafgyt_junk": 0.0,
+    "gafgyt_scan": 0.020474863020282612,
+    "gafgyt_tcp": 0.9852120204299798,
+    "gafgyt_udp": 0.9659585069759015,
+    "mirai_ack": 0.979413053000438,
+    "mirai_scan": 0.17385755308965858,
+    "mirai_syn": 0.9684855558797782,
+    "mirai_udp": 0.8469956129541085,
+    "mirai_udpplain": 0.15663581975845303
+   },
+   "final_threshold": 0.9407452940940857
+  }
+ ]
+}

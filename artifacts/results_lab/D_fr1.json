@@ -1,0 +1,189 @@
+{
+ "settings": {
+  "model": "artifacts/ae_lab",
+  "own_model": [],
+  "split": "test",
+  "devices": null,
+  "speed": 20.0,
+  "tick": 0.1,
+  "seconds": 0.0,
+  "hours": 4.5,
+  "endless": true,
+  "federate": false,
+  "round_seconds": 120.0,
+  "registry": "C:\\Dev\\bcfl-ids\\artifacts\\registry_run",
+  "threshold_mode": "global",
+  "lr": 0.0001,
+  "threshold_policy": "vote",
+  "train_margin": 0.0,
+  "retention_min": 0.0,
+  "anchor_rows": 0,
+  "rank_min": null,
+  "attack_gap": null,
+  "peer_min": null,
+  "attack_replay_rows": 0,
+  "attack_min": 0.9,
+  "rebaseline_q": 0.99,
+  "rebaseline_margin": 1.0,
+  "rebaseline_crossfit": false,
+  "rebaseline_adaptive": false,
+  "rebaseline_q_lo": 0.97,
+  "rebaseline_tail_ratio": 3.0,
+  "rebaseline_folds": 5,
+  "rebaseline_block_val": false,
+  "profile": "",
+  "hold_rounds": false,
+  "update_rows": 0,
+  "anchor_own": false,
+  "anchor_primary": false,
+  "anchor_max": 1.25,
+  "drift_at": 3600.0,
+  "drift_gain": 1.0,
+  "drift_min": 0.0,
+  "drift_size": 1.0,
+  "novelty_k": 0,
+  "learn_seconds": 300.0,
+  "profiles": "",
+  "drift_kind": "new_service",
+  "drift_strength": 10.0,
+  "min_rows": 100,
+  "operator_confirm_after": 600.0,
+  "rebaseline": "",
+  "rebaseline_after": 900.0,
+  "threshold_rule": "voted",
+  "threshold_q": 0.995,
+  "threshold_trim_sites": 0,
+  "oracle_clean": false,
+  "seed": 1,
+  "attack": "",
+  "attackers": null,
+  "chain_rpc": "",
+  "log": "runtime/dr_D_fr1.jsonl",
+  "log_every": 60.0,
+  "out": "artifacts/results_lab/D_fr1.json",
+  "own_models": {}
+ },
+ "stream_seconds": 16200.0,
+ "wall_seconds": 1654.8,
+ "packets": 6849977,
+ "packets_per_wall_second": 4139.5,
+ "raw": {
+  "detection_rate": 0.6470647905213958,
+  "false_positive_rate": 0.24123576689225792,
+  "tp": 1320425,
+  "fn": 720213,
+  "fp": 1131086,
+  "tn": 3557630,
+  "per_family_detection": {
+   "gafgyt_combo": 0.6336661784937647,
+   "gafgyt_junk": 0.04816067807565798,
+   "gafgyt_scan": 0.13987142816686018,
+   "gafgyt_tcp": 0.8956982303803034,
+   "gafgyt_udp": 0.8863433408940723,
+   "mirai_ack": 0.884907227468088,
+   "mirai_scan": 0.15895448674112908,
+   "mirai_syn": 0.9093412674309069,
+   "mirai_udp": 0.9050144405843205,
+   "mirai_udpplain": 0.5242991512516932
+  }
+ },
+ "smoothed": {
+  "detection_rate": 0.6845016117508348,
+  "false_positive_rate": 0.17334980408282352,
+  "tp": 1396820,
+  "fn": 643818,
+  "fp": 812788,
+  "tn": 3875928,
+  "per_family_detection": {
+   "gafgyt_combo": 0.6686992411130342,
+   "gafgyt_junk": 0.003852228715002841,
+   "gafgyt_scan": 0.020305287304239472,
+   "gafgyt_tcp": 0.978072103759068,
+   "gafgyt_udp": 0.9571448982872247,
+   "mirai_ack": 0.9794577987791603,
+   "mirai_scan": 0.09470622076047196,
+   "mirai_syn": 0.9907549918411259,
+   "mirai_udp": 0.9733163115817672,
+   "mirai_udpplain": 0.5470255542885132
+  }
+ },
+ "alert_onsets_during_normal_traffic": 535110,
+ "normal_rows_and_alerted_by_phase_device": {
+  "pre": {
+   "1": [
+    220601,
+    116267
+   ],
+   "2": [
+    121113,
+    108411
+   ],
+   "3": [
+    119154,
+    105493
+   ],
+   "4": [
+    644433,
+    108582
+   ],
+   "5": [
+    919463,
+    61016
+   ],
+   "6": [
+    720775,
+    84505
+   ],
+   "7": [
+    478392,
+    93612
+   ],
+   "8": [
+    1337575,
+    16952
+   ],
+   "9": [
+    127210,
+    117950
+   ]
+  }
+ },
+ "false_alert_onsets_by_device": {
+  "1": 11509,
+  "2": 10670,
+  "3": 11871,
+  "4": 3122,
+  "5": 3917,
+  "6": 4841,
+  "7": 11661,
+  "8": 1031,
+  "9": 5584
+ },
+ "benign_rows_by_device": {
+  "1": 220601,
+  "2": 121113,
+  "3": 119154,
+  "4": 644433,
+  "5": 919463,
+  "6": 720775,
+  "7": 478392,
+  "8": 1337575,
+  "9": 127210
+ },
+ "worst_tick_ms": {
+  "p50": 2.4703999515622854,
+  "p95": 6.21128003112972,
+  "p99": 9.356924002058792,
+  "max": 1151.4383000321686
+ },
+ "tick_ms_while_a_round_runs": null,
+ "round_errors": [],
+ "rounds": [],
+ "swaps": [],
+ "agent_restarts": {},
+ "attackers": [],
+ "attack": "",
+ "chain": null,
+ "final_model_version": 1,
+ "rss_mb": 799.690752
+}

@@ -1,0 +1,54 @@
+# The container lab: three IoT-like devices talk to a "cloud" container on an INTERNAL network (no route to the internet).
+# A sniffer shares the cloud's network namespace and writes everything it sees to ./capture/lab.pcap.
+#   cd docker && docker compose up -d --build        (or:  python -m live.docker_lab run --minutes 15)
+# Attack schedules are relative to each device container's start: kind@start_seconds:duration_seconds.
+name: bcfl-lab
+
+x-device: &device
+  build: .
+  image: bcfl-lab:latest
+  cap_add: [NET_RAW]
+  volumes: ["./capture:/capture"]
+  depends_on: [cloud]
+  networks: [lab]
+
+services:
+  cloud:
+    build: .
+    image: bcfl-lab:latest
+    command: ["--role", "cloud"]
+    networks:
+      lab: { ipv4_address: 172.28.0.2 }
+
+  sniffer:
+    image: bcfl-lab:latest
+    command: ["--role", "sniff", "--out", "/capture/lab.pcap"]
+    network_mode: "service:cloud"
+    cap_add: [NET_RAW, NET_ADMIN]
+    volumes: ["./capture:/capture"]
+    depends_on: [cloud]
+
+  dev1:
+    <<: *device
+    command: ["--role", "device", "--name", "dev1", "--profile", "thermostat", "--attacks", "${DEV1_ATTACKS:-}"]
+    networks:
+      lab: { ipv4_address: 172.28.0.11 }
+
+  dev2:
+    <<: *device
+    command: ["--role", "device", "--name", "dev2", "--profile", "camera", "--attacks", "${DEV2_ATTACKS:-}"]
+    networks:
+      lab: { ipv4_address: 172.28.0.12 }
+
+  dev3:
+    <<: *device
+    command: ["--role", "device", "--name", "dev3", "--profile", "doorbell", "--attacks", "${DEV3_ATTACKS:-}"]
+    networks:
+      lab: { ipv4_address: 172.28.0.13 }
+
+networks:
+  lab:
+    driver: bridge
+    internal: true
+    ipam:
+      config: [{ subnet: 172.28.0.0/24 }]

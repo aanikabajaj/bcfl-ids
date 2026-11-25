@@ -1,0 +1,856 @@
+{
+ "runs": [
+  {
+   "device": 6,
+   "repeat": 0,
+   "het": 1.0,
+   "sites_used": 9,
+   "unseen": {
+    "voted": {
+     "threshold": 0.8888485646910138,
+     "detection": 0.9134190944633623,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "median_q99": {
+     "threshold": 0.7252095341682434,
+     "detection": 0.9155421028292765,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "mean_q99": {
+     "threshold": 0.8888485646910138,
+     "detection": 0.9134190944633623,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "max_q99": {
+     "threshold": 2.8745813369750977,
+     "detection": 0.5423340480094169,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "pooled_q99": {
+     "threshold": 0.8785948753356934,
+     "detection": 0.9134190944633623,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "pooled_q995": {
+     "threshold": 1.4036105871200562,
+     "detection": 0.9134190944633623,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "pooled_q999": {
+     "threshold": 2.7358827590942383,
+     "detection": 0.6720267372934796,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "max_q999": {
+     "threshold": 2.943309783935547,
+     "detection": 0.5095220078193972,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "voted_x1.5": {
+     "threshold": 1.3332728470365207,
+     "detection": 0.9134190944633623,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "voted_x2": {
+     "threshold": 1.7776971293820276,
+     "detection": 0.913229915500063,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "own_q99": {
+     "threshold": 0.28752127289772034,
+     "detection": 0.9331777861857317,
+     "false_positive_rate": 0.005034661709461291,
+     "false_alerts_per_hour": 8.864444519341054
+    }
+   },
+   "own": {
+    "voted": {
+     "threshold": 0.8888485646910138,
+     "detection": 0.8277282768509129,
+     "false_positive_rate": 2.325757179321693e-06,
+     "false_alerts_per_hour": 0.6125693078788764
+    },
+    "median_q99": {
+     "threshold": 0.7252095341682434,
+     "detection": 0.8358086840840682,
+     "false_positive_rate": 6.325554282474456e-05,
+     "false_alerts_per_hour": 3.0872986057491985
+    },
+    "mean_q99": {
+     "threshold": 0.8888485646910138,
+     "detection": 0.8277282768509129,
+     "false_positive_rate": 2.325757179321693e-06,
+     "false_alerts_per_hour": 0.6125693078788764
+    },
+    "max_q99": {
+     "threshold": 2.8745813369750977,
+     "detection": 0.04986979708796229,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "pooled_q99": {
+     "threshold": 0.8785948753356934,
+     "detection": 0.828542974210161,
+     "false_positive_rate": 2.325757179321693e-06,
+     "false_alerts_per_hour": 0.6125693078788764
+    },
+    "pooled_q995": {
+     "threshold": 1.4036105871200562,
+     "detection": 0.7958130432148552,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "pooled_q999": {
+     "threshold": 2.7358827590942383,
+     "detection": 0.1564508406395719,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "max_q999": {
+     "threshold": 2.943309783935547,
+     "detection": 0.014513681851494431,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "voted_x1.5": {
+     "threshold": 1.3332728470365207,
+     "detection": 0.7977904711592146,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "voted_x2": {
+     "threshold": 1.7776971293820276,
+     "detection": 0.7780393347323203,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "own_q99": {
+     "threshold": 1.3898007969061534,
+     "detection": 0.6534952214642246,
+     "false_positive_rate": 0.006596703492625586,
+     "false_alerts_per_hour": 7.404530613827885
+    }
+   }
+  },
+  {
+   "device": 6,
+   "repeat": 1,
+   "het": 1.0,
+   "sites_used": 9,
+   "unseen": {
+    "voted": {
+     "threshold": 0.993886309572392,
+     "detection": 0.7940984675578742,
+     "false_positive_rate": 0.018871439482851766,
+     "false_alerts_per_hour": 11.454305770751242
+    },
+    "median_q99": {
+     "threshold": 1.0362095832824707,
+     "detection": 0.7923051842191067,
+     "false_positive_rate": 0.01784683023156169,
+     "false_alerts_per_hour": 11.454305770751242
+    },
+    "mean_q99": {
+     "threshold": 0.993886309572392,
+     "detection": 0.7940984675578742,
+     "false_positive_rate": 0.018871439482851766,
+     "false_alerts_per_hour": 11.454305770751242
+    },
+    "max_q99": {
+     "threshold": 2.6202876567840576,
+     "detection": 0.0,
+     "false_positive_rate": 0.0012854188788911866,
+     "false_alerts_per_hour": 7.636203847167495
+    },
+    "pooled_q99": {
+     "threshold": 0.5287991166114807,
+     "detection": 0.9960058689272905,
+     "false_positive_rate": 0.044756795022261965,
+     "false_alerts_per_hour": 19.090509617918737
+    },
+    "pooled_q995": {
+     "threshold": 0.8168242573738098,
+     "detection": 0.8284153896315618,
+     "false_positive_rate": 0.02488869017679167,
+     "false_alerts_per_hour": 15.27240769433499
+    },
+    "pooled_q999": {
+     "threshold": 2.5074315071105957,
+     "detection": 0.0,
+     "false_positive_rate": 0.0016207455429497568,
+     "false_alerts_per_hour": 7.636203847167495
+    },
+    "max_q999": {
+     "threshold": 3.2629871368408203,
+     "detection": 0.0,
+     "false_positive_rate": 0.00014903407291492018,
+     "false_alerts_per_hour": 3.8181019235837477
+    },
+    "voted_x1.5": {
+     "threshold": 1.490829464358588,
+     "detection": 0.6900065210303228,
+     "false_positive_rate": 0.010218148624229215,
+     "false_alerts_per_hour": 7.636203847167495
+    },
+    "voted_x2": {
+     "threshold": 1.987772619144784,
+     "detection": 0.5556732963808282,
+     "false_positive_rate": 0.003446412936157529,
+     "false_alerts_per_hour": 7.636203847167495
+    },
+    "own_q99": {
+     "threshold": 2.736055850982666,
+     "detection": 0.0,
+     "false_positive_rate": 0.0009035190670467036,
+     "false_alerts_per_hour": 7.636203847167495
+    }
+   },
+   "own": {
+    "voted": {
+     "threshold": 0.993886309572392,
+     "detection": 0.6084555634980126,
+     "false_positive_rate": 0.007398918936502981,
+     "false_alerts_per_hour": 14.87258030097118
+    },
+    "median_q99": {
+     "threshold": 1.0362095832824707,
+     "detection": 0.6082199118334309,
+     "false_positive_rate": 0.006430280229348225,
+     "false_alerts_per_hour": 12.324197782176705
+    },
+    "mean_q99": {
+     "threshold": 0.993886309572392,
+     "detection": 0.6084555634980126,
+     "false_positive_rate": 0.007398918936502981,
+     "false_alerts_per_hour": 14.87258030097118
+    },
+    "max_q99": {
+     "threshold": 2.6202876567840576,
+     "detection": 0.235802955344661,
+     "false_positive_rate": 0.00019994616833929327,
+     "false_alerts_per_hour": 2.48244972116018
+    },
+    "pooled_q99": {
+     "threshold": 0.5287991166114807,
+     "detection": 0.6526894192923688,
+     "false_positive_rate": 0.021859132132410933,
+     "false_alerts_per_hour": 14.806647503336885
+    },
+    "pooled_q995": {
+     "threshold": 0.8168242573738098,
+     "detection": 0.6232659215171937,
+     "false_positive_rate": 0.012266257382954107,
+     "false_alerts_per_hour": 12.944810212466749
+    },
+    "pooled_q999": {
+     "threshold": 2.5074315071105957,
+     "detection": 0.2691632857458302,
+     "false_positive_rate": 0.0002512144166314198,
+     "false_alerts_per_hour": 2.48244972116018
+    },
+    "max_q999": {
+     "threshold": 3.2629871368408203,
+     "detection": 0.0372447484123107,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "voted_x1.5": {
+     "threshold": 1.490829464358588,
+     "detection": 0.6022005509372506,
+     "false_positive_rate": 0.002302289503319215,
+     "false_alerts_per_hour": 7.693352109465869
+    },
+    "voted_x2": {
+     "threshold": 1.987772619144784,
+     "detection": 0.46724646872307957,
+     "false_positive_rate": 0.000728009125748196,
+     "false_alerts_per_hour": 2.48244972116018
+    },
+    "own_q99": {
+     "threshold": 0.7399409022182226,
+     "detection": 0.7094919790856391,
+     "false_positive_rate": 0.13014173731472578,
+     "false_alerts_per_hour": 19.470519097374076
+    }
+   }
+  },
+  {
+   "device": 6,
+   "repeat": 2,
+   "het": 1.0,
+   "sites_used": 7,
+   "unseen": {
+    "voted": {
+     "threshold": 1.35285540856421,
+     "detection": 0.4577284904367329,
+     "false_positive_rate": 0.005401773247696175,
+     "false_alerts_per_hour": 14.674238705494236
+    },
+    "median_q99": {
+     "threshold": 1.6849545240402222,
+     "detection": 0.446296180923307,
+     "false_positive_rate": 0.00400551521921251,
+     "false_alerts_per_hour": 7.337119352747118
+    },
+    "mean_q99": {
+     "threshold": 1.35285540856421,
+     "detection": 0.4577284904367329,
+     "false_positive_rate": 0.005401773247696175,
+     "false_alerts_per_hour": 14.674238705494236
+    },
+    "max_q99": {
+     "threshold": 2.841726541519165,
+     "detection": 0.11320166967790168,
+     "false_positive_rate": 0.00014398910918737783,
+     "false_alerts_per_hour": 3.668559676373559
+    },
+    "pooled_q99": {
+     "threshold": 1.0140750408172607,
+     "detection": 0.4632733163042801,
+     "false_positive_rate": 0.007757958670762357,
+     "false_alerts_per_hour": 16.508518543681017
+    },
+    "pooled_q995": {
+     "threshold": 1.5482392311096191,
+     "detection": 0.4522771166905489,
+     "false_positive_rate": 0.004420029321418598,
+     "false_alerts_per_hour": 9.171399190933897
+    },
+    "pooled_q999": {
+     "threshold": 2.277714729309082,
+     "detection": 0.24272630988723445,
+     "false_positive_rate": 0.0003577911197989388,
+     "false_alerts_per_hour": 3.668559676373559
+    },
+    "max_q999": {
+     "threshold": 3.070213794708252,
+     "detection": 0.11320166967790168,
+     "false_positive_rate": 0.00010471935213627478,
+     "false_alerts_per_hour": 1.8342798381867795
+    },
+    "voted_x1.5": {
+     "threshold": 2.029283112846315,
+     "detection": 0.354027786430752,
+     "false_positive_rate": 0.0005410499860374197,
+     "false_alerts_per_hour": 3.668559676373559
+    },
+    "voted_x2": {
+     "threshold": 2.70571081712842,
+     "detection": 0.11320166967790168,
+     "false_positive_rate": 0.00022689192962859536,
+     "false_alerts_per_hour": 3.668559676373559
+    },
+    "own_q99": {
+     "threshold": 0.49530693888664246,
+     "detection": 0.46807052520092207,
+     "false_positive_rate": 0.01402802987992181,
+     "false_alerts_per_hour": 23.845637896428133
+    }
+   },
+   "own": {
+    "voted": {
+     "threshold": 1.35285540856421,
+     "detection": 0.6777409851671555,
+     "false_positive_rate": 0.025429475309470626,
+     "false_alerts_per_hour": 16.223176495186316
+    },
+    "median_q99": {
+     "threshold": 1.6849545240402222,
+     "detection": 0.6763144486884007,
+     "false_positive_rate": 0.018657290658333863,
+     "false_alerts_per_hour": 12.343241463490541
+    },
+    "mean_q99": {
+     "threshold": 1.35285540856421,
+     "detection": 0.6777409851671555,
+     "false_positive_rate": 0.025429475309470626,
+     "false_alerts_per_hour": 16.223176495186316
+    },
+    "max_q99": {
+     "threshold": 2.841726541519165,
+     "detection": 0.6021947238397822,
+     "false_positive_rate": 0.0026253263348835943,
+     "false_alerts_per_hour": 6.414669959182067
+    },
+    "pooled_q99": {
+     "threshold": 1.0140750408172607,
+     "detection": 0.7273898347264436,
+     "false_positive_rate": 0.03210026452854768,
+     "false_alerts_per_hour": 18.13964243187937
+    },
+    "pooled_q995": {
+     "threshold": 1.5482392311096191,
+     "detection": 0.6774929374735713,
+     "false_positive_rate": 0.022208484466680754,
+     "false_alerts_per_hour": 14.259707400183595
+    },
+    "pooled_q999": {
+     "threshold": 2.277714729309082,
+     "detection": 0.6048553947887928,
+     "false_positive_rate": 0.009310796765051655,
+     "false_alerts_per_hour": 7.67811935404244
+    },
+    "max_q999": {
+     "threshold": 3.070213794708252,
+     "detection": 0.6015252542811275,
+     "false_positive_rate": 0.001224347365585692,
+     "false_alerts_per_hour": 4.9294631812873915
+    },
+    "voted_x1.5": {
+     "threshold": 2.029283112846315,
+     "detection": 0.6501923390417642,
+     "false_positive_rate": 0.012405542231454162,
+     "false_alerts_per_hour": 8.288552207070133
+    },
+    "voted_x2": {
+     "threshold": 2.70571081712842,
+     "detection": 0.6022644115953789,
+     "false_positive_rate": 0.00433088463031282,
+     "false_alerts_per_hour": 6.325083112067411
+    },
+    "own_q99": {
+     "threshold": 1.3056659667442243,
+     "detection": 0.699975120689535,
+     "false_positive_rate": 0.10195825525863823,
+     "false_alerts_per_hour": 17.388200103922667
+    }
+   }
+  },
+  {
+   "device": 6,
+   "repeat": 3,
+   "het": 1.0,
+   "sites_used": 9,
+   "unseen": {
+    "voted": {
+     "threshold": 0.26993717066943645,
+     "detection": 0.9780124439156194,
+     "false_positive_rate": 0.06997794571091112,
+     "false_alerts_per_hour": 21.914087323363816
+    },
+    "median_q99": {
+     "threshold": 0.13147084414958954,
+     "detection": 0.9804417342158103,
+     "false_positive_rate": 0.12013838805096527,
+     "false_alerts_per_hour": 27.890656593372128
+    },
+    "mean_q99": {
+     "threshold": 0.26993717066943645,
+     "detection": 0.9780124439156194,
+     "false_positive_rate": 0.06997794571091112,
+     "false_alerts_per_hour": 21.914087323363816
+    },
+    "max_q99": {
+     "threshold": 0.8996134996414185,
+     "detection": 0.9533477107657222,
+     "false_positive_rate": 0.007191161560732913,
+     "false_alerts_per_hour": 15.937518053355502
+    },
+    "pooled_q99": {
+     "threshold": 0.1913902312517166,
+     "detection": 0.9804417342158103,
+     "false_positive_rate": 0.09111243506527443,
+     "false_alerts_per_hour": 21.914087323363816
+    },
+    "pooled_q995": {
+     "threshold": 0.3707875609397888,
+     "detection": 0.9693364071292234,
+     "false_positive_rate": 0.05277350976764605,
+     "false_alerts_per_hour": 19.92189756669438
+    },
+    "pooled_q999": {
+     "threshold": 1.4074510335922241,
+     "detection": 0.9197838427406361,
+     "false_positive_rate": 0.0005226134855183803,
+     "false_alerts_per_hour": 5.976569270008314
+    },
+    "max_q999": {
+     "threshold": 2.3335211277008057,
+     "detection": 0.8270989811853945,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "voted_x1.5": {
+     "threshold": 0.4049057560041547,
+     "detection": 0.9693364071292234,
+     "false_positive_rate": 0.04892707451423076,
+     "false_alerts_per_hour": 19.92189756669438
+    },
+    "voted_x2": {
+     "threshold": 0.5398743413388729,
+     "detection": 0.9689149996281698,
+     "false_positive_rate": 0.03733550740543309,
+     "false_alerts_per_hour": 19.92189756669438
+    },
+    "own_q99": {
+     "threshold": 0.7652980089187622,
+     "detection": 0.9622964229939763,
+     "false_positive_rate": 0.016483229333249715,
+     "false_alerts_per_hour": 21.914087323363816
+    }
+   },
+   "own": {
+    "voted": {
+     "threshold": 0.26993717066943645,
+     "detection": 0.8998228884334086,
+     "false_positive_rate": 0.1118426555827685,
+     "false_alerts_per_hour": 19.426672233064213
+    },
+    "median_q99": {
+     "threshold": 0.13147084414958954,
+     "detection": 0.9114478197789433,
+     "false_positive_rate": 0.22914749080204166,
+     "false_alerts_per_hour": 32.50997818555045
+    },
+    "mean_q99": {
+     "threshold": 0.26993717066943645,
+     "detection": 0.8998228884334086,
+     "false_positive_rate": 0.1118426555827685,
+     "false_alerts_per_hour": 19.426672233064213
+    },
+    "max_q99": {
+     "threshold": 0.8996134996414185,
+     "detection": 0.8090754733916365,
+     "false_positive_rate": 0.006334619974003172,
+     "false_alerts_per_hour": 6.354802907430806
+    },
+    "pooled_q99": {
+     "threshold": 0.1913902312517166,
+     "detection": 0.9033072114563159,
+     "false_positive_rate": 0.15449016419861364,
+     "false_alerts_per_hour": 25.395568084325863
+    },
+    "pooled_q995": {
+     "threshold": 0.3707875609397888,
+     "detection": 0.8902456441762413,
+     "false_positive_rate": 0.07518641643530956,
+     "false_alerts_per_hour": 16.389407282565667
+    },
+    "pooled_q999": {
+     "threshold": 1.4074510335922241,
+     "detection": 0.7833216436836281,
+     "false_positive_rate": 0.00019404695411838436,
+     "false_alerts_per_hour": 1.3315898335140364
+    },
+    "max_q999": {
+     "threshold": 2.3335211277008057,
+     "detection": 0.5597723294317863,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "voted_x1.5": {
+     "threshold": 0.4049057560041547,
+     "detection": 0.8889006001393541,
+     "false_positive_rate": 0.0672765787348167,
+     "false_alerts_per_hour": 16.389407282565667
+    },
+    "voted_x2": {
+     "threshold": 0.5398743413388729,
+     "detection": 0.8872463607921078,
+     "false_positive_rate": 0.03941354498135738,
+     "false_alerts_per_hour": 16.92669489588158
+    },
+    "own_q99": {
+     "threshold": 0.2283280442158381,
+     "detection": 0.9121657034839776,
+     "false_positive_rate": 0.1496485321584673,
+     "false_alerts_per_hour": 22.184049322974897
+    }
+   }
+  },
+  {
+   "device": 6,
+   "repeat": 4,
+   "het": 1.0,
+   "sites_used": 6,
+   "unseen": {
+    "voted": {
+     "threshold": 0.24946293979883194,
+     "detection": 0.8473661388477699,
+     "false_positive_rate": 0.08868329008236489,
+     "false_alerts_per_hour": 27.489481037364268
+    },
+    "median_q99": {
+     "threshold": 0.10813923552632332,
+     "detection": 0.8473661388477699,
+     "false_positive_rate": 0.20799954868554665,
+     "false_alerts_per_hour": 31.41654975698773
+    },
+    "mean_q99": {
+     "threshold": 0.24946293979883194,
+     "detection": 0.8473661388477699,
+     "false_positive_rate": 0.08868329008236489,
+     "false_alerts_per_hour": 27.489481037364268
+    },
+    "max_q99": {
+     "threshold": 0.9289376139640808,
+     "detection": 0.8229937648589243,
+     "false_positive_rate": 0.03018165406747151,
+     "false_alerts_per_hour": 13.744740518682134
+    },
+    "pooled_q99": {
+     "threshold": 0.11564494669437408,
+     "detection": 0.8473661388477699,
+     "false_positive_rate": 0.1887848358343676,
+     "false_alerts_per_hour": 31.41654975698773
+    },
+    "pooled_q995": {
+     "threshold": 0.25510072708129883,
+     "detection": 0.8473661388477699,
+     "false_positive_rate": 0.087600135394336,
+     "false_alerts_per_hour": 27.489481037364268
+    },
+    "pooled_q999": {
+     "threshold": 1.0911787748336792,
+     "detection": 0.81892671840189,
+     "false_positive_rate": 0.026063409680695024,
+     "false_alerts_per_hour": 13.744740518682134
+    },
+    "max_q999": {
+     "threshold": 1.928550124168396,
+     "detection": 0.3910794120725489,
+     "false_positive_rate": 0.0012975290533679342,
+     "false_alerts_per_hour": 5.8906030794352
+    },
+    "voted_x1.5": {
+     "threshold": 0.3741944096982479,
+     "detection": 0.8404880455748441,
+     "false_positive_rate": 0.0682048967618188,
+     "false_alerts_per_hour": 27.489481037364268
+    },
+    "voted_x2": {
+     "threshold": 0.4989258795976639,
+     "detection": 0.8354939517636328,
+     "false_positive_rate": 0.05512806047613675,
+     "false_alerts_per_hour": 25.525946677552533
+    },
+    "own_q99": {
+     "threshold": 1.6729029417037964,
+     "detection": 0.6404701027228278,
+     "false_positive_rate": 0.0038925871601038025,
+     "false_alerts_per_hour": 7.854137439246933
+    }
+   },
+   "own": {
+    "voted": {
+     "threshold": 0.24946293979883194,
+     "detection": 0.7801122725019974,
+     "false_positive_rate": 0.03718253392876599,
+     "false_alerts_per_hour": 20.084714548905353
+    },
+    "median_q99": {
+     "threshold": 0.10813923552632332,
+     "detection": 0.825636590134498,
+     "false_positive_rate": 0.07414110592545117,
+     "false_alerts_per_hour": 22.675813090685512
+    },
+    "mean_q99": {
+     "threshold": 0.24946293979883194,
+     "detection": 0.7801122725019974,
+     "false_positive_rate": 0.03718253392876599,
+     "false_alerts_per_hour": 20.084714548905353
+    },
+    "max_q99": {
+     "threshold": 0.9289376139640808,
+     "detection": 0.7720064649107884,
+     "false_positive_rate": 0.00999846725387895,
+     "false_alerts_per_hour": 7.1197989651244695
+    },
+    "pooled_q99": {
+     "threshold": 0.11564494669437408,
+     "detection": 0.8231117883825331,
+     "false_positive_rate": 0.06968584075855372,
+     "false_alerts_per_hour": 22.020201658978575
+    },
+    "pooled_q995": {
+     "threshold": 0.25510072708129883,
+     "detection": 0.7801051677567381,
+     "false_positive_rate": 0.03645585917448745,
+     "false_alerts_per_hour": 20.084714548905353
+    },
+    "pooled_q999": {
+     "threshold": 1.0911787748336792,
+     "detection": 0.7296074498221442,
+     "false_positive_rate": 0.007847343888833095,
+     "false_alerts_per_hour": 5.179600417611199
+    },
+    "max_q999": {
+     "threshold": 1.928550124168396,
+     "detection": 0.5086324945050976,
+     "false_positive_rate": 0.0,
+     "false_alerts_per_hour": 0.0
+    },
+    "voted_x1.5": {
+     "threshold": 0.3741944096982479,
+     "detection": 0.7792765646063304,
+     "false_positive_rate": 0.02592899067569285,
+     "false_alerts_per_hour": 19.436411220587583
+    },
+    "voted_x2": {
+     "threshold": 0.4989258795976639,
+     "detection": 0.7787022487870653,
+     "false_positive_rate": 0.019167511704648584,
+     "false_alerts_per_hour": 16.840601241367377
+    },
+    "own_q99": {
+     "threshold": 0.13260643929243088,
+     "detection": 0.8325143019363469,
+     "false_positive_rate": 0.06957837754751962,
+     "false_alerts_per_hour": 23.307385440734024
+    }
+   }
+  },
+  {
+   "device": 6,
+   "repeat": 5,
+   "het": 1.0,
+   "sites_used": 9,
+   "unseen": {
+    "voted": {
+     "threshold": 0.3916618749499321,
+     "detection": 0.9641630816592335,
+     "false_positive_rate": 0.01074219774455809,
+     "false_alerts_per_hour": 17.651728805549315
+    },
+    "median_q99": {
+     "threshold": 0.27494943141937256,
+     "detection": 0.9643604215179382,
+     "false_positive_rate": 0.014172567532126935,
+     "false_alerts_per_hour": 17.651728805549315
+    },
+    "mean_q99": {
+     "threshold": 0.3916618749499321,
+     "detection": 0.9641630816592335,
+     "false_positive_rate": 0.01074219774455809,
+     "false_alerts_per_hour": 17.651728805549315
+    },
+    "max_q99": {
+     "threshold": 0.8795015811920166,
+     "detection": 0.9623672889450211,
+     "false_positive_rate": 0.0015945449777078416,
+     "false_alerts_per_hour": 7.845212802466363
+    },
+    "pooled_q99": {
+     "threshold": 0.3379669487476349,
+     "detection": 0.9642025496309745,
+     "false_positive_rate": 0.012210857592446892,
+     "false_alerts_per_hour": 17.651728805549315
+    },
+    "pooled_q995": {
+     "threshold": 0.5020133256912231,
+     "detection": 0.9641038797016221,
+     "false_positive_rate": 0.008434303697875688,
+     "false_alerts_per_hour": 15.690425604932726
+    },
+    "pooled_q999": {
+     "threshold": 1.239113450050354,
+     "detection": 0.9590322453329123,
+     "false_positive_rate": 0.00033569367951744034,
+     "false_alerts_per_hour": 3.9226064012331814
+    },
+    "max_q999": {
+     "threshold": 1.7679630517959595,
+     "detection": 0.9519872123771559,
+     "false_positive_rate": 6.294256490952006e-05,
+     "false_alerts_per_hour": 1.9613032006165907
+    },
+    "voted_x1.5": {
+     "threshold": 0.5874928124248981,
+     "detection": 0.9632750522950626,
+     "false_positive_rate": 0.007070548124836087,
+     "false_alerts_per_hour": 13.729122404316135
+    },
+    "voted_x2": {
+     "threshold": 0.7833237498998642,
+     "detection": 0.9626830327189486,
+     "false_positive_rate": 0.0024757408864411225,
+     "false_alerts_per_hour": 9.806516003082953
+    },
+    "own_q99": {
+     "threshold": 0.9720044732093811,
+     "detection": 0.9621304811145756,
+     "false_positive_rate": 0.0009021767637031209,
+     "false_alerts_per_hour": 5.883909601849772
+    }
+   },
+   "own": {
+    "voted": {
+     "threshold": 0.3916618749499321,
+     "detection": 0.826276307279934,
+     "false_positive_rate": 0.0100079801916422,
+     "false_alerts_per_hour": 9.948205622318701
+    },
+    "median_q99": {
+     "threshold": 0.27494943141937256,
+     "detection": 0.8263418595578758,
+     "false_positive_rate": 0.013306680205771913,
+     "false_alerts_per_hour": 12.420541304271447
+    },
+    "mean_q99": {
+     "threshold": 0.3916618749499321,
+     "detection": 0.826276307279934,
+     "false_positive_rate": 0.0100079801916422,
+     "false_alerts_per_hour": 9.948205622318701
+    },
+    "max_q99": {
+     "threshold": 0.8795015811920166,
+     "detection": 0.8216871095768608,
+     "false_positive_rate": 0.001968986903913828,
+     "false_alerts_per_hour": 5.5885465463468345
+    },
+    "pooled_q99": {
+     "threshold": 0.3379669487476349,
+     "detection": 0.826276307279934,
+     "false_positive_rate": 0.011314238835324406,
+     "false_alerts_per_hour": 11.801243988683026
+    },
+    "pooled_q995": {
+     "threshold": 0.5020133256912231,
+     "detection": 0.8262560389269403,
+     "false_positive_rate": 0.008563834963816996,
+     "false_alerts_per_hour": 8.743896018796645
+    },
+    "pooled_q999": {
+     "threshold": 1.239113450050354,
+     "detection": 0.7121011335471944,
+     "false_positive_rate": 0.0006265842676417141,
+     "false_alerts_per_hour": 5.0035342584132
+    },
+    "max_q999": {
+     "threshold": 1.7679630517959595,
+     "detection": 0.6846930858342164,
+     "false_positive_rate": 0.00012225151304647909,
+     "false_alerts_per_hour": 2.4380506542979625
+    },
+    "voted_x1.5": {
+     "threshold": 0.5874928124248981,
+     "detection": 0.8259493657140297,
+     "false_positive_rate": 0.007539636011144287,
+     "false_alerts_per_hour": 7.505301387619802
+    },
+    "voted_x2": {
+     "threshold": 0.7833237498998642,
+     "detection": 0.8245758234792219,
+     "false_positive_rate": 0.004124664898144539,
+     "false_alerts_per_hour": 6.856572624777528
+    },
+    "own_q99": {
+     "threshold": 0.10159776359796524,
+     "detection": 0.8448716032646096,
+     "false_positive_rate": 0.09902738088011988,
+     "false_alerts_per_hour": 24.62535531696407
+    }
+   }
+  }
+ ]
+}

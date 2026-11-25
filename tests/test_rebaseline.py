@@ -1,0 +1,114 @@
+"""Operator-confirmed re-baseline: the pieces added for lasting changes in normal behaviour (docs/DRIFT_ADAPTATION.md)."""
+from argparse import Namespace
+
+import numpy as np
+import pytest
+
+from bcfl_ids.config import NUM_FEATURES
+from live import lab
+from live.edge import EdgeAgent
+from live.rebaseline import apply_profile, crossfit_errors, operator_labels, threshold_from_errors, transient_novel_keep
+from live.sources import EndlessSource
+
+
+def test_operator_labels_miss_whole_stretches_and_leave_truth_alone():
+    y = np.array([0, 3, 3, -1, 0], dtype=np.int16)
+    assert operator_labels(y, 0.0, 7, 1, 100.0) is y
+    all_missed = operator_labels(y, 1.0, 7, 1, 100.0)
+    assert all_missed.tolist() == [0, 0, 0, -1, 0]           # attack rows confirmed as normal, cooldown rows untouched
+    assert y.tolist() == [0, 3, 3, -1, 0]                    # the scoring labels are not changed
+    # one decision per device and 60 s stretch, and roughly the requested share of stretches
+    assert all(np.array_equal(operator_labels(y, 0.3, 7, 1, 120.0), operator_labels(y, 0.3, 7, 1, t)) for t in (121.0, 150.0, 179.9))
+    missed = np.mean([operator_labels(y, 0.3, 7, 1, 60.0 * i)[1] == 0 for i in range(2000)])
+    assert 0.25 < missed < 0.35
+
+
+def test_endpoint_check_keeps_persistent_new_service_and_drops_short_bursts():
+    # 10 one-minute buckets: a known server, a new service in every bucket, an attack target in one bucket, a scan hitting each address once
+    t, k = [], []
+    for minute in range(10):
+        for s in range(0, 60, 5):
+            t += [minute * 60 + s] * 2
+            k += [1, 2]
+    t += [200.0] * 50 + [300.0 + i for i in range(20)]
+    k += [3] * 50 + list(range(100, 120))
+    t, k = np.array(t, dtype=float), np.array(k, dtype=np.int64)
+    keep = transient_novel_keep(t, k, known=np.array([1]), persist=0.2)
+    assert keep[k == 1].all() and keep[k == 2].all()
+    assert not keep[k == 3].any() and not keep[k >= 100].any()
+    assert transient_novel_keep(t, k, known=np.unique(k), persist=0.2).all()      # nothing novel, nothing dropped
+
+
+def test_threshold_rule():
+    smooth = np.linspace(0.0, 1.0, 1001)
+    heavy = np.concatenate([np.linspace(0.0, 1.0, 980), np.full(21, 50.0)])
+    assert threshold_from_errors(smooth, q=0.99) == pytest.approx(0.99)
+    assert threshold_from_errors(smooth, q=0.99, q_lo=0.97) == pytest.approx(0.97)      # light tail: the low quantile
+    assert threshold_from_errors(heavy, q=0.99, q_lo=0.97) == pytest.approx(50.0)       # heavy tail: the high one
+    assert threshold_from_errors(smooth, q=0.99, margin=2.0) == pytest.approx(1.98)
+
+
+def test_crossfit_scores_every_row_out_of_sample():
+    import torch
+
+    from bcfl_ae.federated import ae_config
+    from bcfl_ae.model import Autoencoder
+    from bcfl_ids.model import to_flat
+
+    torch.manual_seed(0)
+    w0 = to_flat(Autoencoder()).clone()
+    x = torch.randn(200, NUM_FEATURES)
+    cfg = ae_config(defence="fedavg", rounds=1, seed=0, lr=1e-3, local_epochs=1)
+    errors = crossfit_errors(w0, x, cfg, seed=3, folds=4)
+    assert errors.shape == (200,) and np.isfinite(errors).all() and (errors > 0).all()
+    assert np.array_equal(errors, crossfit_errors(w0, x, cfg, seed=3, folds=4))         # repeatable
+
+
+def test_churn_adds_new_endpoints_to_normal_traffic_only_when_asked():
+    def endpoints(churn):
+        src = EndlessSource(2, seed=1, attack_prob=0.0, churn=churn)
+        pkts, y = src.pop(600.0)
+        return {p.dst_ip for p in pkts if p.dst_ip.startswith("198.18.")}, y, len(pkts)
+
+    none, _, n0 = endpoints(0)
+    some, y, n1 = endpoints(20)
+    assert not none and len(some) > 20 and n1 > n0
+    assert (y == 0).all()                                                               # churn is normal traffic
+    assert lab.device_ip(2)
+
+
+def test_tracked_training_rows_stay_aligned_with_their_endpoint():
+    from live.scoring import ModelBundle
+    from live.own_model import fit_own
+
+    rng = np.random.default_rng(0)
+    w, mean, std, thr, meta = fit_own(rng.normal(size=(400, NUM_FEATURES)).astype(np.float32), epochs=1, seed=0, q=0.999)
+    bundle = ModelBundle(w, mean, std, 1e9, 2.0, meta, [f"f{i}" for i in range(NUM_FEATURES)])   # a threshold so high that nothing alerts
+    agent = EdgeAgent(2, bundle)
+    agent.track_endpoints = True
+    src = EndlessSource(2, seed=1, attack_prob=0.0)
+    for t in range(1, 61):
+        pkts, _ = src.pop(float(t * 10))
+        if pkts:
+            agent.process(pkts)
+    assert len(agent.train_rows) > 0 and len(agent.train_meta) == len(agent.train_rows)
+    assert len(agent.known_keys) > 0
+
+
+def _args(**kw):
+    base = dict(profile="drift-repair", operator_confirm_after=600.0, rebaseline="", rebaseline_crossfit=False, rebaseline_adaptive=False,
+                rebaseline_novel_persist=None, min_rows=None)
+    return Namespace(**{**base, **kw})
+
+
+def test_drift_repair_profile():
+    a = _args()
+    apply_profile(a)
+    assert (a.rebaseline, a.rebaseline_crossfit, a.rebaseline_adaptive, a.rebaseline_novel_persist, a.min_rows) == ("local", True, True, 0.2, 100)
+    explicit = _args(rebaseline_novel_persist=0.0, min_rows=500)
+    apply_profile(explicit)
+    assert explicit.rebaseline_novel_persist == 0.0 and explicit.min_rows == 500        # explicit values win
+    with pytest.raises(SystemExit):
+        apply_profile(_args(operator_confirm_after=0.0))
+    with pytest.raises(SystemExit):
+        apply_profile(_args(rebaseline="federated"))

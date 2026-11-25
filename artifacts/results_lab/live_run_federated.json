@@ -1,0 +1,260 @@
+{
+ "settings": {
+  "model": "C:\\Dev\\bcfl-ids\\artifacts\\ae_lab",
+  "split": "test",
+  "devices": null,
+  "speed": 20.0,
+  "tick": 0.1,
+  "seconds": 0.0,
+  "hours": 0.0,
+  "endless": false,
+  "federate": true,
+  "round_seconds": 150.0,
+  "registry": "artifacts\\registry_run",
+  "threshold_mode": "global",
+  "lr": 0.0001,
+  "seed": 0,
+  "log": "",
+  "log_every": 60.0,
+  "out": "artifacts\\results_lab\\live_run_federated.json"
+ },
+ "stream_seconds": 1230.0,
+ "wall_seconds": 78.6,
+ "packets": 1167118,
+ "packets_per_wall_second": 14848.2,
+ "raw": {
+  "detection_rate": 0.6013869401951569,
+  "false_positive_rate": 0.025544703230653644,
+  "tp": 529781,
+  "fn": 351151,
+  "fp": 5610,
+  "tn": 214005,
+  "per_family_detection": {
+   "gafgyt_combo": 0.5621237408356679,
+   "gafgyt_junk": 0.008314268176999052,
+   "gafgyt_scan": 0.2618870332943304,
+   "gafgyt_tcp": 0.8628330492509195,
+   "gafgyt_udp": 0.853588700945598,
+   "mirai_ack": 0.8828073057217725,
+   "mirai_scan": 0.5118528383552522,
+   "mirai_syn": 0.8654446208347345,
+   "mirai_udp": 0.8705133749304997,
+   "mirai_udpplain": 0.12411078075101861
+  }
+ },
+ "smoothed": {
+  "detection_rate": 0.6438567335503762,
+  "false_positive_rate": 0.021437515652391687,
+  "tp": 567194,
+  "fn": 313738,
+  "fp": 4708,
+  "tn": 214907,
+  "per_family_detection": {
+   "gafgyt_combo": 0.6158431185551648,
+   "gafgyt_junk": 0.0006324051857225229,
+   "gafgyt_scan": 0.2009892564620785,
+   "gafgyt_tcp": 0.9182403337220777,
+   "gafgyt_udp": 0.9291523303096653,
+   "mirai_ack": 0.9339630020728226,
+   "mirai_scan": 0.4838022307308141,
+   "mirai_syn": 0.9742400663157977,
+   "mirai_udp": 0.9295113362574906,
+   "mirai_udpplain": 0.12936901222332342
+  }
+ },
+ "alert_onsets_during_normal_traffic": 895,
+ "worst_tick_ms": {
+  "p50": 1.1929499742109329,
+  "p95": 3.175315019325353,
+  "p99": 4.12575898342766,
+  "max": 793.5249000438489
+ },
+ "tick_ms_while_a_round_runs": {
+  "p50": 1.2427999754436314,
+  "p99": 4.965907990699639,
+  "max": 300.70260004140437,
+  "ticks": 5059
+ },
+ "round_errors": [],
+ "rounds": [
+  {
+   "round": 1,
+   "accepted": 5,
+   "version": 2,
+   "threshold": 0.8629273176193237,
+   "voted_threshold": 0.8629273176193237,
+   "threshold_clamped": false,
+   "model_hash": "0xde96d60b94ee1ad24dbf534074fdb00f59473e13f6ca5150df69d99ef5c879d0",
+   "seconds": 5.49,
+   "participants": [
+    4,
+    5,
+    6,
+    8,
+    9
+   ],
+   "rejected": []
+  },
+  {
+   "round": 2,
+   "accepted": 5,
+   "version": 3,
+   "threshold": 0.7055338621139526,
+   "voted_threshold": 0.7055338621139526,
+   "threshold_clamped": false,
+   "model_hash": "0xe170a0b5278344ce052337266c4ceb77784ced9ac6f037699b6cccc7302b22f8",
+   "seconds": 3.09,
+   "participants": [
+    4,
+    5,
+    6,
+    8,
+    9
+   ],
+   "rejected": []
+  },
+  {
+   "round": 3,
+   "accepted": 3,
+   "version": 4,
+   "threshold": 0.5701141357421875,
+   "voted_threshold": 0.5701141357421875,
+   "threshold_clamped": false,
+   "model_hash": "0x061ca178243c4024cdf006be75d37ff5d10c16a8480fc1fdd64741ca1214ce52",
+   "seconds": 4.14,
+   "participants": [
+    4,
+    5,
+    6,
+    8,
+    9
+   ],
+   "rejected": [
+    4,
+    8
+   ]
+  },
+  {
+   "round": 4,
+   "accepted": 4,
+   "version": 5,
+   "threshold": 0.5227197408676147,
+   "voted_threshold": 0.5227197408676147,
+   "threshold_clamped": false,
+   "model_hash": "0x253eb0b05201c87dcbe8f0f156a4592c3ea0d4996b0217b79e52a4b2d3faf415",
+   "seconds": 4.23,
+   "participants": [
+    4,
+    5,
+    6,
+    8,
+    9
+   ],
+   "rejected": [
+    8
+   ]
+  },
+  {
+   "round": 5,
+   "accepted": 4,
+   "version": 6,
+   "threshold": 0.5223785638809204,
+   "voted_threshold": 0.5223785638809204,
+   "threshold_clamped": false,
+   "model_hash": "0xde81f1006c34de382df086502a061cf5d674b33b4a3892d15bd3713c6e639d20",
+   "seconds": 5.34,
+   "participants": [
+    4,
+    5,
+    6,
+    8,
+    9
+   ],
+   "rejected": [
+    8
+   ]
+  },
+  {
+   "round": 6,
+   "accepted": 3,
+   "version": 7,
+   "threshold": 0.5022766689459482,
+   "voted_threshold": 0.47563886642456055,
+   "threshold_clamped": true,
+   "model_hash": "0x0a80bd9db7d6be4e9550621a0baea2cd3093c569f0be4253327f10c81d73b100",
+   "seconds": 5.1,
+   "participants": [
+    4,
+    5,
+    6,
+    8,
+    9
+   ],
+   "rejected": [
+    5,
+    8
+   ]
+  },
+  {
+   "round": 7,
+   "accepted": 2,
+   "version": 8,
+   "threshold": 0.5022766689459482,
+   "voted_threshold": 0.4262653887271881,
+   "threshold_clamped": true,
+   "model_hash": "0xf4c5ea1630af56c8995c6f351287700b4632f25209d23edb82b83b331356480a",
+   "seconds": 4.85,
+   "participants": [
+    4,
+    5,
+    6,
+    8,
+    9
+   ],
+   "rejected": [
+    4,
+    5,
+    8
+   ]
+  }
+ ],
+ "swaps": [
+  {
+   "stream_t": 9812.8,
+   "version": 2,
+   "threshold": 0.8629273176193237
+  },
+  {
+   "stream_t": 9940.0,
+   "version": 3,
+   "threshold": 0.7055338621139526
+  },
+  {
+   "stream_t": 10119.3,
+   "version": 4,
+   "threshold": 0.5701141357421875
+  },
+  {
+   "stream_t": 10280.8,
+   "version": 5,
+   "threshold": 0.5227197408676147
+  },
+  {
+   "stream_t": 10417.1,
+   "version": 6,
+   "threshold": 0.5223785638809204
+  },
+  {
+   "stream_t": 10581.8,
+   "version": 7,
+   "threshold": 0.5022766689459482
+  },
+  {
+   "stream_t": 10724.1,
+   "version": 8,
+   "threshold": 0.5022766689459482
+  }
+ ],
+ "final_model_version": 8,
+ "rss_mb": 1857.703936
+}

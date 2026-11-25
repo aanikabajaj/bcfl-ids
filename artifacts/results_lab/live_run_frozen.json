@@ -1,0 +1,78 @@
+{
+ "settings": {
+  "model": "C:\\Dev\\bcfl-ids\\artifacts\\ae_lab",
+  "split": "test",
+  "devices": null,
+  "speed": 20.0,
+  "tick": 0.1,
+  "seconds": 0.0,
+  "hours": 0.0,
+  "endless": false,
+  "federate": false,
+  "round_seconds": 120.0,
+  "registry": "C:\\Dev\\bcfl-ids\\artifacts\\registry_run",
+  "threshold_mode": "global",
+  "lr": 0.0001,
+  "seed": 0,
+  "log": "",
+  "log_every": 60.0,
+  "out": "artifacts\\results_lab\\live_run_frozen.json"
+ },
+ "stream_seconds": 1230.0,
+ "wall_seconds": 73.2,
+ "packets": 1167118,
+ "packets_per_wall_second": 15941.0,
+ "raw": {
+  "detection_rate": 0.6277839833267495,
+  "false_positive_rate": 0.019019648020399335,
+  "tp": 553035,
+  "fn": 327897,
+  "fp": 4177,
+  "tn": 215438,
+  "per_family_detection": {
+   "gafgyt_combo": 0.5580854741610538,
+   "gafgyt_junk": 0.00524524301099269,
+   "gafgyt_scan": 0.04962238059780874,
+   "gafgyt_tcp": 0.8608482102807931,
+   "gafgyt_udp": 0.8504246769808234,
+   "mirai_ack": 0.8822108803629395,
+   "mirai_scan": 0.15337106708839687,
+   "mirai_syn": 0.8629030366066331,
+   "mirai_udp": 0.867733366281584,
+   "mirai_udpplain": 0.4011232243145028
+  }
+ },
+ "smoothed": {
+  "detection_rate": 0.6717249458528014,
+  "false_positive_rate": 0.016487944812512808,
+  "tp": 591744,
+  "fn": 289188,
+  "fp": 3621,
+  "tn": 215994,
+  "per_family_detection": {
+   "gafgyt_combo": 0.6206562555880074,
+   "gafgyt_junk": 0.0,
+   "gafgyt_scan": 0.013456015317519414,
+   "gafgyt_tcp": 0.9169956041984391,
+   "gafgyt_udp": 0.9261928250042106,
+   "mirai_ack": 0.9339141147483281,
+   "mirai_scan": 0.11266855335441985,
+   "mirai_syn": 0.9729028019988583,
+   "mirai_udp": 0.9266489569819403,
+   "mirai_udpplain": 0.40958044268252397
+  }
+ },
+ "alert_onsets_during_normal_traffic": 721,
+ "worst_tick_ms": {
+  "p50": 1.1547500034794211,
+  "p95": 3.0842350242892276,
+  "p99": 3.695916970027611,
+  "max": 778.532600030303
+ },
+ "tick_ms_while_a_round_runs": null,
+ "round_errors": [],
+ "rounds": [],
+ "swaps": [],
+ "final_model_version": 1,
+ "rss_mb": 1775.7184
+}

@@ -1,0 +1,376 @@
+{
+ "runs": [
+  {
+   "device": 6,
+   "repeat": 0,
+   "minutes_per_site": 3.0,
+   "het": 2.0,
+   "mode": "own_site",
+   "sites_too_small_to_train": 0,
+   "sites_tested": [
+    0,
+    1,
+    2
+   ],
+   "local": {
+    "auc": 0.7431285516917067,
+    "detection_at_1pct_oracle_fpr": 0.5882799769413188,
+    "detection": 0.967443373660324,
+    "false_positive_rate": 0.4574328711007607,
+    "raw_false_positive_rate": 0.469356111966861
+   },
+   "federated_9_sites_tuned1": {
+    "auc": 0.8009296101215462,
+    "detection_at_1pct_oracle_fpr": 0.605355446949923,
+    "detection": 0.5937633729862472,
+    "false_positive_rate": 0.00039451479556791303,
+    "raw_false_positive_rate": 0.0036321573267934525
+   },
+   "federated_9_sites_tuned1_owncal": {
+    "auc": 0.8009296101215462,
+    "detection_at_1pct_oracle_fpr": 0.605355446949923,
+    "detection": 0.634490044083021,
+    "false_positive_rate": 0.13311766555737153,
+    "raw_false_positive_rate": 0.1427429094388242
+   },
+   "federated_9_sites_tuned5": {
+    "auc": 0.8050973933272635,
+    "detection_at_1pct_oracle_fpr": 0.6056175455571237,
+    "detection": 0.5937698718521951,
+    "false_positive_rate": 0.000285223498606098,
+    "raw_false_positive_rate": 0.0029413926744716093
+   },
+   "federated_9_sites_tuned5_owncal": {
+    "auc": 0.8050973933272635,
+    "detection_at_1pct_oracle_fpr": 0.6056175455571237,
+    "detection": 0.6461882910422377,
+    "false_positive_rate": 0.15476764855290706,
+    "raw_false_positive_rate": 0.1667243788876841
+   },
+   "federated_9_sites": {
+    "auc": 0.7837748853922316,
+    "detection_at_1pct_oracle_fpr": 0.6012581257295785,
+    "detection": 0.5883410112436631,
+    "false_positive_rate": 0.0002928209686000694,
+    "raw_false_positive_rate": 0.003792219827013535
+   },
+   "pooled_9_sites": {
+    "auc": 0.8020996652108363,
+    "detection_at_1pct_oracle_fpr": 0.606540764310113,
+    "detection": 0.6081190619389117,
+    "false_positive_rate": 0.007745688887061456,
+    "raw_false_positive_rate": 0.013034919581756989
+   }
+  },
+  {
+   "device": 6,
+   "repeat": 1,
+   "minutes_per_site": 3.0,
+   "het": 2.0,
+   "mode": "own_site",
+   "sites_too_small_to_train": 0,
+   "sites_tested": [
+    0,
+    1,
+    2
+   ],
+   "local": {
+    "auc": 0.9568715771609725,
+    "detection_at_1pct_oracle_fpr": 0.7966158713252804,
+    "detection": 0.7586364391755335,
+    "false_positive_rate": 0.19365994801702405,
+    "raw_false_positive_rate": 0.2048144064628351
+   },
+   "federated_9_sites_tuned1": {
+    "auc": 0.941049000958444,
+    "detection_at_1pct_oracle_fpr": 0.5077021732259875,
+    "detection": 0.26158490023351777,
+    "false_positive_rate": 0.00036573739785909163,
+    "raw_false_positive_rate": 0.003469444246434607
+   },
+   "federated_9_sites_tuned1_owncal": {
+    "auc": 0.941049000958444,
+    "detection_at_1pct_oracle_fpr": 0.5077021732259875,
+    "detection": 0.6135903398645786,
+    "false_positive_rate": 0.11798920469816987,
+    "raw_false_positive_rate": 0.13246097320433844
+   },
+   "federated_9_sites_tuned5": {
+    "auc": 0.9521665094616075,
+    "detection_at_1pct_oracle_fpr": 0.6906035803453939,
+    "detection": 0.2625758500654313,
+    "false_positive_rate": 9.412359503726622e-06,
+    "raw_false_positive_rate": 0.0018709864459258976
+   },
+   "federated_9_sites_tuned5_owncal": {
+    "auc": 0.9521665094616075,
+    "detection_at_1pct_oracle_fpr": 0.6906035803453939,
+    "detection": 0.6216113316050443,
+    "false_positive_rate": 0.12110881331549078,
+    "raw_false_positive_rate": 0.1351713322392842
+   },
+   "federated_9_sites": {
+    "auc": 0.9453308574283582,
+    "detection_at_1pct_oracle_fpr": 0.4949656120670967,
+    "detection": 0.25251565429128964,
+    "false_positive_rate": 0.00040338683587399805,
+    "raw_false_positive_rate": 0.003615385600798798
+   },
+   "pooled_9_sites": {
+    "auc": 0.9574486245552936,
+    "detection_at_1pct_oracle_fpr": 0.7186975231115952,
+    "detection": 0.8155655582751328,
+    "false_positive_rate": 0.04632349460237556,
+    "raw_false_positive_rate": 0.06377555508336365
+   }
+  },
+  {
+   "device": 6,
+   "repeat": 2,
+   "minutes_per_site": 3.0,
+   "het": 2.0,
+   "mode": "own_site",
+   "sites_too_small_to_train": 1,
+   "sites_tested": [
+    0,
+    1,
+    3
+   ],
+   "local": {
+    "auc": 0.9879792920563663,
+    "detection_at_1pct_oracle_fpr": 0.873659758008266,
+    "detection": 0.9814826155728736,
+    "false_positive_rate": 0.33188513746955295,
+    "raw_false_positive_rate": 0.341758248066502
+   },
+   "federated_9_sites_tuned1": {
+    "auc": 0.9800199043449376,
+    "detection_at_1pct_oracle_fpr": 0.8651313334157611,
+    "detection": 0.7864726494086108,
+    "false_positive_rate": 0.0009189840175855144,
+    "raw_false_positive_rate": 0.004664252479603163
+   },
+   "federated_9_sites_tuned1_owncal": {
+    "auc": 0.9800199043449376,
+    "detection_at_1pct_oracle_fpr": 0.8651313334157611,
+    "detection": 0.97900504259671,
+    "false_positive_rate": 0.33552270787513755,
+    "raw_false_positive_rate": 0.3462553960455128
+   },
+   "federated_9_sites_tuned5": {
+    "auc": 0.9821850546178009,
+    "detection_at_1pct_oracle_fpr": 0.8737388794932811,
+    "detection": 0.7430239891410996,
+    "false_positive_rate": 0.0011016549905257839,
+    "raw_false_positive_rate": 0.004329048375719969
+   },
+   "federated_9_sites_tuned5_owncal": {
+    "auc": 0.9821850546178009,
+    "detection_at_1pct_oracle_fpr": 0.8737388794932811,
+    "detection": 0.97912143864257,
+    "false_positive_rate": 0.1582192957575137,
+    "raw_false_positive_rate": 0.17552240791813498
+   },
+   "federated_9_sites": {
+    "auc": 0.950917699822976,
+    "detection_at_1pct_oracle_fpr": 0.43148326909599427,
+    "detection": 0.7508386587588545,
+    "false_positive_rate": 0.010680140995424615,
+    "raw_false_positive_rate": 0.017709133649002267
+   },
+   "pooled_9_sites": {
+    "auc": 0.9897824549002272,
+    "detection_at_1pct_oracle_fpr": 0.717507398935792,
+    "detection": 0.9974371878589752,
+    "false_positive_rate": 0.5539815466267853,
+    "raw_false_positive_rate": 0.5800766313678488
+   }
+  },
+  {
+   "device": 6,
+   "repeat": 3,
+   "minutes_per_site": 3.0,
+   "het": 2.0,
+   "mode": "own_site",
+   "sites_too_small_to_train": 0,
+   "sites_tested": [
+    0,
+    1,
+    2
+   ],
+   "local": {
+    "auc": 0.9702968159493651,
+    "detection_at_1pct_oracle_fpr": 0.7625861084058863,
+    "detection": 0.9966150687156295,
+    "false_positive_rate": 0.5007495342236119,
+    "raw_false_positive_rate": 0.5340625142824503
+   },
+   "federated_9_sites_tuned1": {
+    "auc": 0.9661776262691048,
+    "detection_at_1pct_oracle_fpr": 0.7230676516006819,
+    "detection": 0.6995068377450369,
+    "false_positive_rate": 0.26847132732650425,
+    "raw_false_positive_rate": 0.2935927450044816
+   },
+   "federated_9_sites_tuned1_owncal": {
+    "auc": 0.9661776262691048,
+    "detection_at_1pct_oracle_fpr": 0.7230676516006819,
+    "detection": 0.9849562405368636,
+    "false_positive_rate": 0.41933212232462075,
+    "raw_false_positive_rate": 0.44938089987498664
+   },
+   "federated_9_sites_tuned5": {
+    "auc": 0.9650589149518899,
+    "detection_at_1pct_oracle_fpr": 0.7221472871355726,
+    "detection": 0.6964849196308281,
+    "false_positive_rate": 0.22891489144927246,
+    "raw_false_positive_rate": 0.24823699458136628
+   },
+   "federated_9_sites_tuned5_owncal": {
+    "auc": 0.9650589149518899,
+    "detection_at_1pct_oracle_fpr": 0.7221472871355726,
+    "detection": 0.9896556712577175,
+    "false_positive_rate": 0.49517934102972067,
+    "raw_false_positive_rate": 0.5272917520309174
+   },
+   "federated_9_sites": {
+    "auc": 0.9548455649947712,
+    "detection_at_1pct_oracle_fpr": 0.7224969149742878,
+    "detection": 0.7074296906718849,
+    "false_positive_rate": 0.3561291086723913,
+    "raw_false_positive_rate": 0.3771204875130781
+   },
+   "pooled_9_sites": {
+    "auc": 0.9745087869140207,
+    "detection_at_1pct_oracle_fpr": 0.7303327494624671,
+    "detection": 0.996987569101758,
+    "false_positive_rate": 0.6721576865125928,
+    "raw_false_positive_rate": 0.7040005048189483
+   }
+  },
+  {
+   "device": 6,
+   "repeat": 4,
+   "minutes_per_site": 3.0,
+   "het": 2.0,
+   "mode": "own_site",
+   "sites_too_small_to_train": 3,
+   "sites_tested": [
+    0,
+    1,
+    3
+   ],
+   "local": {
+    "auc": 0.9281497015740694,
+    "detection_at_1pct_oracle_fpr": 0.6926307619000228,
+    "detection": 0.7777623429121839,
+    "false_positive_rate": 0.16179244192097875,
+    "raw_false_positive_rate": 0.19414363039586244
+   },
+   "federated_9_sites_tuned1": {
+    "auc": 0.9214505136362335,
+    "detection_at_1pct_oracle_fpr": 0.46402795180564765,
+    "detection": 0.6636343096115058,
+    "false_positive_rate": 0.04069642424275943,
+    "raw_false_positive_rate": 0.06482351184232076
+   },
+   "federated_9_sites_tuned1_owncal": {
+    "auc": 0.9214505136362335,
+    "detection_at_1pct_oracle_fpr": 0.46402795180564765,
+    "detection": 0.7763097941073046,
+    "false_positive_rate": 0.17675076559862657,
+    "raw_false_positive_rate": 0.20876142099631764
+   },
+   "federated_9_sites_tuned5": {
+    "auc": 0.9252551836374177,
+    "detection_at_1pct_oracle_fpr": 0.6081605541270232,
+    "detection": 0.663614285550588,
+    "false_positive_rate": 0.03888398318641485,
+    "raw_false_positive_rate": 0.06270411699917354
+   },
+   "federated_9_sites_tuned5_owncal": {
+    "auc": 0.9252551836374177,
+    "detection_at_1pct_oracle_fpr": 0.6081605541270232,
+    "detection": 0.7766976474531101,
+    "false_positive_rate": 0.22671906836721997,
+    "raw_false_positive_rate": 0.2618712011266568
+   },
+   "federated_9_sites": {
+    "auc": 0.9145758695002529,
+    "detection_at_1pct_oracle_fpr": 0.46557854300994234,
+    "detection": 0.6667586637362731,
+    "false_positive_rate": 0.035569645271565926,
+    "raw_false_positive_rate": 0.059335482940090285
+   },
+   "pooled_9_sites": {
+    "auc": 0.9166470199602852,
+    "detection_at_1pct_oracle_fpr": 0.6085456750551371,
+    "detection": 0.7770030591672072,
+    "false_positive_rate": 0.3212340002478537,
+    "raw_false_positive_rate": 0.3513422323872429
+   }
+  },
+  {
+   "device": 6,
+   "repeat": 5,
+   "minutes_per_site": 3.0,
+   "het": 2.0,
+   "mode": "own_site",
+   "sites_too_small_to_train": 0,
+   "sites_tested": [
+    0,
+    1,
+    2
+   ],
+   "local": {
+    "auc": 0.9379178072950061,
+    "detection_at_1pct_oracle_fpr": 0.6483482184916451,
+    "detection": 0.9901595442215912,
+    "false_positive_rate": 0.3826583182562658,
+    "raw_false_positive_rate": 0.4175299674480659
+   },
+   "federated_9_sites_tuned1": {
+    "auc": 0.9587670063136807,
+    "detection_at_1pct_oracle_fpr": 0.6156613533891843,
+    "detection": 0.6019413257756218,
+    "false_positive_rate": 0.008547337650322529,
+    "raw_false_positive_rate": 0.020468664680014757
+   },
+   "federated_9_sites_tuned1_owncal": {
+    "auc": 0.9587670063136807,
+    "detection_at_1pct_oracle_fpr": 0.6156613533891843,
+    "detection": 0.9190459351179369,
+    "false_positive_rate": 0.16028290056749692,
+    "raw_false_positive_rate": 0.19519318155445067
+   },
+   "federated_9_sites_tuned5": {
+    "auc": 0.9578927244546339,
+    "detection_at_1pct_oracle_fpr": 0.6198165410065187,
+    "detection": 0.6021083540135438,
+    "false_positive_rate": 0.008960857521770563,
+    "raw_false_positive_rate": 0.020638073801069582
+   },
+   "federated_9_sites_tuned5_owncal": {
+    "auc": 0.9578927244546339,
+    "detection_at_1pct_oracle_fpr": 0.6198165410065187,
+    "detection": 0.9861706125469039,
+    "false_positive_rate": 0.33751565928270555,
+    "raw_false_positive_rate": 0.36882918856901975
+   },
+   "federated_9_sites": {
+    "auc": 0.9594144501059584,
+    "detection_at_1pct_oracle_fpr": 0.6022183047545564,
+    "detection": 0.5513586603700301,
+    "false_positive_rate": 0.00801073918741325,
+    "raw_false_positive_rate": 0.016555750649387375
+   },
+   "pooled_9_sites": {
+    "auc": 0.9738946987698345,
+    "detection_at_1pct_oracle_fpr": 0.6798385066362251,
+    "detection": 0.6800469408485194,
+    "false_positive_rate": 0.03538475339467472,
+    "raw_false_positive_rate": 0.0585431123355023
+   }
+  }
+ ]
+}

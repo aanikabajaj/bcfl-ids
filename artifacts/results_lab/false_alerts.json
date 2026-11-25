@@ -1,0 +1,112 @@
+{
+ "budget_fa_per_device_hour": 6.0,
+ "chosen_delay_by_device": {
+  "1": 5.0,
+  "2": 0.0,
+  "3": 0.0,
+  "4": 10.0,
+  "5": 0.0,
+  "6": 0.0,
+  "7": 0.0,
+  "8": 0.0,
+  "9": 0.0
+ },
+ "per_device": [
+  {
+   "device": 1,
+   "chosen_delay_s": 5.0,
+   "val_fa_h_before": 13.884751934837686,
+   "val_fa_h_after": 0.0,
+   "test_fa_h_before": 12.093822726764122,
+   "test_fa_h_after": 0.0,
+   "test_detection_before": 0.805774055534682,
+   "test_detection_after": 0.5503411831723369
+  },
+  {
+   "device": 2,
+   "chosen_delay_s": 0.0,
+   "val_fa_h_before": 0.0,
+   "val_fa_h_after": 0.0,
+   "test_fa_h_before": 0.0,
+   "test_fa_h_after": 0.0,
+   "test_detection_before": 0.6780897311778046,
+   "test_detection_after": 0.6780897311778046
+  },
+  {
+   "device": 3,
+   "chosen_delay_s": 0.0,
+   "val_fa_h_before": 0.0,
+   "val_fa_h_after": 0.0,
+   "test_fa_h_before": 0.0,
+   "test_fa_h_after": 0.0,
+   "test_detection_before": 0.8514314240444512,
+   "test_detection_after": 0.8514314240444512
+  },
+  {
+   "device": 4,
+   "chosen_delay_s": 10.0,
+   "val_fa_h_before": 94.63441369942555,
+   "val_fa_h_after": 0.0,
+   "test_fa_h_before": 126.13844157810573,
+   "test_fa_h_after": 0.0,
+   "test_detection_before": 0.7197915473599816,
+   "test_detection_after": 0.2863551330508151
+  },
+  {
+   "device": 5,
+   "chosen_delay_s": 0.0,
+   "val_fa_h_before": 0.0,
+   "val_fa_h_after": 0.0,
+   "test_fa_h_before": 0.0,
+   "test_fa_h_after": 0.0,
+   "test_detection_before": 0.588785135597733,
+   "test_detection_after": 0.588785135597733
+  },
+  {
+   "device": 6,
+   "chosen_delay_s": 0.0,
+   "val_fa_h_before": 0.0,
+   "val_fa_h_after": 0.0,
+   "test_fa_h_before": 0.0,
+   "test_fa_h_after": 0.0,
+   "test_detection_before": 0.7808147460339412,
+   "test_detection_after": 0.7808147460339412
+  },
+  {
+   "device": 7,
+   "chosen_delay_s": 0.0,
+   "val_fa_h_before": 0.0,
+   "val_fa_h_after": 0.0,
+   "test_fa_h_before": 0.0,
+   "test_fa_h_after": 0.0,
+   "test_detection_before": 0.669659601068364,
+   "test_detection_after": 0.669659601068364
+  },
+  {
+   "device": 8,
+   "chosen_delay_s": 0.0,
+   "val_fa_h_before": 0.0,
+   "val_fa_h_after": 0.0,
+   "test_fa_h_before": 0.0,
+   "test_fa_h_after": 0.0,
+   "test_detection_before": 0.4615593408848667,
+   "test_detection_after": 0.4615593408848667
+  },
+  {
+   "device": 9,
+   "chosen_delay_s": 0.0,
+   "val_fa_h_before": 0.0,
+   "val_fa_h_after": 0.0,
+   "test_fa_h_before": 0.0,
+   "test_fa_h_after": 0.0,
+   "test_detection_before": 0.7481839593405231,
+   "test_detection_after": 0.7481839593405231
+  }
+ ],
+ "mean": {
+  "test_fa_h_before": 15.359140478318873,
+  "test_fa_h_after": 0.0,
+  "test_detection_before": 0.7004543934491498,
+  "test_detection_after": 0.6239133615967596
+ }
+}

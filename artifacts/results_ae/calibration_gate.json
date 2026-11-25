@@ -1,0 +1,70 @@
+{
+ "frac": 0.1,
+ "seeds": [
+  101,
+  102
+ ],
+ "lr": 0.001,
+ "local_epochs": 1,
+ "honest_cosine_percentiles": {
+  "0": -0.118697,
+  "0.1": -0.11127395699999999,
+  "1": -0.07881411,
+  "5": 0.007354299999999996,
+  "50": 0.4296725,
+  "95": 0.5800104,
+  "99": 0.6359260400000001,
+  "99.9": 0.7046031870000004,
+  "100": 0.709524
+ },
+ "honest_ratio_percentiles": {
+  "0": 0.290182,
+  "0.1": 0.294091869,
+  "1": 0.43577414,
+  "5": 0.53209525,
+  "50": 1.0,
+  "95": 1.3999598,
+  "99": 1.7172260800000012,
+  "99.9": 2.044293924000005,
+  "100": 2.139057
+ },
+ "honest_client_rounds": 360,
+ "attacked": {
+  "sign_flip": {
+   "cos_median": -0.448831,
+   "ratio_median": 4.8592759999999995
+  },
+  "scaling": {
+   "cos_median": 0.760138,
+   "ratio_median": 9.36458
+  },
+  "label_flip": {
+   "cos_median": 0.3454795,
+   "ratio_median": 0.9234795
+  },
+  "random_weights": {
+   "cos_median": 0.23011399999999999,
+   "ratio_median": 37.509069499999995
+  },
+  "targeted_evasion": {
+   "cos_median": 0.670425,
+   "ratio_median": 3.6861924999999998
+  },
+  "lie": {
+   "cos_median": 0.985988,
+   "ratio_median": 0.8116745
+  },
+  "minmax": {
+   "cos_median": -0.760175,
+   "ratio_median": 0.543688
+  },
+  "fang_trim": {
+   "cos_median": 0.15423800000000001,
+   "ratio_median": 1.54884
+  },
+  "adaptive_gate": {
+   "cos_median": 0.495412,
+   "ratio_median": 1.0843425
+  }
+ }
+}

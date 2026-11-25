@@ -1,0 +1,150 @@
+"""Live service: WebSocket event stream plus control endpoints and the live dashboard page.
+
+    python -m live.app            # http://127.0.0.1:8001/live  (binds to localhost only)
+
+Two modes share one page and one WebSocket:
+  replay  recorded N-BaIoT rows through the dataset-trained autoencoder (live.stream.Engine)
+  lab     packets from the virtual lab -> feature extractor -> lab-trained autoencoder, optional federated rounds (live.lab_engine)
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from bcfl_ids.config import CLASSES, DEVICES, ROOT
+
+from .lab_engine import AE_LAB, LAB_SCENARIOS, LabEngine
+from .scoring import AE_DIR, ModelBundle, Scorer
+from .stream import SCENARIOS, Engine, ReplaySource
+
+FRONTEND = ROOT / "frontend"
+
+app = FastAPI(title="BCFL-IDS live", version="0.2")
+scorer = Scorer(ModelBundle.load())
+engine = Engine(scorer, ReplaySource())
+lab_engine = LabEngine()
+ENGINES = {"replay": engine, "lab": lab_engine}
+current = {"mode": "replay"}
+
+
+def active():
+    return ENGINES[current["mode"]]
+
+
+class StartRequest(BaseModel):
+    mode: str | None = None
+    rate: int | None = Field(None, ge=1, le=5000)
+    devices: list[int] | None = None
+    scenario: str | None = None
+    loop: bool | None = None
+    speed: float | None = Field(None, ge=1, le=40)
+    federate: bool | None = None
+    round_seconds: float | None = Field(None, ge=10, le=3600)
+    attack: str | None = None
+    n_attackers: int | None = Field(None, ge=1, le=3)
+
+
+def status_of(eng) -> dict:
+    if eng is lab_engine:
+        meta = json.loads((AE_LAB / "meta.json").read_text()) if (AE_LAB / "meta.json").exists() else {}
+        return {**eng.status(), "model": meta, "window": eng.window}
+    return {**eng.status(), "mode": "replay", "model": scorer.meta, "window": scorer.window}
+
+
+@app.get("/api/live/status")
+def status() -> dict:
+    return status_of(active())
+
+
+@app.get("/api/live/options")
+def options(mode: str = "replay") -> dict:
+    if mode == "lab":
+        return {"mode": "lab", "scenarios": {k: [{"family": v[1], "seconds": v[0][1] - v[0][0]}] for k, v in LAB_SCENARIOS.items()},
+                "devices": [{"id": d, "name": lab_engine.names[d]} for d in lab_engine.devices], "classes": list(CLASSES)}
+    return {
+        "mode": "replay",
+        "scenarios": {k: [{"family": f, "seconds": s} for f, s in v] for k, v in SCENARIOS.items()},
+        "devices": [{"id": d, "name": DEVICES[d][0]} for d in engine.source.devices],
+        "classes": list(CLASSES),
+        "families_by_device": {str(d): engine.source.families(d) for d in engine.source.devices},
+    }
+
+
+def _configure(eng, req: StartRequest) -> None:
+    try:
+        if eng is lab_engine:
+            eng.configure(scenario=req.scenario, speed=req.speed, federate=req.federate, round_seconds=req.round_seconds, attack=req.attack, n_attackers=req.n_attackers)
+        else:
+            eng.configure(req.rate, req.devices, req.scenario, req.loop)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/live/configure")
+def configure(req: StartRequest) -> dict:
+    _configure(active(), req)
+    return status_of(active())
+
+
+@app.post("/api/live/start")
+async def start(req: StartRequest) -> dict:  # async so the engine task is created on the server's event loop
+    mode = req.mode or current["mode"]
+    if mode not in ENGINES:
+        raise HTTPException(422, f"unknown mode {mode}")
+    for name, eng in ENGINES.items():
+        if name != mode and eng.running:
+            await eng.stop()
+    current["mode"] = mode
+    eng = active()
+    _configure(eng, req)
+    eng.start()
+    return status_of(eng)
+
+
+@app.post("/api/live/stop")
+async def stop() -> dict:
+    await active().stop()
+    return status_of(active())
+
+
+@app.post("/api/live/model/reload")
+def reload_model() -> dict:
+    """Hot-swap the dataset model from artifacts/ae without stopping the replay stream."""
+    version = scorer.swap(ModelBundle.load(AE_DIR))
+    return {"model_version": version, "threshold": scorer.threshold}
+
+
+@app.websocket("/ws/live")
+async def live_socket(ws: WebSocket) -> None:
+    await ws.accept()
+    for eng in ENGINES.values():
+        eng.listeners.add(ws)
+    await ws.send_text(json.dumps({"type": "hello", "status": status_of(active())}, default=float))
+    try:
+        while True:
+            await ws.receive_text()  # clients send nothing; this keeps the socket open until they leave
+    except WebSocketDisconnect:
+        pass
+    finally:
+        for eng in ENGINES.values():
+            eng.listeners.discard(ws)
+
+
+@app.get("/live")
+def live_page() -> FileResponse:
+    return FileResponse(Path(FRONTEND) / "live.html")
+
+
+app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("BCFL_LIVE_PORT", "8001")), log_level="warning")

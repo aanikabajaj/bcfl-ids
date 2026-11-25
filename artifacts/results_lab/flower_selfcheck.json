@@ -1,0 +1,1 @@
+﻿{"ready": {"5": true, "6": true, "8": true}, "rounds": [{"round": 1, "version": 2, "participants": [5, 6, 8], "threshold": 0.5022766689459482, "accepted": 3}, {"round": 2, "version": 3, "participants": [5, 6, 8], "threshold": 0.5022766689459482, "accepted": 3}], "registry_latest": 3}

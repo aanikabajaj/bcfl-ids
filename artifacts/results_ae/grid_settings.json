@@ -1,0 +1,15 @@
+{
+ "lr": 0.001,
+ "epochs": 1,
+ "q": 0.99,
+ "window": 80,
+ "cos_min": -0.2,
+ "ratio_max": 3.0,
+ "frac": 0.1,
+ "rounds": 20,
+ "seeds": [
+  1,
+  2,
+  3
+ ]
+}

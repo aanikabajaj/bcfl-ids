@@ -1,0 +1,311 @@
+{
+ "budget": 6.0,
+ "per_device": [
+  {
+   "device": 1,
+   "plain": {
+    "delay_s": 5.0,
+    "events": 20,
+    "noticed": 14,
+    "median_latency_s": 5.426770692197351,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.5503411831723369
+   },
+   "adaptive": {
+    "delay_s": 5.0,
+    "strong": null,
+    "events": 20,
+    "noticed": 14,
+    "median_latency_s": 5.426770692197351,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.5503411831723369
+   },
+   "none": {
+    "events": 20,
+    "noticed": 15,
+    "median_latency_s": 0.42647459716317826,
+    "false_alerts_per_hour": 12.093822726764122,
+    "row_detection": 0.805774055534682
+   }
+  },
+  {
+   "device": 2,
+   "plain": {
+    "delay_s": 0.0,
+    "events": 20,
+    "noticed": 15,
+    "median_latency_s": 0.5709550425162888,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.6780897311778046
+   },
+   "adaptive": {
+    "delay_s": 0.0,
+    "strong": null,
+    "events": 20,
+    "noticed": 15,
+    "median_latency_s": 0.5709550425162888,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.6780897311778046
+   },
+   "none": {
+    "events": 20,
+    "noticed": 15,
+    "median_latency_s": 0.5709550425162888,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.6780897311778046
+   }
+  },
+  {
+   "device": 3,
+   "plain": {
+    "delay_s": 0.0,
+    "events": 20,
+    "noticed": 17,
+    "median_latency_s": 0.4150888453968946,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.8514314240444512
+   },
+   "adaptive": {
+    "delay_s": 0.0,
+    "strong": null,
+    "events": 20,
+    "noticed": 17,
+    "median_latency_s": 0.4150888453968946,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.8514314240444512
+   },
+   "none": {
+    "events": 20,
+    "noticed": 17,
+    "median_latency_s": 0.4150888453968946,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.8514314240444512
+   }
+  },
+  {
+   "device": 4,
+   "plain": {
+    "delay_s": 10.0,
+    "events": 20,
+    "noticed": 10,
+    "median_latency_s": 10.285181068482416,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.2863551330508151
+   },
+   "adaptive": {
+    "delay_s": 10.0,
+    "strong": null,
+    "events": 20,
+    "noticed": 10,
+    "median_latency_s": 10.285181068482416,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.2863551330508151
+   },
+   "none": {
+    "events": 20,
+    "noticed": 16,
+    "median_latency_s": 0.48599933686728036,
+    "false_alerts_per_hour": 126.13844157810573,
+    "row_detection": 0.7197915473599816
+   }
+  },
+  {
+   "device": 5,
+   "plain": {
+    "delay_s": 0.0,
+    "events": 20,
+    "noticed": 12,
+    "median_latency_s": 0.42826556845466257,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.588785135597733
+   },
+   "adaptive": {
+    "delay_s": 0.0,
+    "strong": null,
+    "events": 20,
+    "noticed": 12,
+    "median_latency_s": 0.42826556845466257,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.588785135597733
+   },
+   "none": {
+    "events": 20,
+    "noticed": 12,
+    "median_latency_s": 0.42826556845466257,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.588785135597733
+   }
+  },
+  {
+   "device": 6,
+   "plain": {
+    "delay_s": 0.0,
+    "events": 20,
+    "noticed": 15,
+    "median_latency_s": 0.7226954646994272,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.7808147460339412
+   },
+   "adaptive": {
+    "delay_s": 0.0,
+    "strong": null,
+    "events": 20,
+    "noticed": 15,
+    "median_latency_s": 0.7226954646994272,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.7808147460339412
+   },
+   "none": {
+    "events": 20,
+    "noticed": 15,
+    "median_latency_s": 0.7226954646994272,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.7808147460339412
+   }
+  },
+  {
+   "device": 7,
+   "plain": {
+    "delay_s": 0.0,
+    "events": 20,
+    "noticed": 16,
+    "median_latency_s": 0.6750782907556641,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.669659601068364
+   },
+   "adaptive": {
+    "delay_s": 0.0,
+    "strong": null,
+    "events": 20,
+    "noticed": 16,
+    "median_latency_s": 0.6750782907556641,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.669659601068364
+   },
+   "none": {
+    "events": 20,
+    "noticed": 16,
+    "median_latency_s": 0.6750782907556641,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.669659601068364
+   }
+  },
+  {
+   "device": 8,
+   "plain": {
+    "delay_s": 0.0,
+    "events": 20,
+    "noticed": 14,
+    "median_latency_s": 0.6759199321504639,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.4615593408848667
+   },
+   "adaptive": {
+    "delay_s": 0.0,
+    "strong": null,
+    "events": 20,
+    "noticed": 14,
+    "median_latency_s": 0.6759199321504639,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.4615593408848667
+   },
+   "none": {
+    "events": 20,
+    "noticed": 14,
+    "median_latency_s": 0.6759199321504639,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.4615593408848667
+   }
+  },
+  {
+   "device": 9,
+   "plain": {
+    "delay_s": 0.0,
+    "events": 20,
+    "noticed": 15,
+    "median_latency_s": 0.7420089898532751,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.7481839593405231
+   },
+   "adaptive": {
+    "delay_s": 0.0,
+    "strong": null,
+    "events": 20,
+    "noticed": 15,
+    "median_latency_s": 0.7420089898532751,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.7481839593405231
+   },
+   "none": {
+    "events": 20,
+    "noticed": 15,
+    "median_latency_s": 0.7420089898532751,
+    "false_alerts_per_hour": 0.0,
+    "row_detection": 0.7481839593405231
+   }
+  }
+ ],
+ "totals": {
+  "none": [
+   135,
+   180
+  ],
+  "plain": [
+   128,
+   180
+  ],
+  "adaptive": [
+   128,
+   180
+  ]
+ },
+ "chosen_plain": {
+  "1": 5.0,
+  "2": 0.0,
+  "3": 0.0,
+  "4": 10.0,
+  "5": 0.0,
+  "6": 0.0,
+  "7": 0.0,
+  "8": 0.0,
+  "9": 0.0
+ },
+ "chosen_adaptive": {
+  "1": {
+   "delay_s": 5.0,
+   "strong": null
+  },
+  "2": {
+   "delay_s": 0.0,
+   "strong": null
+  },
+  "3": {
+   "delay_s": 0.0,
+   "strong": null
+  },
+  "4": {
+   "delay_s": 10.0,
+   "strong": null
+  },
+  "5": {
+   "delay_s": 0.0,
+   "strong": null
+  },
+  "6": {
+   "delay_s": 0.0,
+   "strong": null
+  },
+  "7": {
+   "delay_s": 0.0,
+   "strong": null
+  },
+  "8": {
+   "delay_s": 0.0,
+   "strong": null
+  },
+  "9": {
+   "delay_s": 0.0,
+   "strong": null
+  }
+ }
+}

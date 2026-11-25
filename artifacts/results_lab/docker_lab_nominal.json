@@ -1,0 +1,126 @@
+{
+ "packets_in_capture": 112232,
+ "devices": {
+  "1": {
+   "name": "dev1",
+   "profile": "thermostat",
+   "packets": 21868,
+   "counts": {
+    "train": {
+     "benign": 161,
+     "mirai_syn": 3045
+    },
+    "val": {
+     "benign": 16,
+     "mirai_ack": 2360
+    },
+    "test": {
+     "benign": 55,
+     "gafgyt_junk": 3406,
+     "mirai_ack": 4073,
+     "mirai_syn": 3682,
+     "mirai_udp": 3106,
+     "mirai_udpplain": 1913
+    }
+   }
+  },
+  "2": {
+   "name": "dev2",
+   "profile": "camera",
+   "packets": 63068,
+   "counts": {
+    "train": {
+     "benign": 20886,
+     "mirai_udp": 2931
+    },
+    "val": {
+     "benign": 3334,
+     "mirai_syn": 2375
+    },
+    "test": {
+     "benign": 7746,
+     "gafgyt_junk": 3505,
+     "mirai_ack": 4903,
+     "mirai_syn": 4578,
+     "mirai_udp": 4242,
+     "mirai_udpplain": 2473
+    }
+   }
+  },
+  "3": {
+   "name": "dev3",
+   "profile": "doorbell",
+   "packets": 27284,
+   "counts": {
+    "train": {
+     "benign": 3387,
+     "gafgyt_junk": 2213
+    },
+    "val": {
+     "benign": 576,
+     "mirai_udpplain": 1373
+    },
+    "test": {
+     "benign": 637,
+     "gafgyt_junk": 3573,
+     "mirai_ack": 4134,
+     "mirai_syn": 5226,
+     "mirai_udp": 3162,
+     "mirai_udpplain": 2341
+    }
+   }
+  }
+ },
+ "simulated_lab_model_on_container_traffic": {
+  "auc": 0.8206839797466283,
+  "detection": 0.9552258040760719,
+  "false_positive_rate": 0.9762977008769851,
+  "benign_rows_flagged_raw": 0.8169354178603585
+ },
+ "container_trained_model": {
+  "epochs_chosen_on_validation": 3,
+  "threshold": 2.8224496046702066,
+  "auc": 0.9746104988142023,
+  "detection": 0.7617872857484765,
+  "false_positive_rate": 0.01090305759658687,
+  "mcc": 0.5410741496280661,
+  "per_family_detection": {
+   "gafgyt_junk": 0.9922739412438001,
+   "mirai_ack": 0.8525553012967201,
+   "mirai_syn": 0.9822779178407237,
+   "mirai_udp": 0.6157944814462417,
+   "mirai_udpplain": 0.011743719339973242
+  },
+  "per_device": {
+   "1": {
+    "detection_rate": 0.880469715698393,
+    "false_positive_rate": 0.0,
+    "benign_rows": 55,
+    "false_alerts_per_hour": 0.0
+   },
+   "2": {
+    "detection_rate": 0.5667732602405969,
+    "false_positive_rate": 0.011877097856958431,
+    "benign_rows": 7746,
+    "false_alerts_per_hour": 21.35030685455168
+   },
+   "3": {
+    "detection_rate": 0.8660229984812323,
+    "false_positive_rate": 0.0,
+    "benign_rows": 637,
+    "false_alerts_per_hour": 0.0
+   }
+  },
+  "delay_summary": {
+   "segments": 15,
+   "detected": 13,
+   "median_delay_s": 0.07362866401672363,
+   "p95_delay_s": 1.045398426055908
+  },
+  "false_alerts_per_hour_per_device": 7.338767843727069
+ },
+ "feature_shift_vs_simulated_lab": {
+  "features_with_median_outside_simulated_p5_p95": 12,
+  "of": 115
+ }
+}

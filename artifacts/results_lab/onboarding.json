@@ -1,0 +1,50 @@
+{
+ "normal_training_minutes_per_device_in_capture": 7.920990792910257,
+ "runs": [
+  {
+   "share_of_normal_training_traffic": 0.05,
+   "approx_minutes_per_device": 0.4,
+   "training_rows": 1221,
+   "auc": 0.9796937085810593,
+   "detection": 0.6947916858442108,
+   "false_positive_rate": 0.0,
+   "mcc": 0.4841034000096688
+  },
+  {
+   "share_of_normal_training_traffic": 0.1,
+   "approx_minutes_per_device": 0.8,
+   "training_rows": 2442,
+   "auc": 0.9864570446741844,
+   "detection": 0.616363201207725,
+   "false_positive_rate": 0.0,
+   "mcc": 0.42148511545231054
+  },
+  {
+   "share_of_normal_training_traffic": 0.25,
+   "approx_minutes_per_device": 2.0,
+   "training_rows": 6107,
+   "auc": 0.9759306560454022,
+   "detection": 0.7677522690870262,
+   "false_positive_rate": 0.00711068973690448,
+   "mcc": 0.5499710288954989
+  },
+  {
+   "share_of_normal_training_traffic": 0.5,
+   "approx_minutes_per_device": 4.0,
+   "training_rows": 12216,
+   "auc": 0.954062558884015,
+   "detection": 0.6857153377395658,
+   "false_positive_rate": 0.007821758710594928,
+   "mcc": 0.47102151516252994
+  },
+  {
+   "share_of_normal_training_traffic": 1.0,
+   "approx_minutes_per_device": 7.9,
+   "training_rows": 24434,
+   "auc": 0.9746104988142023,
+   "detection": 0.7617872857484765,
+   "false_positive_rate": 0.01090305759658687,
+   "mcc": 0.5410741496280661
+  }
+ ]
+}

@@ -1,0 +1,305 @@
+{
+ "novelty_k": 3,
+ "false_positive_rate_normal_rows": {
+  "autoencoder": 0.026653363740022806,
+  "novelty": 0.0,
+  "combined": 0.026653363740022806
+ },
+ "attack_windows": [
+  {
+   "device": "dev1",
+   "kind": "mirai_udpplain",
+   "intensity": 0.2,
+   "packets": 2064,
+   "packets_per_s": 97.9,
+   "autoencoder_share": 0.04215116279069767,
+   "novelty_share": 0.30910852713178294,
+   "combined_share": 0.30910852713178294,
+   "autoencoder_event": true,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev1",
+   "kind": "mirai_udpplain",
+   "intensity": 0.05,
+   "packets": 678,
+   "packets_per_s": 33.9,
+   "autoencoder_share": 0.0,
+   "novelty_share": 0.7949852507374632,
+   "combined_share": 0.7949852507374632,
+   "autoencoder_event": false,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev1",
+   "kind": "mirai_syn",
+   "intensity": 0.05,
+   "packets": 899,
+   "packets_per_s": 44.8,
+   "autoencoder_share": 0.982202447163515,
+   "novelty_share": 0.9977753058954394,
+   "combined_share": 0.9977753058954394,
+   "autoencoder_event": true,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev1",
+   "kind": "gafgyt_junk",
+   "intensity": 0.05,
+   "packets": 234,
+   "packets_per_s": 11.7,
+   "autoencoder_share": 0.6794871794871795,
+   "novelty_share": 0.9914529914529915,
+   "combined_share": 0.9914529914529915,
+   "autoencoder_event": true,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev1",
+   "kind": "mirai_udp",
+   "intensity": 0.05,
+   "packets": 273,
+   "packets_per_s": 13.6,
+   "autoencoder_share": 0.2967032967032967,
+   "novelty_share": 0.9926739926739927,
+   "combined_share": 0.9926739926739927,
+   "autoencoder_event": true,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev1",
+   "kind": "mirai_ack",
+   "intensity": 0.05,
+   "packets": 238,
+   "packets_per_s": 15.8,
+   "autoencoder_share": 0.9201680672268907,
+   "novelty_share": 0.9915966386554622,
+   "combined_share": 0.9915966386554622,
+   "autoencoder_event": true,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev2",
+   "kind": "gafgyt_junk",
+   "intensity": 0.2,
+   "packets": 1654,
+   "packets_per_s": 79.2,
+   "autoencoder_share": 0.0,
+   "novelty_share": 0.9649334945586457,
+   "combined_share": 0.9649334945586457,
+   "autoencoder_event": false,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev2",
+   "kind": "mirai_syn",
+   "intensity": 0.2,
+   "packets": 3416,
+   "packets_per_s": 170.7,
+   "autoencoder_share": 0.29098360655737704,
+   "novelty_share": 0.9994145199063232,
+   "combined_share": 0.9994145199063232,
+   "autoencoder_event": true,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev2",
+   "kind": "mirai_udpplain",
+   "intensity": 0.1,
+   "packets": 2894,
+   "packets_per_s": 144.4,
+   "autoencoder_share": 0.0,
+   "novelty_share": 0.9972356599861782,
+   "combined_share": 0.9972356599861782,
+   "autoencoder_event": false,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev2",
+   "kind": "mirai_ack",
+   "intensity": 0.05,
+   "packets": 551,
+   "packets_per_s": 27.4,
+   "autoencoder_share": 0.2776769509981851,
+   "novelty_share": 0.9963702359346642,
+   "combined_share": 0.9963702359346642,
+   "autoencoder_event": true,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev2",
+   "kind": "mirai_udp",
+   "intensity": 0.2,
+   "packets": 2564,
+   "packets_per_s": 127.9,
+   "autoencoder_share": 0.0,
+   "novelty_share": 0.999219968798752,
+   "combined_share": 0.999219968798752,
+   "autoencoder_event": false,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev2",
+   "kind": "gafgyt_junk",
+   "intensity": 0.05,
+   "packets": 798,
+   "packets_per_s": 52.8,
+   "autoencoder_share": 0.03258145363408521,
+   "novelty_share": 0.9974937343358395,
+   "combined_share": 0.9974937343358395,
+   "autoencoder_event": true,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev3",
+   "kind": "mirai_syn",
+   "intensity": 0.05,
+   "packets": 461,
+   "packets_per_s": 22.2,
+   "autoencoder_share": 0.9587852494577006,
+   "novelty_share": 0.9956616052060737,
+   "combined_share": 0.9956616052060737,
+   "autoencoder_event": true,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev3",
+   "kind": "mirai_udpplain",
+   "intensity": 0.05,
+   "packets": 794,
+   "packets_per_s": 39.6,
+   "autoencoder_share": 0.08312342569269521,
+   "novelty_share": 0.947103274559194,
+   "combined_share": 0.947103274559194,
+   "autoencoder_event": true,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev3",
+   "kind": "mirai_udp",
+   "intensity": 0.05,
+   "packets": 262,
+   "packets_per_s": 13.0,
+   "autoencoder_share": 0.0648854961832061,
+   "novelty_share": 0.9923664122137404,
+   "combined_share": 0.9923664122137404,
+   "autoencoder_event": true,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev3",
+   "kind": "gafgyt_junk",
+   "intensity": 0.2,
+   "packets": 1591,
+   "packets_per_s": 79.3,
+   "autoencoder_share": 0.1923318667504714,
+   "novelty_share": 0.9987429289754871,
+   "combined_share": 0.9987429289754871,
+   "autoencoder_event": true,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev3",
+   "kind": "mirai_ack",
+   "intensity": 0.2,
+   "packets": 1876,
+   "packets_per_s": 93.8,
+   "autoencoder_share": 0.9898720682302772,
+   "novelty_share": 0.9989339019189766,
+   "combined_share": 0.9989339019189766,
+   "autoencoder_event": true,
+   "novelty_event": true,
+   "combined_event": true
+  },
+  {
+   "device": "dev3",
+   "kind": "mirai_udpplain",
+   "intensity": 0.2,
+   "packets": 1826,
+   "packets_per_s": 121.7,
+   "autoencoder_share": 0.04326396495071194,
+   "novelty_share": 0.6440306681270537,
+   "combined_share": 0.6440306681270537,
+   "autoencoder_event": true,
+   "novelty_event": true,
+   "combined_event": true
+  }
+ ],
+ "by_intensity": {
+  "0.05": {
+   "windows": 10,
+   "autoencoder_share": 0.4295613566546754,
+   "novelty_share": 0.969747944166486,
+   "combined_share": 0.969747944166486,
+   "autoencoder_events_detected": 9,
+   "novelty_events_detected": 10,
+   "combined_events_detected": 10
+  },
+  "0.1": {
+   "windows": 1,
+   "autoencoder_share": 0.0,
+   "novelty_share": 0.9972356599861782,
+   "combined_share": 0.9972356599861782,
+   "autoencoder_events_detected": 0,
+   "novelty_events_detected": 1,
+   "combined_events_detected": 1
+  },
+  "0.2": {
+   "windows": 7,
+   "autoencoder_share": 0.22265752418279078,
+   "novelty_share": 0.8449120013452889,
+   "combined_share": 0.8449120013452889,
+   "autoencoder_events_detected": 5,
+   "novelty_events_detected": 7,
+   "combined_events_detected": 7
+  }
+ },
+ "by_kind": {
+  "gafgyt_junk": {
+   "windows": 4,
+   "autoencoder_share": 0.22610012496793402,
+   "novelty_share": 0.988155787330741,
+   "combined_share": 0.988155787330741
+  },
+  "mirai_ack": {
+   "windows": 3,
+   "autoencoder_share": 0.7292390288184509,
+   "novelty_share": 0.995633592169701,
+   "combined_share": 0.995633592169701
+  },
+  "mirai_syn": {
+   "windows": 3,
+   "autoencoder_share": 0.7439904343928642,
+   "novelty_share": 0.9976171436692788,
+   "combined_share": 0.9976171436692788
+  },
+  "mirai_udp": {
+   "windows": 3,
+   "autoencoder_share": 0.12052959762883426,
+   "novelty_share": 0.9947534578954951,
+   "combined_share": 0.9947534578954951
+  },
+  "mirai_udpplain": {
+   "windows": 5,
+   "autoencoder_share": 0.03370771068682096,
+   "novelty_share": 0.7384926761083344,
+   "combined_share": 0.7384926761083344
+  }
+ }
+}

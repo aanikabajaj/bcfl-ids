@@ -1,0 +1,80 @@
+name: bcfl-big
+
+x-device: &device
+  build: .
+  image: bcfl-lab:latest
+  cap_add: [NET_RAW]
+  volumes: ["./capture_big/s3:/capture"]
+  depends_on: [cloud]
+  networks: [lab]
+
+services:
+  cloud:
+    build: .
+    image: bcfl-lab:latest
+    command: ["--role", "cloud"]
+    networks:
+      lab: { ipv4_address: 172.28.0.2 }
+
+  sniffer:
+    image: bcfl-lab:latest
+    command: ["--role", "sniff", "--out", "/capture/lab.pcap"]
+    network_mode: "service:cloud"
+    cap_add: [NET_RAW, NET_ADMIN]
+    volumes: ["./capture_big/s3:/capture"]
+    depends_on: [cloud]
+
+  dev1:
+    <<: *device
+    command: ["--role", "device", "--name", "dev1", "--profile", "thermostat", "--attacks", "mirai_syn@2450:15,mirai_ack@2500:15,mirai_udp@2550:15,gafgyt_junk@2600:15,mirai_udpplain@2650:15,mirai_ack@2700:15,gafgyt_junk@2800:20:0.1,mirai_syn@2855:20:0.2,mirai_udp@2910:20:0.05,mirai_udpplain@2965:20:0.1,mirai_ack@3020:20:0.2,mirai_udpplain@3075:20:0.05"]
+    networks:
+      lab: { ipv4_address: 172.28.0.11 }
+
+  dev2:
+    <<: *device
+    command: ["--role", "device", "--name", "dev2", "--profile", "camera", "--attacks", "mirai_syn@2456:15,mirai_udp@2506:15,mirai_ack@2556:15,gafgyt_junk@2606:15,mirai_udpplain@2656:15,mirai_ack@2706:15,mirai_udpplain@2806:20:0.2,gafgyt_junk@2861:20:0.05,mirai_ack@2916:20:0.1,mirai_udp@2971:20:0.2,mirai_syn@3026:20:0.05,mirai_syn@3081:20:0.1"]
+    networks:
+      lab: { ipv4_address: 172.28.0.12 }
+
+  dev3:
+    <<: *device
+    command: ["--role", "device", "--name", "dev3", "--profile", "doorbell", "--attacks", "gafgyt_junk@2462:15,mirai_ack@2512:15,mirai_syn@2562:15,mirai_udp@2612:15,mirai_udpplain@2662:15,gafgyt_junk@2712:15,mirai_udp@2812:20:0.05,mirai_ack@2867:20:0.1,mirai_syn@2922:20:0.2,gafgyt_junk@2977:20:0.05,mirai_udpplain@3032:20:0.1,mirai_udpplain@3087:20:0.2"]
+    networks:
+      lab: { ipv4_address: 172.28.0.13 }
+
+  dev4:
+    <<: *device
+    command: ["--role", "device", "--name", "dev4", "--profile", "smart_plug", "--attacks", "mirai_udp@2468:15,gafgyt_junk@2518:15,mirai_ack@2568:15,mirai_udpplain@2618:15,mirai_syn@2668:15,mirai_ack@2718:15,mirai_udpplain@2818:20:0.1,mirai_syn@2873:20:0.2,mirai_udp@2928:20:0.05,gafgyt_junk@2983:20:0.1,mirai_ack@3038:20:0.2,mirai_ack@3093:20:0.05"]
+    networks:
+      lab: { ipv4_address: 172.28.0.14 }
+
+  dev5:
+    <<: *device
+    command: ["--role", "device", "--name", "dev5", "--profile", "sensor", "--attacks", "mirai_ack@2474:15,mirai_udp@2524:15,mirai_syn@2574:15,mirai_udpplain@2624:15,gafgyt_junk@2674:15,mirai_syn@2724:15,mirai_udp@2824:20:0.2,gafgyt_junk@2879:20:0.05,mirai_syn@2934:20:0.1,mirai_udpplain@2989:20:0.2,mirai_ack@3044:20:0.05,mirai_udpplain@3099:20:0.1"]
+    networks:
+      lab: { ipv4_address: 172.28.0.15 }
+
+  dev6:
+    <<: *device
+    command: ["--role", "device", "--name", "dev6", "--profile", "speaker", "--attacks", "gafgyt_junk@2480:15,mirai_syn@2530:15,mirai_udpplain@2580:15,mirai_ack@2630:15,mirai_udp@2680:15,mirai_syn@2730:15,gafgyt_junk@2830:20:0.05,mirai_ack@2885:20:0.1,mirai_udpplain@2940:20:0.2,mirai_udp@2995:20:0.05,mirai_syn@3050:20:0.1,mirai_udpplain@3105:20:0.2"]
+    networks:
+      lab: { ipv4_address: 172.28.0.16 }
+
+  dev7:
+    <<: *device
+    command: ["--role", "device", "--name", "dev7", "--profile", "hub", "--attacks", "mirai_udpplain@2486:15,mirai_udp@2536:15,mirai_ack@2586:15,mirai_syn@2636:15,gafgyt_junk@2686:15,mirai_syn@2736:15,gafgyt_junk@2836:20:0.1,mirai_syn@2891:20:0.2,mirai_ack@2946:20:0.05,mirai_udpplain@3001:20:0.1,mirai_udp@3056:20:0.2,mirai_udpplain@3111:20:0.05"]
+    networks:
+      lab: { ipv4_address: 172.28.0.17 }
+
+  dev8:
+    <<: *device
+    command: ["--role", "device", "--name", "dev8", "--profile", "lightbulb", "--attacks", "gafgyt_junk@2492:15,mirai_syn@2542:15,mirai_udpplain@2592:15,mirai_udp@2642:15,mirai_ack@2692:15,gafgyt_junk@2742:15,mirai_ack@2842:20:0.2,gafgyt_junk@2897:20:0.05,mirai_udp@2952:20:0.1,mirai_syn@3007:20:0.2,mirai_udpplain@3062:20:0.05,mirai_syn@3117:20:0.1"]
+    networks:
+      lab: { ipv4_address: 172.28.0.18 }
+
+networks:
+  lab:
+    driver: bridge
+    internal: true
+    ipam:
+      config: [{ subnet: 172.28.0.0/24 }]
