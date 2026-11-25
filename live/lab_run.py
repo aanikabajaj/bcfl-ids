@@ -46,7 +46,7 @@ class Run:
         self.agents = {d: self._make_agent(d) for d in devices}
         self.agent_restarts: dict[int, int] = {}
         if a.endless:
-            self.sources = {d: EndlessSource(d, a.seed, drift_at=(getattr(a, 'drift_at', 0.0) or None), drift_gain=getattr(a, 'drift_gain', 1.0), drift_size=getattr(a, 'drift_size', 1.0), drift_kind=getattr(a, 'drift_kind', ''), drift_strength=getattr(a, 'drift_strength', 1.0), churn=(int(getattr(a, 'churn', 0) or 0) if d in (getattr(a, 'churn_devices', None) or []) else 0)) for d in devices}
+            self.sources = {d: EndlessSource(d, a.seed, drift_at=(getattr(a, 'drift_at', 0.0) or None), drift_gain=getattr(a, 'drift_gain', 1.0), drift_size=getattr(a, 'drift_size', 1.0), drift_kind=getattr(a, 'drift_kind', ''), drift_strength=getattr(a, 'drift_strength', 1.0), churn=(int(getattr(a, 'churn', 0) or 0) if d in (getattr(a, 'churn_devices', None) or []) else 0), churn_style=getattr(a, 'churn_style', 'uniform')) for d in devices}
             self.t0, self.t_end = 0.0, float("inf") if not a.hours else a.hours * 3600.0
         else:
             lo, hi = SPLITS[a.split]
@@ -190,7 +190,8 @@ class Run:
                         continue
             persist = float(getattr(self.a, "rebaseline_novel_persist", 0.0) or 0.0)
             if persist > 0.0 and len(meta) == len(tr):
-                keep = transient_novel_keep(np.array([m[0] for m in meta]), np.array([m[1] for m in meta], dtype=np.int64), ag.known_keys, persist)
+                keep = transient_novel_keep(np.array([m[0] for m in meta]), np.array([m[1] for m in meta], dtype=np.int64), ag.known_keys, persist,
+                                            burst=float(getattr(self.a, "rebaseline_novel_burst", 0.0) or 0.0))
                 my = np.array([m[2] for m in meta]); mt = np.array([m[0] for m in meta])
                 self._comp.setdefault(d, {}).update(dropped=int((~keep).sum()), dropped_attack=int(((~keep) & (my > 0)).sum()), dropped_early=int(((~keep) & (mt < confirm_from)).sum()))
                 self._dropped = getattr(self, "_dropped", {})
@@ -433,8 +434,10 @@ def main() -> None:
     p.add_argument("--rebaseline-drop-stretch", type=float, default=0.0, help="with --rebaseline: drop stretches of confirmed rows whose median error is more than this many robust deviations above the other stretches (0 = off)")
     p.add_argument("--rebaseline-stretch-rows", type=int, default=200, help="rows per stretch for --rebaseline-drop-stretch")
     p.add_argument("--rebaseline-novel-persist", type=float, default=None, help="with --rebaseline: drop confirmed rows of endpoints the device did not use in its first 30 min and that appear in fewer than this share of the window's 60 s buckets (0 = off)")
+    p.add_argument("--rebaseline-novel-burst", type=float, default=None, help="with --rebaseline-novel-persist: drop those rows only in 60 s buckets holding more than this many times the median bucket's count of them, so steady churn is kept (0 = drop them in every bucket; 2 in --profile drift-repair)")
     p.add_argument("--churn", type=int, default=0, help="endless mode: short normal exchanges per 5 min with servers from a pool of 300 (natural endpoint churn) on the --churn-devices")
     p.add_argument("--churn-devices", type=int, nargs="*", default=None)
+    p.add_argument("--churn-style", choices=["uniform", "varied"], default="uniform", help="uniform: every churn exchange has the same sizes and port; varied: duration, spacing, sizes and port differ per exchange")
     p.add_argument("--rebaseline-confirmed-only", action=argparse.BooleanOptionalAction, default=None, help="with --rebaseline: train only on rows from after the operator started confirming; older buffered rows were admitted by the detector alone and hold the attacks it missed (on in --profile drift-repair)")
     p.add_argument("--operator-miss", type=float, default=0.0, help="with --operator-confirm-after: probability that a 60 s stretch of attack traffic is wrongly confirmed as normal")
     p.add_argument("--rebaseline-adaptive", action="store_true", help="with --rebaseline-crossfit: per-device quantile, --rebaseline-q-lo unless the tail is heavy, then --rebaseline-q")

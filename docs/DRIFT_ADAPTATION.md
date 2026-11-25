@@ -317,9 +317,68 @@ The churn tests now do exercise the check: with an exact operator it dropped abo
 
 **Still measured with the old buffer, not re-run:** drift C and the first results table, the timing-drift single-seed settings (last-fifth block, quantile and margin sweep), the two failed checks (`--rebaseline-drop-k`, `--rebaseline-drop-stretch`), the 10% mislabelling operator, the `--churn 20` runs, and churn on devices 6 and 8. Conclusions that rest only on those are unconfirmed.
 
+## Varied churn: the endpoint check raises false positives
+
+**This corrects the churn conclusions above, which hold only for churn where every exchange looks the same.** `--churn-style varied` draws each exchange's duration (1-6 s), packet spacing (0.1-1.5 s), both packet sizes (70-1400 bytes) and port afresh; the port is not tied to the server, so (address, port) endpoints almost never repeat. That is deliberately the hardest case for the check. Devices 2 and 3, 120 exchanges per 5 minutes, operator at 30 min, 4.5 h, seeds 1 to 3, confirmed rows only. The simulated packets carry no protocol field, so TCP/UDP was not varied.
+
+All devices, mean detection / false positives:
+
+| Setup | First 35 min after | After that |
+|---|---|---|
+| Frozen | 0.75 / 23.3% | 0.68 / 26.2% |
+| Exact operator, no check | 0.89 / 1.5% | 0.89 / 1.7% |
+| Exact operator, check | 0.89 / 4.0% | 0.89 / 4.5% |
+| Misses 30%, no check | 0.72 / 1.2% | 0.67 / 1.6% |
+| Misses 30%, check | 0.90 / 3.9% | 0.88 / 4.7% |
+
+Churn devices only, share of normal rows alerted after the re-baseline (devices 2, 3):
+
+| Seed | Exact, no check | Exact, check | Misses 30%, no check | Misses 30%, check |
+|---|---|---|---|---|
+| 1 | 0.1%, 0.1% | 0.4%, 31% | 0.1%, 0.2% | 16%, 26% |
+| 2 | 0.2%, 0.3% | 32%, 39% | 0.2%, 0.1% | 32%, 39% |
+| 3 | 0.1%, 0.3% | 30%, 17% | 0.0%, 0.3% | 30%, 14% |
+
+- **The check hurts such a device badly.** It drops 44% to 47% of the confirmed rows on devices 2 and 3 with an exact operator, none of them attacks, and 17% to 39% of their normal rows then alert in five of the six device-seed pairs (0.4% in the sixth). Without the check the same devices are at 0.0% to 0.3%.
+- **The re-baseline itself copes with varied churn:** without the check, 88% of these devices' normal rows alerted before it and under 1% after.
+- **The trade-off is now real.** With a mislabelling operator the check keeps detection at 0.88 instead of 0.67, and costs 4.7% false positives overall instead of 1.6%. With an exact operator it only costs.
+- Not tested: a check that tolerates steady churn (for example, dropping rare-endpoint rows only in time stretches where there are unusually many of them), churn that starts only after the drift, and any real device.
+
+## Burst-only endpoint check (`--rebaseline-novel-burst 2`)
+
+The plain check judges each endpoint on its own, so churn on ever-changing ports is all dropped. The variant drops those same rows only in 60 s stretches that hold more than twice as many of them as the median stretch: steady churn is kept, an attack burst is not. With no churn the median is zero and it behaves like the plain check. The factor 2 was set before any run and not retuned. Seeds 1 to 3 of the varied-churn setting are the ones that showed the problem; seeds 4 and 5 are new.
+
+Varied churn, seeds 1 to 5, mean detection / false positives over all devices, and the churn devices' (2, 3) share of normal rows alerted after the re-baseline:
+
+| Operator | Check | First 35 min after | After that | Devices 2, 3 (mean, worst) |
+|---|---|---|---|---|
+| Exact | none | 0.86 / 1.2% | 0.88 / 1.5% | 0.2%, 0.3% |
+| Exact | plain | 0.87 / 3.8% | 0.89 / 4.2% | 25%, 39% |
+| Exact | **burst** | 0.86 / 1.2% | 0.89 / 1.5% | **0.2%, 0.3%** |
+| Misses 30% | none | 0.74 / 1.2% | 0.72 / 1.5% | 0.2%, 0.3% |
+| Misses 30% | plain | 0.86 / 3.8% | 0.88 / 4.2% | 25%, 39% |
+| Misses 30% | **burst** | 0.83 / 1.3% | **0.86 / 1.3%** | **0.2%, 0.3%** |
+
+Where the plain check already helped (mislabelling operator, detection / false positives in the last period):
+
+| Setting | No check | Plain | Burst |
+|---|---|---|---|
+| Operator at 10 min, seeds 1-3 | 0.78 / 1.5% | 0.91 / 1.9% | 0.91 / 1.3% |
+| Operator at 60 min, seeds 1-3 | 0.79 / 2.1% | 0.89 / 2.2% | 0.89 / 2.2% |
+| Uniform churn, 30 min, seeds 1, 2 | 0.65 / 2.1% | 0.86 / 2.0% | 0.86 / 2.1% |
+
+- **The false-alarm problem is gone** in these runs: with an exact operator the burst check gives the same result as no check (it dropped 950 rows in one run of five and none in the others).
+- **Protection against mislabelling is almost all kept.** Under varied churn it is 2 points of detection below the plain check on average (lower on all five seeds, by 1 to 3 points), and 14 above no check. 93% to 99% of what it drops there is attack rows.
+- It can still drop normal rows: in the 10-minute seed 2 run it dropped the same 4,633 as the plain check, without changing the result.
+- **What it gives up, by construction, not measured:** traffic that reaches new endpoints at a steady rate through the whole window is now kept, whether it is browsing or an attacker spreading a quiet attack evenly. A burst less than twice the churn level is also kept.
+- Simulated lab only; one factor value tried; no churn that starts only after the drift, or that is itself bursty (a person browsing in sessions), which the burst rule could still drop.
+- Off as a plain flag; since these runs `--profile drift-repair` sets it to 2.
+
 ## The drift-repair profile
 
-`--profile drift-repair` stands for `--rebaseline local --rebaseline-crossfit --rebaseline-adaptive --rebaseline-novel-persist 0.2 --rebaseline-confirmed-only --min-rows 100` (`--no-rebaseline-confirmed-only` turns that part off). `--operator-confirm-after` must still be given (it is the operator's action); explicit flags win, so `--rebaseline-novel-persist 0` turns the endpoint check off. It is for the new-service kind of drift, not timing drift. It was not tested together with `--profile hardened` or with federated rounds.
+The profile uses the burst-only endpoint check: it also sets `--rebaseline-novel-burst 2` (`0` gets the plain check back, `--rebaseline-novel-persist 0` turns the check off). Limits of the burst rule are listed in the previous section. Runs in earlier sections that name the profile with a check used the plain one.
+
+`--profile drift-repair` stands for `--rebaseline local --rebaseline-crossfit --rebaseline-adaptive --rebaseline-novel-persist 0.2 --rebaseline-novel-burst 2 --rebaseline-confirmed-only --min-rows 100` (`--no-rebaseline-confirmed-only` turns that part off). `--operator-confirm-after` must still be given (it is the operator's action); explicit flags win, so `--rebaseline-novel-persist 0` turns the endpoint check off. It is for the new-service kind of drift, not timing drift. It was not tested together with `--profile hardened` or with federated rounds.
 
 ```
 python -m live.lab_run --endless --speed 20 --hours 4.5 --seed 1 --model artifacts/ae_lab --drift-at 3600 --drift-kind new_service --drift-strength 10 --profile drift-repair --operator-confirm-after 1800 --operator-miss 0.3

@@ -60,8 +60,11 @@ class EndlessSource:
 
     def __init__(self, device: int, seed: int = 0, chunk: float = 300.0, attack_prob: float = 0.6, t0: float = 0.0,
                  drift_at: float | None = None, drift_gain: float = 1.0, drift_size: float = 1.0, drift_kind: str = "", drift_strength: float = 1.0,
-                 churn: int = 0) -> None:
+                 churn: int = 0, churn_style: str = "uniform") -> None:
         self.churn = churn   # normal traffic that keeps reaching new endpoints (browsing / CDN): this many short exchanges per chunk, to a pool of 300 servers
+        if churn_style not in ("uniform", "varied"):
+            raise ValueError(f"unknown churn style {churn_style}")
+        self.churn_style = churn_style   # uniform: every exchange has one shape (300 up, 900 down, TCP 443); varied: see _exchange
         self.drift_strength = drift_strength   # scales the drift kinds: higher = a bigger change
         self.drift_kind = drift_kind   # "" or new_service / timing / stream_boost, see _drift
         self.drift_size = drift_size   # packet sizes of normal traffic are multiplied by this after the drift (clipped to 40..1500 bytes)
@@ -99,6 +102,19 @@ class EndlessSource:
             return lab.Batch.concat([normal, extra])
         raise ValueError(f"unknown drift kind {k}")
 
+    def _exchange(self, t: float, me, srv: str) -> "lab.Batch":
+        """One short normal exchange with a churn server."""
+        if self.churn_style == "uniform":
+            return lab.heartbeat(self.rng, t, t + 4.0, 0.5, 300, 900, me, srv, 443)
+        # varied: duration, packet spacing, both packet sizes and port are drawn afresh for every exchange. The port is not tied
+        # to the server, so (address, port) endpoints almost never repeat: the hardest case for the endpoint check.
+        r = self.rng
+        dur = float(r.uniform(1.0, 6.0))
+        period = float(np.exp(r.uniform(np.log(0.1), np.log(1.5))))
+        up, down = (int(np.exp(r.uniform(np.log(70), np.log(1400)))) for _ in range(2))
+        port = int(r.choice([80, 443, 993, 1883, 5228, 8080, 8443, 8883])) if r.random() < 0.7 else int(r.integers(1024, 65000))
+        return lab.heartbeat(r, t, t + dur, period, up, down, me, srv, port)   # packets reach the extractor without a protocol field
+
     def _fill(self) -> None:
         a, b = self.t_next, self.t_next + self.chunk
         normal = lab.benign(self.device, self.seed * 977 + self.n_chunks, a, b)
@@ -111,7 +127,7 @@ class EndlessSource:
             for _ in range(int(self.churn)):
                 t = float(self.rng.uniform(a, b - 6.0))
                 srv = f"198.18.{int(self.rng.integers(0, 2))}.{int(self.rng.integers(1, 151))}"
-                normal = lab.Batch.concat([normal, lab.heartbeat(self.rng, t, t + 4.0, 0.5, 300, 900, me, srv, 443)])
+                normal = lab.Batch.concat([normal, self._exchange(t, me, srv)])
         parts = [normal]
         segs = []
         if self.rng.random() < self.attack_prob:

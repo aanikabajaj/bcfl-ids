@@ -16,12 +16,16 @@ def operator_labels(y: np.ndarray, miss: float, seed: int, device: int, t: float
     return np.where(y > 0, 0, y) if u < miss else y
 
 
-def transient_novel_keep(times: np.ndarray, keys: np.ndarray, known: np.ndarray, persist: float, bucket_s: float = 60.0) -> np.ndarray:
+def transient_novel_keep(times: np.ndarray, keys: np.ndarray, known: np.ndarray, persist: float, bucket_s: float = 60.0, burst: float = 0.0) -> np.ndarray:
     """Endpoint-novelty check on confirmed rows: True for rows to keep.
 
     A remote endpoint outside `known` is novel. A new normal service keeps talking to its server, so its endpoint shows up in most time
     buckets of the window; an attack window (a flood, a scan, junk) shows up in a few buckets, or each endpoint only once. Rows of novel
     endpoints present in fewer than `persist` of the window's buckets are dropped.
+
+    With `burst` > 0 they are dropped only in buckets that hold more than `burst` times as many of them as the median bucket. Traffic that
+    steadily reaches new endpoints (browsing, CDNs) gives every bucket a similar number and is kept; with no such traffic the median is
+    zero and every such row is dropped, as without `burst`.
     """
     times, keys = np.asarray(times, dtype=np.float64), np.asarray(keys, dtype=np.int64)
     bucket = (times // bucket_s).astype(np.int64)
@@ -32,7 +36,12 @@ def transient_novel_keep(times: np.ndarray, keys: np.ndarray, known: np.ndarray,
     pairs = np.unique(np.stack([keys[novel], bucket[novel]], axis=1), axis=0)
     endpoint, buckets_seen = np.unique(pairs[:, 0], return_counts=True)
     transient = endpoint[buckets_seen < persist * n_buckets]
-    return ~(novel & np.isin(keys, transient))
+    drop = novel & np.isin(keys, transient)
+    if burst > 0.0 and drop.any():
+        buckets = np.unique(bucket)
+        counts = np.array([int(drop[bucket == b].sum()) for b in buckets])
+        drop &= np.isin(bucket, buckets[counts > burst * np.median(counts)])
+    return ~drop
 
 
 def crossfit_errors(w0, x, cfg, seed: int, folds: int = 5) -> np.ndarray:
@@ -89,3 +98,4 @@ def apply_profile(a) -> None:
         a.rebaseline_confirmed_only = True if a.rebaseline_confirmed_only is None else a.rebaseline_confirmed_only
         a.rebaseline_novel_persist = 0.2 if a.rebaseline_novel_persist is None else a.rebaseline_novel_persist
         a.min_rows = 100 if a.min_rows is None else a.min_rows
+        a.rebaseline_novel_burst = 2.0 if a.rebaseline_novel_burst is None else a.rebaseline_novel_burst

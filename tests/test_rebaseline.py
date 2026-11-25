@@ -39,6 +39,29 @@ def test_endpoint_check_keeps_persistent_new_service_and_drops_short_bursts():
     assert transient_novel_keep(t, k, known=np.unique(k), persist=0.2).all()      # nothing novel, nothing dropped
 
 
+def test_endpoint_check_with_burst_keeps_steady_churn_and_drops_spikes():
+    # 10 one-minute buckets: a known server, 20 one-off new endpoints in every bucket (churn), and 200 more rows of one new target in minute 3
+    t, k, next_key = [], [], 100
+    for minute in range(10):
+        t += [minute * 60.0 + s for s in range(30)] + [minute * 60.0 + s for s in range(20)]
+        k += [1] * 30 + list(range(next_key, next_key + 20))
+        next_key += 20
+    t += [200.0] * 200
+    k += [3] * 200
+    t, k = np.array(t), np.array(k, dtype=np.int64)
+    bucket = t // 60
+    plain = transient_novel_keep(t, k, known=np.array([1]), persist=0.2)
+    assert not plain[k >= 3].any()                                      # without burst, churn goes too
+    keep = transient_novel_keep(t, k, known=np.array([1]), persist=0.2, burst=2.0)
+    assert not keep[k == 3].any()
+    assert keep[(k >= 100) & (bucket != 3)].all() and not keep[(k >= 100) & (bucket == 3)].any()
+    assert keep[k == 1].all()
+    # no steady churn: the median bucket holds none, so the result is the plain check's
+    quiet = (k == 1) | (k == 3)
+    assert np.array_equal(transient_novel_keep(t[quiet], k[quiet], np.array([1]), 0.2, burst=2.0),
+                          transient_novel_keep(t[quiet], k[quiet], np.array([1]), 0.2))
+
+
 def test_threshold_rule():
     smooth = np.linspace(0.0, 1.0, 1001)
     heavy = np.concatenate([np.linspace(0.0, 1.0, 980), np.full(21, 50.0)])
@@ -77,6 +100,22 @@ def test_churn_adds_new_endpoints_to_normal_traffic_only_when_asked():
     assert lab.device_ip(2)
 
 
+def test_varied_churn_differs_in_sizes_and_ports_and_stays_normal():
+    def churn(style):
+        src = EndlessSource(2, seed=1, attack_prob=0.0, churn=40, churn_style=style)
+        pkts, y = src.pop(600.0)
+        mine = [p for p in pkts if p.dst_ip.startswith("198.18.")]     # packets the device sends to churn servers
+        return {p.dport for p in mine}, {p.size for p in mine}, y
+
+    ports, sizes, _ = churn("uniform")
+    assert ports == {443} and max(sizes) - min(sizes) <= 16
+    ports, sizes, y = churn("varied")
+    assert len(ports) > 20 and max(sizes) - min(sizes) > 800
+    assert (y == 0).all()
+    with pytest.raises(ValueError):
+        EndlessSource(2, churn_style="other")
+
+
 def test_tracked_training_rows_stay_aligned_with_their_endpoint():
     from live.scoring import ModelBundle
     from live.own_model import fit_own
@@ -101,7 +140,7 @@ def test_tracked_training_rows_stay_aligned_with_their_endpoint():
 
 def _args(**kw):
     base = dict(profile="drift-repair", operator_confirm_after=600.0, rebaseline="", rebaseline_crossfit=False, rebaseline_adaptive=False,
-                rebaseline_novel_persist=None, rebaseline_confirmed_only=None, min_rows=None)
+                rebaseline_novel_persist=None, rebaseline_novel_burst=None, rebaseline_confirmed_only=None, min_rows=None)
     return Namespace(**{**base, **kw})
 
 
@@ -110,8 +149,10 @@ def test_drift_repair_profile():
     apply_profile(a)
     assert (a.rebaseline, a.rebaseline_crossfit, a.rebaseline_adaptive, a.rebaseline_novel_persist, a.min_rows) == ("local", True, True, 0.2, 100)
     assert a.rebaseline_confirmed_only is True
-    explicit = _args(rebaseline_novel_persist=0.0, min_rows=500, rebaseline_confirmed_only=False)
+    assert a.rebaseline_novel_burst == 2.0
+    explicit = _args(rebaseline_novel_persist=0.0, rebaseline_novel_burst=0.0, min_rows=500, rebaseline_confirmed_only=False)
     apply_profile(explicit)
+    assert explicit.rebaseline_novel_burst == 0.0                                       # 0 gets the plain check back
     assert explicit.rebaseline_novel_persist == 0.0 and explicit.min_rows == 500        # explicit values win
     assert explicit.rebaseline_confirmed_only is False
     with pytest.raises(SystemExit):
