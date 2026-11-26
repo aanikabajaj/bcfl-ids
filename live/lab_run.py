@@ -22,6 +22,7 @@ from bcfl_ids.config import ARTIFACTS_DIR, BENIGN, CLASSES, DEVICE_IDS
 
 from .edge import EdgeAgent
 from .federation import Coordinator, LiveFederation, ModelRegistry
+from .profile import NewServerVote
 from .rebaseline import apply_profile, crossfit_errors, operator_labels, rounds_held, threshold_from_errors, transient_novel_keep
 from .scoring import ModelBundle
 from .sources import STEADY, EndlessSource, RecordedSource
@@ -119,6 +120,8 @@ class Run:
         slow = getattr(self.a, "slow_vote", None)
         if slow:
             agent.set_slow_vote(slow[0], int(slow[1]))
+        if getattr(self.a, "new_server_vote", False):
+            agent.new_server_vote = NewServerVote()
         return agent
 
     def _build_agent(self, d: int):
@@ -209,6 +212,10 @@ class Run:
                 tr = [r for r, kp in zip(tr, keep) if kp]
                 if len(tr) < 100:
                     continue
+            if ag.new_server_vote is not None and meta:
+                # Servers the operator has just confirmed (and the endpoint check kept) are no longer unfamiliar to the new-server vote.
+                kept = keep if persist > 0.0 and len(meta) == len(keep) else np.ones(len(meta), dtype=bool)
+                ag.new_server_vote.accept(np.array([m[1] for m in meta], dtype=np.int64)[kept])
             drop_k = float(getattr(self.a, "rebaseline_drop_k", 0.0) or 0.0)
             if drop_k > 0.0:
                 # Check on the confirmed rows: drop those the CURRENT model scores more than drop_k times its threshold. Rows of a new but
@@ -458,6 +465,7 @@ def main() -> None:
     p.add_argument("--churn-session", type=float, default=0.0, help="each 5 min chunk's churn exchanges all start within one stretch of this many seconds (0 = spread over the chunk)")
     p.add_argument("--steady", type=float, default=0.0, help="endless mode: from --drift-at on, an attacker on the --steady-devices opens this many short upload exchanges per minute, evenly spaced, each with a new endpoint; the operator never notices it")
     p.add_argument("--steady-devices", type=int, nargs="*", default=None)
+    p.add_argument("--new-server-vote", action="store_true", help="also alert on flagged traffic to endpoints the device did not use in its first 10 minutes, counted apart from its other traffic, so a sparse attacker on a busy device is seen. The minimum is learned per device (docs/SLOW_ATTACKER.md; off by default)")
     p.add_argument("--slow-vote", type=float, nargs=2, default=None, metavar=("SECONDS", "MIN_ROWS"), help="also alert when more than half the rows of the last SECONDS are flagged and there are at least MIN_ROWS of them; catches traffic too sparse for the model's own vote (10 20 suggested, docs/SLOW_ATTACKER.md; off by default)")
     p.add_argument("--churn-style", choices=["uniform", "varied"], default="uniform", help="uniform: every churn exchange has the same sizes and port; varied: duration, spacing, sizes and port differ per exchange")
     p.add_argument("--rebaseline-confirmed-only", action=argparse.BooleanOptionalAction, default=None, help="with --rebaseline: train only on rows from after the operator started confirming; older buffered rows were admitted by the detector alone and hold the attacks it missed (on in --profile drift-repair)")

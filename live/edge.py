@@ -27,7 +27,7 @@ from bcfl_ids.data import signed_log
 from bcfl_ids.model import load_flat
 
 from .extractor import FeatureExtractor, Pkt
-from .profile import EndpointProfile, endpoint_keys
+from .profile import EndpointProfile, NewServerVote, endpoint_keys
 from .scoring import ModelBundle, Scorer, TimedVote, make_vote
 
 
@@ -75,6 +75,9 @@ class EdgeAgent:
         # Optional second vote over a longer stretch (a TimedVote), for traffic too sparse to reach the model's own vote minimum; an alert is raised
         # when either vote raises one. Off unless set (see set_slow_vote and docs/SLOW_ATTACKER.md). It is kept when a new model is installed.
         self.slow_vote: TimedVote | None = None
+        # Optional vote over rows to unfamiliar endpoints only (live/profile.py, NewServerVote), for sparse traffic on busy devices. Off unless
+        # set to a NewServerVote. It learns this device's endpoints and minimum from its first traffic and is kept when a new model is installed.
+        self.new_server_vote: NewServerVote | None = None
         self.threshold_mode, self.q, self.quarantine = threshold_mode, q, quarantine
         self.local_threshold: float | None = None
         self.lock = threading.Lock()   # the capture loop appends rows while a federated round reads them from another thread
@@ -121,6 +124,10 @@ class EdgeAgent:
         thr = self.threshold
         flags = errs > thr
         alert_raw = self.vote.push_many(times, flags)
+        if self.new_server_vote is not None:
+            keys = self._keys(pkts)              # None until the device's own address is known
+            if keys is not None:
+                alert_raw = alert_raw | self.new_server_vote.push(times, keys, flags, ~alert_raw)
         if self.slow_vote is not None:
             alert_raw = alert_raw | self.slow_vote.push_many(times, flags)
         if self.novelty_k is not None:

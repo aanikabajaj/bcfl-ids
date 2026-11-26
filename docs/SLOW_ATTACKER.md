@@ -29,7 +29,7 @@ An alert is also raised when more than half of a device's rows in the last 10 s 
 |---|---|---|---|---|---|---|---|---|---|
 | Alerted | 91% | 97% | 96% | 40% | 47% | 64% | 82% | **11%** | 98% |
 
-On device 8 the attacker is still mostly missed. The likely reason is that the device's own traffic outnumbers the attacker's, so flagged rows stay below half; this was not checked.
+On device 8 the attacker is still mostly missed, because the device's own traffic outnumbers the attacker's (checked later: see "Busy devices" below).
 
 ## Full lab runs
 
@@ -46,6 +46,40 @@ Devices 2 and 3 carry the attacker (the two that catch it best, so these figures
 - **After a re-baseline that learned the attacker, the second vote does not help.** Those rows are no longer flagged, so no vote can count them. That needs the plain endpoint check (`--rebaseline-novel-burst 0`), which has its own cost (`docs/DRIFT_ADAPTATION.md`).
 - During the drift, before the re-baseline, both rules have those devices under alert almost all the time, so the attacker cannot be told apart.
 - The drift repair is not harmed: 2 points more detection, 0.5 points more false positives.
+
+## Busy devices: a vote over unfamiliar endpoints (`--new-server-vote`)
+
+**Why they were missed** (seeds 201-203, attacker at 30 a minute). The model flags 82% to 90% of the attacker's rows on every device. But on devices 4, 5, 6 and 8 those rows are only 7% to 13% of the device's traffic, so they never make a majority.
+
+**The rule** (`live/profile.py`, `NewServerVote`; **off by default**, not set by the live web page or server). It counts only rows to endpoints the device did not use while learning: it also alerts when, in the last 10 s, more than half of those rows are flagged and at least a per-device minimum are. In the first 5 minutes the device's endpoints are learned; in the next 5 the minimum is set to 3 times the 80th percentile of such flagged rows per 10 s, never below 10. Rows under the model's own alert are not learned from.
+
+**Choosing it.** The 80th percentile and the factor 3 were picked from several settings on seeds 201-203. A fixed minimum of 10 caught as much but put 96% of normal rows under alert when devices browse. The table is recorded traffic from seeds 204-206, not used for the choice (original model, no drift, 9 devices, one hour):
+
+| Rule | Attacker rows alerted: 30 / 12 / 6 new servers a minute | Worst device at 30 | Normal rows alerted | With varied churn on every device | Random attack rows alerted |
+|---|---|---|---|---|---|
+| As now | 6% / 4% / 4% | 3% | 1.8% | 15% | 70% |
+| 10 s vote | 69% / 69% / 23% | 10% | 2.0% | 20% | 71% |
+| **Unfamiliar-endpoint vote** | **97% / 90% / 80%** | **91%** | **1.8%** | **19%** | **75%** |
+| Both | 97% / 97% / 83% | 96% | 2.0% | 24% | 75% |
+
+**Full lab runs** (24 runs, all finished). The attacker, 30 a minute, is on devices 5, 6 and 8, the busy ones.
+
+| Setting | | Without | With |
+|---|---|---|---|
+| No drift, 2 h, seeds 7-9 | attacker rows alerted, per device and seed | 2.5-5.6% | 94-99% in 8 of 9 cases, 2.6% in one |
+| | normal rows alerted, the 6 other devices | 6.1% | 6.1% |
+| No attacker, churn on devices 2, 3, seeds 7-9 | normal rows alerted on devices 2, 3 | 72% | 76% |
+| Drift and re-baseline, no attacker, seeds 7, 8 | normal rows alerted before the re-baseline | 11% | **50%** |
+| | normal rows alerted after it | 1.4% | 1.6% |
+| Drift and re-baseline, attacker, seeds 7, 8 | attacker rows alerted after the re-baseline | 4-6% | **7-9%** |
+
+- **Until the operator confirms, a new service alerts much more.** Its server is unfamiliar and the model flags it, which is exactly what the rule looks for. Half of all normal rows were under an alert in that stretch.
+- **At a re-baseline the confirmed endpoints become known** to the vote (those that passed the endpoint check). Without that step, alerted normal rows after the re-baseline were 2.7% instead of 1.6%.
+- **An attacker already learned is still missed.** After a re-baseline that trained on its rows they are no longer flagged, and this vote needs the flag.
+- The missed case (device 5, seed 9) is most likely a high minimum learned from traffic in the learning period; this was not checked.
+- False alerts did not become more frequent: separate false-alert onsets per device-hour fell in all four settings, because alerts last longer.
+- **On devices that keep reaching new servers the vote adds little.** They learn minimums of about 80 to 700 rows, which a slow attacker stays under.
+- Whatever the device talks to during its first 10 minutes counts as familiar, so an attacker already active then is not new. It also cannot see an attacker using servers the device already uses.
 
 ## Limits
 
