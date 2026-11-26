@@ -11,6 +11,46 @@ from .safeguards import ANCHOR_ROWS, DRIFT_MIN, RANK_MIN, UPDATE_ROWS
 SHAPE_LIMIT = 250          # --rebaseline-novel-shape in --profile drift-repair; tuned to the simulated lab (docs/DRIFT_ADAPTATION.md)
 
 
+class SpreadSample:
+    """An even random sample, at most `cap` rows, of all the rows added so far (reservoir sampling), returned in time order.
+
+    The training buffer keeps the latest rows. On a busy device that is only the last minute or two, too short a slice of bursty traffic to
+    re-baseline from (docs/DRIFT_ADAPTATION.md, "Timing drift: the buffer was too short"). This holds rows from the whole confirmed period.
+    """
+
+    def __init__(self, cap: int, seed: int = 0) -> None:
+        if cap < 1:
+            raise ValueError("sample size must be at least 1")
+        self.cap, self.seen = int(cap), 0
+        self.rng = np.random.default_rng(seed)
+        self._rows: np.ndarray | None = None     # allocated at the first row; grows up to `cap`
+        self._meta: list = []                    # (time, endpoint, true label), aligned with _rows
+
+    def __len__(self) -> int:
+        return len(self._meta)
+
+    def add(self, row: np.ndarray, meta: tuple) -> None:
+        i = len(self._meta)
+        self.seen += 1
+        if i >= self.cap:
+            i = int(self.rng.integers(self.seen))
+            if i >= self.cap:
+                return
+            self._meta[i] = meta
+        else:
+            if self._rows is None:
+                self._rows = np.empty((min(self.cap, 4096),) + row.shape, dtype=np.float32)
+            elif i == len(self._rows):
+                self._rows = np.concatenate([self._rows, np.empty((min(self.cap, 2 * i) - i,) + row.shape, dtype=np.float32)])
+            self._meta.append(meta)
+        self._rows[i] = row                      # copies, so the batch the row came from can be freed
+
+    def items(self) -> tuple[list, list]:
+        """(rows, meta), both in time order."""
+        order = np.argsort(np.array([m[0] for m in self._meta]), kind="stable")
+        return [self._rows[i] for i in order], [self._meta[i] for i in order]
+
+
 def operator_labels(y: np.ndarray, miss: float, seed: int, device: int, t: float) -> np.ndarray:
     """The labels a fallible operator confirms (experiments). Each 60 s stretch of attack traffic is confirmed as normal with probability
     `miss`, decided once per device and stretch, so a whole attack window is usually missed, not single rows. `y` is not changed."""

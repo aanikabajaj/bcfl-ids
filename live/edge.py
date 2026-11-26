@@ -28,6 +28,7 @@ from bcfl_ids.model import load_flat
 
 from .extractor import FeatureExtractor, Pkt
 from .profile import EndpointProfile, NewServerVote, ServerVolumeVote, endpoint_keys
+from .rebaseline import SpreadSample
 from .scoring import ModelBundle, Scorer, TimedVote, make_vote
 
 
@@ -91,6 +92,8 @@ class EdgeAgent:
         self.train_meta: deque = deque(maxlen=buffer_cap)
         self.val_times: deque = deque(maxlen=val_cap)      # time of every validation row, so confirmed-only can filter them too
         self.known_keys = np.empty(0, dtype=np.int64)
+        # Optional even sample of all rows confirmed since `confirm_from`, for the re-baseline (needs track_endpoints). Off unless set.
+        self.spread: SpreadSample | None = None
         self.diag_y: np.ndarray | None = None   # diagnostics only: the lab's true labels of the current batch, stored with each tracked row
         self._t_known0: float | None = None
         self.alert_rows: deque = deque(maxlen=600)   # rows seen during alerts: used to check that a candidate model has not learned to accept them
@@ -198,6 +201,8 @@ class EdgeAgent:
                         self.train_rows.append(x[i])
                         truth = int(self.diag_y[i]) if self.diag_y is not None and len(self.diag_y) == n else 0
                         self.train_meta.append((float(times[i]), int(keys[i]), truth))
+                        if self.spread is not None and self.confirm_from is not None and times[i] >= self.confirm_from:
+                            self.spread.add(x[i], (float(times[i]), int(keys[i]), truth))
             self.counters["kept_for_training"] += int(ok.sum())
         elif ok.any():
             with self.lock:

@@ -2,7 +2,7 @@
 
 Problem: earlier drift tests (packet counts, packet sizes) did not hurt a frozen model, so there was nothing for federation to repair. This page uses drifts that do hurt, and tests what repairs them. All runs are the simulated lab, 9 devices, 4 hours, drift at hour 1, seed 7; one run per setting (no repeats), so differences of a few points are within noise.
 
-**Read first:** the sections are in the order the work was done. Re-baseline numbers measured before "Correction: the training buffer held missed attacks" (near the end) used a flawed training buffer; "Re-run with the corrected buffer" replaces them.
+**Read first:** the sections are in the order the work was done. Re-baseline numbers measured before "Correction: the training buffer held missed attacks" (near the end) used a flawed training buffer; "Re-run with the corrected buffer" replaces them. Every "timing drift is not repaired" below is replaced by "Timing drift: the buffer was too short".
 
 ## The drifts
 
@@ -451,11 +451,57 @@ A fourth rule (compare with the median of only the stretches that had such rows)
 - Anything under both limits is kept and learned, including a slow or evenly spread attacker (the burst check keeps the evenly spread one too).
 - The full runs cover only 60 s sessions; the other churn cases were checked on recorded rows, not on alerts. The evenly spread attacker was not rerun with this check.
 
+## Timing drift: the buffer was too short
+
+**This replaces "timing drift is not repaired" in the sections above, and the guess that fast traffic may be a limit of the features.**
+
+**Cause.** The re-baseline trains on the training buffer, which keeps the latest 30,000 rows. Under 6x faster traffic that is only 74 to 240 s on devices 4 to 8 (one case 544 s; seeds 11 to 13). Their traffic is bursty, so a model and threshold fitted to so short a slice do not fit the next hour. Quiet devices have the opposite problem: devices 2 and 3 collect only a few thousand rows an hour.
+
+**Offline comparison** (seeds 11 to 13; exact operator; each device re-baselined from each training set, then scored on one fresh hour with random attacks; detection / false positives under alert, mean of 3). No drift, original model: 0.72 / 1.8%.
+
+| Training rows after the drift | Detection / false positives |
+|---|---|
+| none (original model) | 0.35 / 9.9% |
+| latest 30,000 within 15 min (as before) | 0.43 / 12.5% |
+| even sample of 30,000 over 15 min | 0.51 / 2.2% |
+| even sample of 30,000 over 60 min | 0.62 / 0.8% |
+| even sample of 150,000 over 15 min | 0.59 / 3.8% |
+| even sample of 150,000 over 30 min | 0.70 / 2.1% |
+| **even sample of 150,000 over 60 min** | **0.73 / 1.9%** |
+
+At 15 min devices 2 and 3 detected nothing after re-baselining, and at 30 min device 3 still did not; they need the 60 minutes.
+
+**The option.** `--rebaseline-spread ROWS` trains the re-baseline on an even random sample of the whole confirmed period (`SpreadSample` in `live/rebaseline.py`); the buffer used for everything else is unchanged. The setting is `--rebaseline-spread 150000 --rebaseline-after 3600`. It is off by default and not part of the profile.
+
+**Full lab runs, new seeds 14 to 16** (not used above; drift at 1 h, operator confirms 10 min later, 4 h; results `artifacts/results_lab/TD_*.json`). The last period is 2 h 15 to 4 h, after both kinds of re-baseline have happened:
+
+| Timing drift | Detection / false positives | Per seed |
+|---|---|---|
+| before the drift | 0.75 / 1.7% | |
+| original model | 0.42 / 9.9% | 0.37, 0.39, 0.49 |
+| profile as before | 0.53 / 18.2% | 0.77 / 46.4%, 0.37 / 6.0%, 0.46 / 2.1% |
+| **profile + spread** | **0.70 / 0.8%** | 0.69 / 1.0%, 0.73 / 0.8%, 0.69 / 0.7% |
+| profile + spread, operator misses 30% | 0.53 / 0.5% | 0.53 / 0.5%, 0.63 / 0.7%, 0.45 / 0.4% |
+
+| New-service drift (does the option harm it?) | Detection / false positives |
+|---|---|
+| profile as before | 0.91 / 1.7% |
+| profile + spread | 0.95 / 1.5% |
+
+**What it costs, and what is open.**
+
+- **An hour of waiting.** Until the re-baseline the device behaves like the original model. For the new-service drift, which the old setting repairs after 15 minutes, 3900 to 7800 s was 0.72 / 21.4% with the option against 0.86 / 7.5% without. Use the long setting only where the short one does not work.
+- **Nothing tells the operator which kind of drift it is.** There is no automatic choice between the two settings.
+- **A mistaken operator still costs detection**: 0.53 against 0.70. The endpoint check removed 67% to 74% of the wrongly confirmed attack rows, so the rest were learned. It also removed normal rows on seeds 15 and 16 (about 11,000 and 146,000 of some 900,000). The check's limits count rows per minute and were set for unsampled rows; they were not retuned for a sample. The old setting was not run with a mistaken operator on this drift.
+- **Detection stays low on some devices.** In the offline comparison devices 6 and 7 reached only 0.39 and 0.51.
+- **Memory.** 150,000 rows of 115 numbers are about 69 MB per device. Training time on a real gateway was not measured.
+- Simulated lab only; one drift strength; 3 seeds, one run each. Not tried with federated rounds, and not on the live web page.
+
 ## The drift-repair profile
 
 The profile uses the shape check: it also sets `--rebaseline-novel-shape 250` (limits in "The shape check" above). `--rebaseline-novel-burst 2` gets the earlier burst check back, `--rebaseline-novel-burst 0` the plain check, and `--rebaseline-novel-persist 0` turns the check off. Runs in earlier sections that name the profile with a check used the plain or the burst check, as each section says.
 
-`--profile drift-repair` stands for `--rebaseline local --rebaseline-crossfit --rebaseline-adaptive --rebaseline-novel-persist 0.2 --rebaseline-novel-shape 250 --rebaseline-confirmed-only --min-rows 100` (`--no-rebaseline-confirmed-only` turns that part off). `--operator-confirm-after` must still be given (it is the operator's action); explicit flags win, so `--rebaseline-novel-persist 0` turns the endpoint check off. It is for the new-service kind of drift, not timing drift. It was not tested together with `--profile hardened` or with federated rounds.
+`--profile drift-repair` stands for `--rebaseline local --rebaseline-crossfit --rebaseline-adaptive --rebaseline-novel-persist 0.2 --rebaseline-novel-shape 250 --rebaseline-confirmed-only --min-rows 100` (`--no-rebaseline-confirmed-only` turns that part off). `--operator-confirm-after` must still be given (it is the operator's action); explicit flags win, so `--rebaseline-novel-persist 0` turns the endpoint check off. It is for the new-service kind of drift; for timing drift add the option in "Timing drift: the buffer was too short". It was not tested together with `--profile hardened` or with federated rounds.
 
 ```
 python -m live.lab_run --endless --speed 20 --hours 4.5 --seed 1 --model artifacts/ae_lab --drift-at 3600 --drift-kind new_service --drift-strength 10 --profile drift-repair --operator-confirm-after 1800 --operator-miss 0.3

@@ -23,7 +23,7 @@ from bcfl_ids.config import ARTIFACTS_DIR, BENIGN, CLASSES, DEVICE_IDS
 from .edge import EdgeAgent
 from .federation import Coordinator, LiveFederation, ModelRegistry
 from .profile import NewServerVote, ServerVolumeVote
-from .rebaseline import apply_profile, crossfit_errors, operator_labels, rounds_held, threshold_from_errors, transient_novel_keep
+from .rebaseline import SpreadSample, apply_profile,crossfit_errors, operator_labels, rounds_held, threshold_from_errors, transient_novel_keep
 from .scoring import ModelBundle
 from .sources import STEADY, EndlessSource, RecordedSource
 
@@ -142,6 +142,9 @@ class Run:
         agent.min_rows = int(getattr(self.a, "min_rows", 500) or 500)
         agent.max_update_rows = int(getattr(self.a, "update_rows", 0) or 0) or None
         agent.track_endpoints = bool(getattr(self.a, "rebaseline_novel_persist", 0.0)) or bool(getattr(self.a, "rebaseline_confirmed_only", False))
+        if int(getattr(self.a, "rebaseline_spread", 0) or 0):
+            agent.track_endpoints = True
+            agent.spread = SpreadSample(self.a.rebaseline_spread, seed=self.a.seed * 100 + d)
         return agent
 
     def _process(self, d: int, pkts):
@@ -178,6 +181,8 @@ class Run:
                 tr, va = list(ag.train_rows), list(ag.val_rows)
                 meta = list(ag.train_meta)
                 val_times = list(ag.val_times)
+                if ag.spread is not None:        # train on the sample of the whole confirmed period instead of the latest rows
+                    tr, meta = ag.spread.items()
             if len(tr) < 100 or len(va) < 10:
                 continue
             scale = ag.scorer.scale
@@ -473,6 +478,7 @@ def main() -> None:
     p.add_argument("--churn-style", choices=["uniform", "varied"], default="uniform", help="uniform: every churn exchange has the same sizes and port; varied: duration, spacing, sizes and port differ per exchange")
     p.add_argument("--rebaseline-confirmed-only", action=argparse.BooleanOptionalAction, default=None, help="with --rebaseline: train only on rows from after the operator started confirming; older buffered rows were admitted by the detector alone and hold the attacks it missed (on in --profile drift-repair)")
     p.add_argument("--operator-miss", type=float, default=0.0, help="with --operator-confirm-after: probability that a 60 s stretch of attack traffic is wrongly confirmed as normal")
+    p.add_argument("--rebaseline-spread", type=int, default=0, metavar="ROWS", help="with --rebaseline: train on an even sample of up to ROWS rows from the whole confirmed period, not the latest 30000 (150000 with --rebaseline-after 3600 repaired the timing drift, docs/DRIFT_ADAPTATION.md; 0 = off)")
     p.add_argument("--rebaseline-adaptive", action="store_true", help="with --rebaseline-crossfit: per-device quantile, --rebaseline-q-lo unless the tail is heavy, then --rebaseline-q")
     p.add_argument("--rebaseline-q-lo", type=float, default=0.97)
     p.add_argument("--rebaseline-tail-ratio", type=float, default=3.0)
