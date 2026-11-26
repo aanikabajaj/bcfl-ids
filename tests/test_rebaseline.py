@@ -167,13 +167,37 @@ def test_drift_repair_profile():
     apply_profile(a)
     assert (a.rebaseline, a.rebaseline_crossfit, a.rebaseline_adaptive, a.rebaseline_novel_persist, a.min_rows) == ("local", True, True, 0.2, 100)
     assert a.rebaseline_confirmed_only is True
-    assert a.rebaseline_novel_burst == 2.0
+    assert (a.rebaseline_novel_shape, a.rebaseline_novel_burst) == (250, 0.0)
+    earlier = _args(rebaseline_novel_burst=2.0)
+    apply_profile(earlier)
+    assert (earlier.rebaseline_novel_shape, earlier.rebaseline_novel_burst) == (0, 2.0)  # asking for the burst rule gets it
+    chosen = _args(rebaseline_novel_shape=500)
+    apply_profile(chosen)
+    assert chosen.rebaseline_novel_shape == 500
     explicit = _args(rebaseline_novel_persist=0.0, rebaseline_novel_burst=0.0, min_rows=500, rebaseline_confirmed_only=False)
     apply_profile(explicit)
-    assert explicit.rebaseline_novel_burst == 0.0                                       # 0 gets the plain check back
+    assert (explicit.rebaseline_novel_shape, explicit.rebaseline_novel_burst) == (0, 0.0)  # burst 0 gets the plain check back
     assert explicit.rebaseline_novel_persist == 0.0 and explicit.min_rows == 500        # explicit values win
     assert explicit.rebaseline_confirmed_only is False
     with pytest.raises(SystemExit):
         apply_profile(_args(operator_confirm_after=0.0))
     with pytest.raises(SystemExit):
         apply_profile(_args(rebaseline="federated"))
+
+
+def test_shape_check_keeps_quiet_sessions_and_drops_floods_and_sprays():
+    # one minute in ten holds a session of 60 new endpoints (12 rows each); another holds a flood at one endpoint; another a spray of 400
+    session_t = np.full(720, 30.0)
+    session_k = np.repeat(np.arange(100, 160), 12)
+    flood_t = np.full(500, 130.0)
+    flood_k = np.full(500, 7)
+    spray_t = np.full(400, 250.0)
+    spray_k = np.arange(1000, 1400)
+    usual_t = np.arange(0.0, 600.0, 1.0)
+    usual_k = np.ones(len(usual_t), dtype=np.int64)
+    t = np.concatenate([session_t, flood_t, spray_t, usual_t])
+    k = np.concatenate([session_k, flood_k, spray_k, usual_k])
+    known = np.array([1])
+    keep = transient_novel_keep(t, k, known, 0.2, shape=250)
+    assert keep[:720].all() and not keep[720:1620].any() and keep[1620:].all()
+    assert not transient_novel_keep(t, k, known, 0.2, burst=2.0)[:720].all()     # the burst rule drops the session

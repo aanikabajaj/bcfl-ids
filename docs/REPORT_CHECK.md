@@ -15,7 +15,7 @@ No file here (nor in `C:\Dev\bcfl-soak`) contains any IPFS or fog code. The repo
 | Appendix A: `experiments.fog_eval`, `fog_crowded`, `reliability_check`, `timestamp_check` | These four scripts are absent |
 | 22 API routes (5.3, 9.11) | 17 |
 | Seven dashboard views (9.11) | Six (no "Fog and IPFS" view) |
-| 188 Python tests (5.2, 5.3, 9.11) | Not reproducible here: the folder now has 280, including later work |
+| 188 Python tests (5.2, 5.3, 9.11) | Not reproducible here: the folder now has 281, including later work |
 | 40 Python files, about 5,000 lines; 1,479 lines of front end (9.11) | Fewer in the corresponding folders here |
 | Git and GitHub (5.3, 6.2, 13) | This folder has no remote; not checked |
 

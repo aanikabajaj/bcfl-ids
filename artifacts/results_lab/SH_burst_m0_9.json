@@ -1,0 +1,248 @@
+{
+ "settings": {
+  "model": "artifacts/ae_lab",
+  "own_model": [],
+  "split": "test",
+  "devices": null,
+  "speed": 20.0,
+  "tick": 0.1,
+  "seconds": 0.0,
+  "hours": 4.5,
+  "endless": true,
+  "federate": false,
+  "allow_rounds": false,
+  "no_safeguards": false,
+  "round_seconds": 120.0,
+  "registry": "artifacts/registry_SH_burst_m0_9",
+  "threshold_mode": "global",
+  "lr": 0.0001,
+  "threshold_policy": "vote",
+  "train_margin": 0.0,
+  "retention_min": 0.0,
+  "anchor_rows": 0,
+  "rank_min": null,
+  "attack_gap": null,
+  "peer_min": null,
+  "attack_replay_rows": 0,
+  "attack_min": 0.9,
+  "rebaseline_q": 0.99,
+  "rebaseline_margin": 1.0,
+  "rebaseline_crossfit": true,
+  "rebaseline_drop_k": 0.0,
+  "rebaseline_drop_stretch": 0.0,
+  "rebaseline_stretch_rows": 200,
+  "rebaseline_novel_persist": 0.2,
+  "rebaseline_novel_burst": 2.0,
+  "rebaseline_novel_shape": 0,
+  "churn": 120,
+  "churn_devices": [
+   2,
+   3
+  ],
+  "churn_session": 60.0,
+  "steady": 0.0,
+  "steady_devices": null,
+  "slow_vote": null,
+  "churn_style": "varied",
+  "rebaseline_confirmed_only": true,
+  "operator_miss": 0.0,
+  "rebaseline_adaptive": true,
+  "rebaseline_q_lo": 0.97,
+  "rebaseline_tail_ratio": 3.0,
+  "rebaseline_folds": 5,
+  "rebaseline_block_val": false,
+  "profile": "drift-repair",
+  "hold_rounds": false,
+  "update_rows": 0,
+  "anchor_own": false,
+  "anchor_primary": false,
+  "anchor_max": 1.25,
+  "drift_at": 3600.0,
+  "drift_gain": 1.0,
+  "drift_min": 0.0,
+  "drift_size": 1.0,
+  "novelty_k": 0,
+  "learn_seconds": 300.0,
+  "profiles": "",
+  "drift_kind": "new_service",
+  "drift_strength": 10.0,
+  "min_rows": 100,
+  "operator_confirm_after": 1800.0,
+  "rebaseline": "local",
+  "rebaseline_after": 900.0,
+  "threshold_rule": "voted",
+  "threshold_q": 0.995,
+  "threshold_trim_sites": 0,
+  "oracle_clean": false,
+  "seed": 9,
+  "attack": "",
+  "attackers": null,
+  "chain_rpc": "",
+  "log": "runtime/SH_burst_m0_9.jsonl",
+  "log_every": 30.0,
+  "out": "artifacts/results_lab/SH_burst_m0_9.json",
+  "own_models": {}
+ },
+ "stream_seconds": 16200.0,
+ "wall_seconds": 1431.1,
+ "packets": 7197263,
+ "packets_per_wall_second": 5029.0,
+ "raw": {
+  "detection_rate": 0.7829508039379323,
+  "false_positive_rate": 0.11891715823862672,
+  "tp": 1337839,
+  "fn": 370875,
+  "fp": 637801,
+  "tn": 4725605,
+  "per_family_detection": {
+   "gafgyt_combo": 0.6620230826699642,
+   "gafgyt_junk": 0.46568405537716484,
+   "gafgyt_scan": 0.3019300761001434,
+   "gafgyt_tcp": 0.8894620579653272,
+   "gafgyt_udp": 0.8401077886934858,
+   "mirai_ack": 0.875948895285031,
+   "mirai_scan": 0.5427002693488538,
+   "mirai_syn": 0.8993563218390804,
+   "mirai_udp": 0.866823780931871,
+   "mirai_udpplain": 0.7818490052338314
+  }
+ },
+ "smoothed": {
+  "detection_rate": 0.8245388052067227,
+  "false_positive_rate": 0.10016862419141866,
+  "tp": 1408901,
+  "fn": 299813,
+  "fp": 537245,
+  "tn": 4826161,
+  "per_family_detection": {
+   "gafgyt_combo": 0.7162261380323054,
+   "gafgyt_junk": 0.45148181291782913,
+   "gafgyt_scan": 0.2089334950920922,
+   "gafgyt_tcp": 0.9638333829142166,
+   "gafgyt_udp": 0.877986362583539,
+   "mirai_ack": 0.9404509970389083,
+   "mirai_scan": 0.5305513175491138,
+   "mirai_syn": 0.9561379310344827,
+   "mirai_udp": 0.9291891841206238,
+   "mirai_udpplain": 0.8056844988965832
+  }
+ },
+ "alert_onsets_during_normal_traffic": 185713,
+ "normal_rows_and_alerted_by_phase_device": {
+  "pre": {
+   "1": [
+    55189,
+    27372
+   ],
+   "2": [
+    81311,
+    78149
+   ],
+   "3": [
+    78197,
+    75397
+   ],
+   "4": [
+    239724,
+    30417
+   ],
+   "5": [
+    469947,
+    10477
+   ],
+   "6": [
+    353582,
+    17571
+   ],
+   "7": [
+    217168,
+    19903
+   ],
+   "8": [
+    488844,
+    2229
+   ],
+   "9": [
+    29618,
+    25254
+   ]
+  },
+  "post": {
+   "1": [
+    176983,
+    29181
+   ],
+   "2": [
+    174553,
+    86651
+   ],
+   "3": [
+    177536,
+    95146
+   ],
+   "4": [
+    409912,
+    5618
+   ],
+   "5": [
+    547688,
+    9194
+   ],
+   "6": [
+    530002,
+    2571
+   ],
+   "7": [
+    378256,
+    6157
+   ],
+   "8": [
+    854514,
+    15935
+   ],
+   "9": [
+    100382,
+    23
+   ]
+  }
+ },
+ "steady_rows_and_alerted_by_phase_device": {},
+ "false_alert_onsets_by_device": {
+  "1": 2964,
+  "2": 2375,
+  "3": 2164,
+  "4": 704,
+  "5": 1640,
+  "6": 1176,
+  "7": 3214,
+  "8": 1084,
+  "9": 1212
+ },
+ "benign_rows_by_device": {
+  "1": 232172,
+  "2": 255864,
+  "3": 255733,
+  "4": 649636,
+  "5": 1017635,
+  "6": 883584,
+  "7": 595424,
+  "8": 1343358,
+  "9": 130000
+ },
+ "worst_tick_ms": {
+  "p50": 1.6657999949529767,
+  "p95": 4.17726990999654,
+  "p99": 6.216279952786867,
+  "max": 1034.5300999470055
+ },
+ "tick_ms_while_a_round_runs": null,
+ "round_errors": [],
+ "rounds": [],
+ "swaps": [],
+ "agent_restarts": {},
+ "attackers": [],
+ "attack": "",
+ "chain": null,
+ "final_model_version": 2,
+ "rss_mb": 1059.004416
+}

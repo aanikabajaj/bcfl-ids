@@ -199,7 +199,8 @@ class Run:
             persist = float(getattr(self.a, "rebaseline_novel_persist", 0.0) or 0.0)
             if persist > 0.0 and len(meta) == len(tr):
                 keep = transient_novel_keep(np.array([m[0] for m in meta]), np.array([m[1] for m in meta], dtype=np.int64), ag.known_keys, persist,
-                                            burst=float(getattr(self.a, "rebaseline_novel_burst", 0.0) or 0.0))
+                                            burst=float(getattr(self.a, "rebaseline_novel_burst", 0.0) or 0.0),
+                                            shape=int(getattr(self.a, "rebaseline_novel_shape", 0) or 0))
                 my = np.array([m[2] for m in meta]); mt = np.array([m[0] for m in meta])
                 self._comp.setdefault(d, {}).update(dropped=int((~keep).sum()), dropped_attack=int(((~keep) & (my > 0)).sum()), dropped_early=int(((~keep) & (mt < confirm_from)).sum()),
                                                     dropped_steady=int(((~keep) & (my == STEADY)).sum()))
@@ -450,7 +451,8 @@ def main() -> None:
     p.add_argument("--rebaseline-drop-stretch", type=float, default=0.0, help="with --rebaseline: drop stretches of confirmed rows whose median error is more than this many robust deviations above the other stretches (0 = off)")
     p.add_argument("--rebaseline-stretch-rows", type=int, default=200, help="rows per stretch for --rebaseline-drop-stretch")
     p.add_argument("--rebaseline-novel-persist", type=float, default=None, help="with --rebaseline: drop confirmed rows of endpoints the device did not use in its first 30 min and that appear in fewer than this share of the window's 60 s buckets (0 = off)")
-    p.add_argument("--rebaseline-novel-burst", type=float, default=None, help="with --rebaseline-novel-persist: drop those rows only in 60 s buckets holding more than this many times the median bucket's count of them, so steady churn is kept (0 = drop them in every bucket; 2 in --profile drift-repair)")
+    p.add_argument("--rebaseline-novel-burst", type=float, default=None, help="with --rebaseline-novel-persist: drop those rows only in 60 s buckets holding more than this many times the median bucket's count of them, so steady churn is kept (0 = drop them in every bucket). Giving it makes --profile drift-repair use this instead of the shape check")
+    p.add_argument("--rebaseline-novel-shape", type=int, default=None, help="endpoint check, used instead of the burst rule: drop unfamiliar-endpoint rows only in minutes with more than this many such endpoints, or on an endpoint with more than this many rows in a minute (0 = off; 250 in --profile drift-repair). docs/DRIFT_ADAPTATION.md")
     p.add_argument("--churn", type=int, default=0, help="endless mode: short normal exchanges per 5 min with servers from a pool of 300 (natural endpoint churn) on the --churn-devices")
     p.add_argument("--churn-devices", type=int, nargs="*", default=None)
     p.add_argument("--churn-session", type=float, default=0.0, help="each 5 min chunk's churn exchanges all start within one stretch of this many seconds (0 = spread over the chunk)")
@@ -464,8 +466,8 @@ def main() -> None:
     p.add_argument("--rebaseline-q-lo", type=float, default=0.97)
     p.add_argument("--rebaseline-tail-ratio", type=float, default=3.0)
     p.add_argument("--rebaseline-folds", type=int, default=5, help="number of time blocks for --rebaseline-crossfit")
-    p.add_argument("--rebaseline-block-val", action="store_true", help="with --rebaseline: hold out the last fifth of the confirmed rows in time order for the threshold, instead of the random 15% validation rows")
-    p.add_argument("--profile", default="", choices=("", "hardened", "drift-repair"), help="'drift-repair' = --rebaseline local --rebaseline-crossfit --rebaseline-adaptive --rebaseline-novel-persist 0.2 --min-rows 100, needs --operator-confirm-after (docs/DRIFT_ADAPTATION.md); 'hardened' = --update-rows 1500 --anchor-rows 300 --anchor-own --rank-min 0.3 --anchor-primary --drift-min 0.05 (docs/GATE_FIX.md)")
+    p.add_argument("--rebaseline-block-val", action="store_true", help="with --rebaseline: hold out the last fifth of the confirmed rows in time order for the threshold, instead of the random 15%% validation rows")
+    p.add_argument("--profile", default="", choices=("", "hardened", "drift-repair"), help="'drift-repair' = --rebaseline local --rebaseline-crossfit --rebaseline-adaptive --rebaseline-novel-persist 0.2 --rebaseline-novel-shape 250 --min-rows 100, needs --operator-confirm-after (docs/DRIFT_ADAPTATION.md); 'hardened' = --update-rows 1500 --anchor-rows 300 --anchor-own --rank-min 0.3 --anchor-primary --drift-min 0.05 (docs/GATE_FIX.md)")
     p.add_argument("--hold-rounds-until-rebaseline", dest="hold_rounds", action="store_true", help="with --rebaseline: run no federated rounds until the operator's re-baseline has happened (a drift is handled by the operator action, not by automatic rounds)")
     p.add_argument("--update-rows", type=int, default=0, help="train each federated update on at most this many rows, so honest update sizes are comparable across devices with very different amounts of traffic (0 = all)")
     p.add_argument("--anchor-own", action="store_true", help="with --anchor-rows: test each update on the trusted rows of its own device instead of the pooled rows (docs/DATA_POISONING_AE.md)")

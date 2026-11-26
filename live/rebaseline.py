@@ -8,6 +8,8 @@ import numpy as np
 
 from .safeguards import ANCHOR_ROWS, DRIFT_MIN, RANK_MIN, UPDATE_ROWS
 
+SHAPE_LIMIT = 250          # --rebaseline-novel-shape in --profile drift-repair; tuned to the simulated lab (docs/DRIFT_ADAPTATION.md)
+
 
 def operator_labels(y: np.ndarray, miss: float, seed: int, device: int, t: float) -> np.ndarray:
     """The labels a fallible operator confirms (experiments). Each 60 s stretch of attack traffic is confirmed as normal with probability
@@ -18,7 +20,7 @@ def operator_labels(y: np.ndarray, miss: float, seed: int, device: int, t: float
     return np.where(y > 0, 0, y) if u < miss else y
 
 
-def transient_novel_keep(times: np.ndarray, keys: np.ndarray, known: np.ndarray, persist: float, bucket_s: float = 60.0, burst: float = 0.0) -> np.ndarray:
+def transient_novel_keep(times: np.ndarray, keys: np.ndarray, known: np.ndarray, persist: float, bucket_s: float = 60.0, burst: float = 0.0, shape: int = 0) -> np.ndarray:
     """Endpoint-novelty check on confirmed rows: True for rows to keep.
 
     A remote endpoint outside `known` is novel. A new normal service keeps talking to its server, so its endpoint shows up in most time
@@ -28,6 +30,11 @@ def transient_novel_keep(times: np.ndarray, keys: np.ndarray, known: np.ndarray,
     With `burst` > 0 they are dropped only in buckets that hold more than `burst` times as many of them as the median bucket. Traffic that
     steadily reaches new endpoints (browsing, CDNs) gives every bucket a similar number and is kept; with no such traffic the median is
     zero and every such row is dropped, as without `burst`.
+
+    With `shape` > 0 (used instead of `burst`) they are dropped only where a bucket looks like attack traffic in itself: all of them if the
+    bucket reaches more than `shape` such endpoints (a scan or spoofed flood), otherwise those on an endpoint with more than `shape` of them in
+    that bucket (a flood at one target). It does not depend on how often normal traffic is quiet, so short sessions of new connections are kept.
+    An attacker staying under both limits is kept too, and the limit is absolute: a device busier than it is treated as suspicious.
     """
     times, keys = np.asarray(times, dtype=np.float64), np.asarray(keys, dtype=np.int64)
     bucket = (times // bucket_s).astype(np.int64)
@@ -39,7 +46,14 @@ def transient_novel_keep(times: np.ndarray, keys: np.ndarray, known: np.ndarray,
     endpoint, buckets_seen = np.unique(pairs[:, 0], return_counts=True)
     transient = endpoint[buckets_seen < persist * n_buckets]
     drop = novel & np.isin(keys, transient)
-    if burst > 0.0 and drop.any():
+    if shape > 0 and drop.any():
+        suspect = np.zeros(len(keys), dtype=bool)
+        for b in np.unique(bucket[drop]):
+            rows = np.flatnonzero(drop & (bucket == b))
+            _, which, count = np.unique(keys[rows], return_inverse=True, return_counts=True)
+            suspect[rows if len(count) > shape else rows[count[which] > shape]] = True
+        drop = suspect
+    elif burst > 0.0 and drop.any():
         buckets = np.unique(bucket)
         counts = np.array([int(drop[bucket == b].sum()) for b in buckets])
         drop &= np.isin(bucket, buckets[counts > burst * np.median(counts)])
@@ -117,4 +131,7 @@ def apply_profile(a) -> None:
         a.rebaseline_confirmed_only = True if a.rebaseline_confirmed_only is None else a.rebaseline_confirmed_only
         a.rebaseline_novel_persist = 0.2 if a.rebaseline_novel_persist is None else a.rebaseline_novel_persist
         a.min_rows = 100 if a.min_rows is None else a.min_rows
-        a.rebaseline_novel_burst = 2.0 if a.rebaseline_novel_burst is None else a.rebaseline_novel_burst
+        # The shape check, unless a burst factor was asked for: --rebaseline-novel-burst 2 is the earlier default, 0 the plain check.
+        if getattr(a, "rebaseline_novel_shape", None) is None:
+            a.rebaseline_novel_shape = SHAPE_LIMIT if a.rebaseline_novel_burst is None else 0
+        a.rebaseline_novel_burst = 0.0 if a.rebaseline_novel_burst is None else a.rebaseline_novel_burst

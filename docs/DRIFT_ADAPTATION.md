@@ -372,7 +372,7 @@ Where the plain check already helped (mislabelling operator, detection / false p
 - It can still drop normal rows: in the 10-minute seed 2 run it dropped the same 4,633 as the plain check, without changing the result.
 - **What it gives up, by construction:** traffic that reaches new endpoints at a steady rate through the whole window is now kept, whether it is browsing or an attacker spreading a quiet attack evenly. A burst less than twice the churn level is also kept. Both this and churn in sessions are measured in the next section.
 - Simulated lab only; one factor value tried; no churn that starts only after the drift.
-- Off as a plain flag; since these runs `--profile drift-repair` sets it to 2.
+- Off as a plain flag. `--profile drift-repair` set it to 2 after these runs, until the shape check below replaced it.
 
 ## Limit cases: churn in sessions, and an attacker spread evenly
 
@@ -413,13 +413,49 @@ So the question has to be asked per row. `python -m experiments_ae.steady_probe 
 - None of this changes an alert today, because the attacker stays under the 20-row minimum with every model. It would matter for a faster attacker spread the same way, or with a lower minimum or a longer vote. An optional longer vote now catches this attacker without drift, but not once a re-baseline has learned it: `docs/SLOW_ATTACKER.md`.
 - The probe used the no-check setting for "trained on its rows"; the burst check dropped no rows in these attacker runs. Not shown: other drift kinds.
 
-**What this means for the default.** `--profile drift-repair` still sets the burst check. It trades protection against an evenly spread attacker (row level) for fewer false alarms under steady churn. It is also not a general answer to churn: a device whose new connections come in short sessions gets the plain check's false alarms. For such a device, `--rebaseline-novel-persist 0` (no check) avoids them, at the price of the protection against a mislabelling operator.
+**What this meant for the default at the time** (the profile has since moved to the shape check, below). The burst check trades protection against an evenly spread attacker (row level) for fewer false alarms under steady churn. It is also not a general answer to churn: a device whose new connections come in short sessions gets the plain check's false alarms. For such a device, `--rebaseline-novel-persist 0` (no check) avoids them, at the price of the protection against a mislabelling operator.
+
+### The shape check, for churn in sessions
+
+`--rebaseline-novel-shape N` (off as a plain flag, 250 in `--profile drift-repair`; used instead of the burst factor). Of the rows the plain check would drop, it drops only those in a 60 s stretch that holds more than N such endpoints (a spray), or on an endpoint that carries more than N of them in one stretch (a flood). N = 250 was picked from four threshold pairs on recordings from seeds 1 to 3, then fixed.
+
+**Recorded rows, seeds 4 to 6** (not used to pick N; 30% operator mistakes). The run was stopped at the re-baseline and each rule applied to the confirmed rows. Share of normal rows removed (bad) / share of mistakenly confirmed attack rows removed (good), devices 2 and 3:
+
+| Churn | Plain | Burst factor 2 | Shape 250 |
+|---|---|---|---|
+| 60 s sessions | 44% / 93% | 44% / 93% | **0.0% / 83%** |
+| 150 s sessions | 44% / 93% | 16% / 93% | **0.0% / 83%** |
+| Spread out | 46% / 92% | 2.0% / 81% | **0.2% / 80%** |
+| 60 s sessions, twice the rate | 61% / 92% | 60% / 92% | **0.0% / 92%** |
+| 30 s sessions | 45% / 93% | 45% / 93% | **0.0% / 85%** |
+
+A fourth rule (compare with the median of only the stretches that had such rows) was tried and rejected: it still removed 6% to 11% of normal rows in two cases and little of the attack rows in others.
+
+**Full runs, 60 s sessions, seeds 7 to 9** (18 runs, 4.5 h, all finished). Mean of 3 seeds; detection / false positives are over all devices, for the first 35 minutes after the re-baseline and for the rest of the run. The last column is the share of normal rows alerted on devices 2 and 3 after the re-baseline (mean, worst):
+
+| Operator | Check | First 35 min | Rest | Devices 2, 3 normal alerted |
+|---|---|---|---|---|
+| Exact | None | 0.82 / 2.7% | 0.82 / 3.3% | 0.0%, 0.0% |
+| Exact | Burst 2 | 0.88 / 6.3% | 0.85 / 6.9% | 44%, 54% |
+| Exact | Shape 250 | 0.82 / 2.8% | 0.82 / 3.3% | **0.0%, 0.0%** |
+| 30% mistakes | None | 0.67 / 2.6% | 0.66 / 2.7% | 0.0%, 0.0% |
+| 30% mistakes | Burst 2 | 0.87 / 6.2% | 0.84 / 6.2% | 39%, 54% |
+| 30% mistakes | Shape 250 | 0.81 / 2.6% | 0.80 / 2.9% | **0.0%, 0.0%** |
+
+- The 60 s false alarms are gone in these runs: with an exact operator the shape check matches no check.
+- Against a mistaken operator it keeps most of the protection: detection 0.81 against 0.67 with no check.
+- The burst check detects more (0.87 against 0.81), but with more than twice the false positives, nearly all from the two churn devices.
+
+**Limits.**
+- 250 is an absolute number tuned to this simulated lab. The busiest normal minute in the recordings from seeds 4 to 6 reached 221 such endpoints, so the margin is small. A real device would need its own value.
+- Anything under both limits is kept and learned, including a slow or evenly spread attacker (the burst check keeps the evenly spread one too).
+- The full runs cover only 60 s sessions; the other churn cases were checked on recorded rows, not on alerts. The evenly spread attacker was not rerun with this check.
 
 ## The drift-repair profile
 
-The profile uses the burst-only endpoint check: it also sets `--rebaseline-novel-burst 2` (`0` gets the plain check back, `--rebaseline-novel-persist 0` turns the check off). Limits of the burst rule are listed in the previous section. Runs in earlier sections that name the profile with a check used the plain one.
+The profile uses the shape check: it also sets `--rebaseline-novel-shape 250` (limits in "The shape check" above). `--rebaseline-novel-burst 2` gets the earlier burst check back, `--rebaseline-novel-burst 0` the plain check, and `--rebaseline-novel-persist 0` turns the check off. Runs in earlier sections that name the profile with a check used the plain or the burst check, as each section says.
 
-`--profile drift-repair` stands for `--rebaseline local --rebaseline-crossfit --rebaseline-adaptive --rebaseline-novel-persist 0.2 --rebaseline-novel-burst 2 --rebaseline-confirmed-only --min-rows 100` (`--no-rebaseline-confirmed-only` turns that part off). `--operator-confirm-after` must still be given (it is the operator's action); explicit flags win, so `--rebaseline-novel-persist 0` turns the endpoint check off. It is for the new-service kind of drift, not timing drift. It was not tested together with `--profile hardened` or with federated rounds.
+`--profile drift-repair` stands for `--rebaseline local --rebaseline-crossfit --rebaseline-adaptive --rebaseline-novel-persist 0.2 --rebaseline-novel-shape 250 --rebaseline-confirmed-only --min-rows 100` (`--no-rebaseline-confirmed-only` turns that part off). `--operator-confirm-after` must still be given (it is the operator's action); explicit flags win, so `--rebaseline-novel-persist 0` turns the endpoint check off. It is for the new-service kind of drift, not timing drift. It was not tested together with `--profile hardened` or with federated rounds.
 
 ```
 python -m live.lab_run --endless --speed 20 --hours 4.5 --seed 1 --model artifacts/ae_lab --drift-at 3600 --drift-kind new_service --drift-strength 10 --profile drift-repair --operator-confirm-after 1800 --operator-miss 0.3
