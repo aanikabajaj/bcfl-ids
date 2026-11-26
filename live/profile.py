@@ -11,6 +11,8 @@ Limits (measured in docs/FIXES_AFTER_SOAK.md and docs/LOW_RATE_ATTACKS.md):
 """
 from __future__ import annotations
 
+from collections import deque
+
 import numpy as np
 
 
@@ -107,6 +109,68 @@ class NewServerVote:
         out[first:] = ((hits >= self.minimum) & (hits * 2 > count))[len(self._times):]
         keep = t > t[-1] - self.seconds
         self._times, self._novel, self._hit = t[keep], novel[keep], hit[keep]
+        return out
+
+
+class ServerVolumeVote:
+    """Alert when a device sends a server it already uses much more than it ever did while learning (docs/KNOWN_SERVER.md).
+
+    The model does not flag a steady upload over one connection, and the endpoint signals cannot see traffic to a familiar server. This one
+    ignores the model: for every endpoint used while learning it records the most packets and bytes sent to it in any `seconds`, and alerts
+    when `factor` times that (never less than the floors) is exceeded; the alert holds for `hold` seconds. Only quiet endpoints are watched,
+    those never sent more than `watch_below` packets in a window while learning: where a device already sends a lot (streams, large bursts),
+    its normal peaks vary too much for such a limit, so an extra upload there is not seen. A limit learned once does not follow a lasting
+    change in that server's traffic. Rows under another alert are not learned from.
+    """
+
+    def __init__(self, seconds: float = 10.0, learn_seconds: float = 900.0, factor: float = 3.0, floor_packets: int = 10, floor_bytes: int = 4000,
+                 hold: float = 2.0, watch_below: int = 100) -> None:
+        if seconds <= 0 or learn_seconds <= seconds or factor < 1 or floor_packets < 1 or floor_bytes < 1 or hold <= 0 or watch_below < 1:
+            raise ValueError("bad server-volume vote settings")
+        self.watch_below = watch_below
+        self.seconds, self.learn_seconds, self.factor, self.floor_packets, self.floor_bytes, self.hold = seconds, learn_seconds, factor, floor_packets, floor_bytes, hold
+        self.limits: dict | None = None          # endpoint -> (packets, bytes) allowed per window; set when learning ends
+        self._t0: float | None = None
+        self._max: dict = {}                     # endpoint -> [packets, bytes], largest seen while learning
+        self._used: set = set()                  # endpoints with a quiet row while learning
+        self._recent: dict = {}                  # endpoint -> deque of (time, size) of the packets sent in the last window
+        self._bytes: dict = {}
+        self._last_over = -1e18
+
+    def push(self, times: np.ndarray, keys: np.ndarray, sent: np.ndarray, sizes: np.ndarray, quiet: np.ndarray) -> np.ndarray:
+        """Rows in time order. `sent` marks device -> server packets; `quiet` is False where another vote already alerts."""
+        out = np.zeros(len(times), dtype=bool)
+        for i, (t, key, up, size, ok) in enumerate(zip(times.tolist(), keys.tolist(), sent.tolist(), sizes.tolist(), quiet.tolist())):
+            if self._t0 is None:
+                self._t0 = t
+            learning = t < self._t0 + self.learn_seconds
+            if not learning and self.limits is None:
+                self.limits = {k: (max(self.floor_packets, self.factor * self._max.get(k, (0, 0))[0]),
+                                   max(self.floor_bytes, self.factor * self._max.get(k, (0, 0))[1]))
+                               for k in self._used if self._max.get(k, (0, 0))[0] <= self.watch_below}
+            if learning and ok:
+                self._used.add(key)
+            if up:
+                recent = self._recent.get(key)
+                if recent is None:
+                    if not learning and key not in self.limits:
+                        out[i] = t - self._last_over < self.hold
+                        continue                 # a server not used while learning: not this vote's business
+                    recent = self._recent[key] = deque()
+                    self._bytes[key] = 0.0
+                recent.append((t, size))
+                self._bytes[key] += size
+                while recent[0][0] <= t - self.seconds:
+                    self._bytes[key] -= recent.popleft()[1]
+                if learning:
+                    if ok and t >= self._t0 + self.seconds:
+                        best = self._max.setdefault(key, [0, 0.0])
+                        best[0], best[1] = max(best[0], len(recent)), max(best[1], self._bytes[key])
+                elif key in self.limits:
+                    packets, volume = self.limits[key]
+                    if len(recent) > packets or self._bytes[key] > volume:
+                        self._last_over = t
+            out[i] = t - self._last_over < self.hold
         return out
 
 

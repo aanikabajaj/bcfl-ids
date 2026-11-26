@@ -27,7 +27,7 @@ from bcfl_ids.data import signed_log
 from bcfl_ids.model import load_flat
 
 from .extractor import FeatureExtractor, Pkt
-from .profile import EndpointProfile, NewServerVote, endpoint_keys
+from .profile import EndpointProfile, NewServerVote, ServerVolumeVote, endpoint_keys
 from .scoring import ModelBundle, Scorer, TimedVote, make_vote
 
 
@@ -78,6 +78,8 @@ class EdgeAgent:
         # Optional vote over rows to unfamiliar endpoints only (live/profile.py, NewServerVote), for sparse traffic on busy devices. Off unless
         # set to a NewServerVote. It learns this device's endpoints and minimum from its first traffic and is kept when a new model is installed.
         self.new_server_vote: NewServerVote | None = None
+        # Optional vote on how much is sent to each familiar server (live/profile.py, ServerVolumeVote). Off unless set; kept across model installs.
+        self.server_volume_vote: ServerVolumeVote | None = None
         self.threshold_mode, self.q, self.quarantine = threshold_mode, q, quarantine
         self.local_threshold: float | None = None
         self.lock = threading.Lock()   # the capture loop appends rows while a federated round reads them from another thread
@@ -128,6 +130,12 @@ class EdgeAgent:
             keys = self._keys(pkts)              # None until the device's own address is known
             if keys is not None:
                 alert_raw = alert_raw | self.new_server_vote.push(times, keys, flags, ~alert_raw)
+        if self.server_volume_vote is not None:
+            keys = self._keys(pkts)
+            if keys is not None:
+                sent = np.fromiter((self._ip(p.src_ip) == self._me for p in pkts), dtype=bool, count=n)
+                sizes = np.fromiter((p.size for p in pkts), dtype=np.float64, count=n)
+                alert_raw = alert_raw | self.server_volume_vote.push(times, keys, sent, sizes, ~alert_raw)
         if self.slow_vote is not None:
             alert_raw = alert_raw | self.slow_vote.push_many(times, flags)
         if self.novelty_k is not None:
