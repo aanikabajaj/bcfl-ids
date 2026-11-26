@@ -21,6 +21,7 @@ from . import lab
 from .edge import EdgeAgent
 from .federation import Coordinator, LiveFederation, ModelRegistry
 from .poison import MODES, PoisonedAgent
+from .safeguards import apply_safeguards
 from .scoring import ModelBundle
 from .sources import RecordedSource
 
@@ -28,6 +29,7 @@ TICK = 0.1
 ATTACKER_ORDER = [8, 4, 5]   # which devices are compromised, in order, when the page asks for 1, 2 or 3 poisoned agents
 AE_LAB = ARTIFACTS_DIR / "ae_lab"
 REGISTRY_LIVE = ARTIFACTS_DIR / "registry_live"
+SAFEGUARD_MODES = ("on", "forced", "off")   # forced: update checks on, drift gate off so rounds run anyway
 
 # name -> (stream window in the 12000 s recordings, description). Each device has its own attack schedule inside the window.
 LAB_SCENARIOS = {
@@ -47,6 +49,7 @@ class LabEngine:
         self.scenario = "lab_attacks"
         self.speed = 5.0
         self.federate = False
+        self.safeguards = "on"
         self.attack, self.n_attackers, self.compromised = "", 1, []
         self.round_seconds = 60.0
         self.rate = 0
@@ -67,7 +70,11 @@ class LabEngine:
         self.threshold = 0.0
         self.window = 80
 
-    def configure(self, rate=None, devices=None, scenario=None, loop=None, speed=None, federate=None, round_seconds=None, attack=None, n_attackers=None) -> None:
+    def configure(self, rate=None, devices=None, scenario=None, loop=None, speed=None, federate=None, round_seconds=None, attack=None, n_attackers=None, safeguards=None) -> None:
+        if safeguards is not None and not self.running:
+            if safeguards not in SAFEGUARD_MODES:
+                raise ValueError(f"unknown safeguard mode {safeguards}")
+            self.safeguards = safeguards
         if attack is not None and not self.running:
             if attack not in ("",) + MODES:
                 raise ValueError(f"unknown poisoning mode {attack}")
@@ -85,6 +92,11 @@ class LabEngine:
         if round_seconds is not None:
             self.round_seconds = float(min(max(round_seconds, 10.0), 3600.0))
 
+    @property
+    def rounds_held(self) -> bool:
+        """With safeguards on no round changes the model. The 'forced' and 'off' modes run rounds, to show what they do."""
+        return self.federate and self.safeguards == "on"
+
     def start(self) -> None:
         if self.running:
             return
@@ -100,7 +112,7 @@ class LabEngine:
 
     def status(self) -> dict:
         lat = np.asarray(self.lat) if self.lat else np.zeros(1)
-        return {"running": self.running, "mode": "lab", "speed": self.speed, "federate": self.federate, "round_seconds": self.round_seconds, "devices": self.devices,
+        return {"running": self.running, "mode": "lab", "speed": self.speed, "federate": self.federate, "safeguards": self.safeguards, "rounds_held": self.rounds_held, "round_seconds": self.round_seconds, "devices": self.devices,
                 "attack": self.attack, "compromised": self.compromised,
                 "scenario": self.scenario, "loop": False, "elapsed": round(self.elapsed, 2), "counters": self.counters, "model_version": self.version, "threshold": self.threshold,
                 "latency_ms": {"p50": float(np.percentile(lat, 50)), "p95": float(np.percentile(lat, 95)), "p99": float(np.percentile(lat, 99))},
@@ -128,6 +140,8 @@ class LabEngine:
                 shutil.rmtree(REGISTRY_LIVE)
             coord = Coordinator(self.bundle, ModelRegistry(REGISTRY_LIVE), ae_config(defence="proposed", rounds=1, seed=0, lr=1e-4, local_epochs=1))
             fed = LiveFederation(coord, self.agents, self.round_seconds, window[0] + self.round_seconds)
+            if self.safeguards != "off":
+                apply_safeguards(coord, self.agents, fed, seed=0, force_rounds=self.safeguards == "forced")
         return sources, fed
 
     async def _run(self) -> None:
@@ -192,7 +206,7 @@ class LabEngine:
                             self.delays.append(rec); events.append({"type": "delay", **rec})
                     last_err[d] = float(errs.mean())
                     series.append({"device": d, "err_mean": float(errs.mean()), "err_max": float(errs.max()), "alert_frac": float(alert.mean()), "family": CLASSES[int(np.bincount(y[y >= 0]).argmax())] if (y >= 0).any() else "benign"})
-                if fed:
+                if fed and not self.rounds_held:
                     for ev in fed.poll(t):
                         if ev["type"] == "round":
                             self.rounds.append(ev)

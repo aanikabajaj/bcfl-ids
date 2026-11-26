@@ -1,4 +1,4 @@
-﻿"""Headless real-time run: nine edge agents on lab traffic, optional live federated rounds, ground-truth scoring.
+"""Headless real-time run: nine edge agents on lab traffic, optional live federated rounds, ground-truth scoring.
 
     python -m live.lab_run --model artifacts/ae_lab --split test --speed 10 --federate --round-seconds 120
     python -m live.lab_run --model artifacts/ae_lab --endless --speed 1 --hours 24 --log runtime/soak.jsonl      # soak test
@@ -22,7 +22,7 @@ from bcfl_ids.config import ARTIFACTS_DIR, BENIGN, CLASSES, DEVICE_IDS
 
 from .edge import EdgeAgent
 from .federation import Coordinator, LiveFederation, ModelRegistry
-from .rebaseline import apply_profile, crossfit_errors, operator_labels, threshold_from_errors, transient_novel_keep
+from .rebaseline import apply_profile, crossfit_errors, operator_labels, rounds_held, threshold_from_errors, transient_novel_keep
 from .scoring import ModelBundle
 from .sources import STEADY, EndlessSource, RecordedSource
 
@@ -355,7 +355,7 @@ class Run:
             self.packets += n_batch
             if n_batch:
                 self.tick_ms.append(batch_ms); self.tick_in_round.append(bool(self.fed and self.fed.busy))
-            if self.fed and not (getattr(a, "hold_rounds", False) and not self._rebaselined):   # --hold-rounds-until-rebaseline: no automatic rounds before the operator's re-baseline
+            if self.fed and not rounds_held(a, self._rebaselined):
                 for ev in self.fed.poll(t):
                     print(ev.get("type"), "round", ev.get("round"), "version", ev.get("version"), "participants", ev.get("participants"), "accepted", ev.get("accepted"),
                           "threshold", ev.get("threshold"), "clamped", ev.get("threshold_clamped"), "seconds", ev.get("seconds"), ev.get("error", ""), flush=True)
@@ -427,7 +427,9 @@ def main() -> None:
     p.add_argument("--seconds", type=float, default=0.0, help="stop after this many stream seconds (0 = whole split)")
     p.add_argument("--hours", type=float, default=0.0, help="endless mode: stop after this many stream hours (0 = never)")
     p.add_argument("--endless", action="store_true")
-    p.add_argument("--federate", action="store_true")
+    p.add_argument("--federate", action="store_true", help="live federated rounds, with the safeguards of --profile hardened applied by default")
+    p.add_argument("--allow-rounds", action="store_true", help="with --federate: run federated rounds despite the safeguards default of keeping them off. Without it no round changes the model, and --operator-confirm-after gives the drift-repair local re-baseline instead")
+    p.add_argument("--no-safeguards", action="store_true", help="with --federate: leave the safeguards out (the behaviour before they became the default; unguarded rounds destroyed detection in the 24-hour soak)")
     p.add_argument("--round-seconds", type=float, default=120.0, help="stream seconds between federated rounds")
     p.add_argument("--registry", default=str(ARTIFACTS_DIR / "registry_run"))
     p.add_argument("--threshold-mode", default="global", choices=("global", "device"))
@@ -496,6 +498,8 @@ def main() -> None:
     a = p.parse_args()
     a.own_models = dict(s.split("=", 1) for s in a.own_model)
     apply_profile(a)
+    if getattr(a, "rounds_off", False):
+        print("federated rounds are off with the safeguards on; --allow-rounds runs them", flush=True)
     result = Run(a).run()
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)

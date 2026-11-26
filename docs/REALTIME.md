@@ -37,6 +37,8 @@ Run the live page: `python -m live.app`, then open http://127.0.0.1:8001/live. P
 
 Headless run with federated rounds: `python -m live.lab_run --split test --speed 20 --federate --round-seconds 150`.
 
+Federated runs now have the safeguards on by default (rounds run only if normal traffic has changed; updates are checked). Rounds are also off with the safeguards on; with `--operator-confirm-after` the devices retrain locally instead. Add `--allow-rounds` to run guarded rounds, or `--no-safeguards` to reproduce older unguarded results, including the first soak. Guarded rounds still do worse than a frozen model: see `docs/GATE_FIX.md`.
+
 Soak test: `python -m live.lab_run --endless --speed 1 --hours 24 --federate --round-seconds 600 --log runtime/soak_fed.jsonl`. Run it from a copy of the project with its own virtual environment (the first soak runs died when the shared environment was modified or the session ended).
 
 Poisoning study, chain latency, fault injection, Flower check and container lab:

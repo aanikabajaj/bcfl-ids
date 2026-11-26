@@ -21,6 +21,12 @@
     $("fed").disabled = running;
     $("atk").disabled = running;
     $("natk").disabled = running;
+    $("guard").disabled = running;
+  }
+
+  function showHeld(status) {
+    const note = $("rounds").querySelector(".note");
+    if (status.running && status.rounds_held && note) note.textContent = "Rounds are off with safeguards on: the model does not change.";
   }
 
   function setMode(mode) {
@@ -138,6 +144,7 @@
       const s = await api("/api/live/status");
       const tb = $("fam").querySelector("tbody"); tb.innerHTML = "";
       Object.entries(s.by_family).sort().forEach(([f, v]) => { const tr = document.createElement("tr"); tr.innerHTML = `<td>${f}</td><td class="n">${pct(v.total ? v.flagged / v.total : null)}</td><td class="n">${v.total.toLocaleString()}</td>`; tb.appendChild(tr); });
+      showHeld(s);
       $("latSub").textContent = `p50 ${fmt(s.latency_ms.p50, 1)}  p95 ${fmt(s.latency_ms.p95, 1)}  p99 ${fmt(s.latency_ms.p99, 1)}`;
     } catch (e) { /* the next poll will try again */ }
   }
@@ -187,7 +194,7 @@
       const body = { mode: state.mode, scenario: $("scenario").value };
       if (state.mode === "lab") {
         body.speed = Number($("speed").value); body.federate = $("fed").checked || $("atk").value !== ""; body.round_seconds = 60;
-        body.attack = $("atk").value; body.n_attackers = Number($("natk").value);
+        body.attack = $("atk").value; body.n_attackers = Number($("natk").value); body.safeguards = $("guard").value;
         if ($("atk").value !== "") $("fed").checked = true;
       }
       else body.rate = Number($("rate").value);

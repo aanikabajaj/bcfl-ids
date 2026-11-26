@@ -2,6 +2,8 @@
 
 The soak showed that live federated rounds destroyed detection (about 2%, against about 66% for a frozen model). This page says what the cause was, what was added, what each fix measured, and what is still open. Everything is additive and off by default except where noted. All numbers are from the simulated lab (seed 7) unless stated, so they show how the pipeline behaves, not how it would behave on real devices.
 
+Later change: federated runs now get safeguards by default, so the commands behind this page need `--no-safeguards` to reproduce it (`docs/GATE_FIX.md`, last section).
+
 ## 1. Why live federation hurt detection (found by experiment)
 
 The earlier guess ("the threshold vote drags the threshold down") was wrong. Four 3-hour runs of the endless lab (round every 10 minutes, same traffic):

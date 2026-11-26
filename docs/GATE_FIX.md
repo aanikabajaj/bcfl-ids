@@ -92,5 +92,59 @@ The drift repair that worked in `docs/DRIFT_ADAPTATION.md` is one operator-confi
 - **Poisoning**: in the run that allowed rounds, 2 rounds ran after the drift and all 6 poisoned updates were rejected, 0 of 12 honest ones. In the hold run no round ran at all after the re-baseline (the local models were adapted, so the gate stayed closed), so the poisoners had nothing to act on and the poisoning check was not exercised there. Detection with the poisoners is the same as without.
 - **Not shown**: drifts of other kinds (timing drift B was not repaired even by the re-baseline, `docs/DRIFT_ADAPTATION.md`), a real operator (the lab's ground truth stands in for them), more than one seed.
 
+## Safeguards on by default: the 24-hour check (not passed)
+(Rounds are now off by default, see the next section; the guarded runs in this section need `--allow-rounds` to reproduce.) Since this change every `--federate` run and the live page get the safeguards above (`live/safeguards.py`); `--no-safeguards` (page: "off") restores the old behaviour. **Commands written before this change, here and in other docs, need `--no-safeguards` to reproduce their unguarded results.** The sections above describe the flags as they were when measured, off by default.
+
+The bar set for this step was that a 24-hour federated run stays close to the frozen model. It does not. Endless lab, speed 20 (so 24 stream hours is accelerated, not a real day), round every 600 s, `--min-rows 100`, seed 7. Detection / false-positive rate over the whole run:
+
+| Run | Rounds published (of 143) | Detection | False positives |
+|---|---|---|---|
+| Frozen model | 0 | **0.689** | 2.35% |
+| Safeguards on | 1 | 0.576 | 2.14% |
+| Safeguards on, devices 5, 6, 8 label-flip | 1 (all three rejected) | 0.568 | 2.12% |
+| Safeguards off | not counted here (model version 144) | **0.026** | 2.81% |
+| Safeguards on, `--threshold-policy fixed` | 1 | 0.612 | 2.32% |
+| Same, devices 5, 6, 8 label-flip | 1 (all three rejected) | 0.610 | 2.31% |
+
+- The safeguards prevent the collapse, but one round in 143 passed the drift gate (the 65th check, about 10.8 stream hours in; its 5% limit is close to what unchanged traffic reaches) and detection was lower afterwards (down to 0.43 in one 3-hour block).
+- Holding the threshold fixed recovers only a few points here, so on unchanged traffic most of the loss comes from the new weights.
+
+6 stream hours with a `new_service` drift (strength 10, at 3,600 s), two seeds (7 / 1):
+
+| Run | Detection | False positives |
+|---|---|---|
+| Frozen model | 0.678 / 0.642 | 24.0% / 25.2% |
+| Safeguards on | **0.168 / 0.149** | 21.1% / 21.4% |
+| Safeguards on, `--retention-min 0.9` | 0.169 / 0.149 | 21.5% / 21.4% |
+| Safeguards on, `--threshold-policy fixed` | 0.578 / 0.510 | 23.8% / 24.9% |
+
+- Under drift most of the loss comes from the voted threshold, which went to its ceiling (2x the validated value). Holding it fixed recovers most detection, but the result is still below the frozen model and false alarms are no better than frozen.
+- The retention guard made no material difference.
+- **In none of these runs did live rounds do better than not learning.** What repaired this drift in earlier measurements is the operator-confirmed local re-baseline, with rounds held until then (section above, 3 hours, one seed). Holding rounds by default has not been decided or tested over 24 hours.
+
+## Rounds are off; a confirmation retrains locally
+Guarded federated runs now **run no round**. If the operator confirms the traffic as normal (`--operator-confirm-after`) and no other profile or re-baseline is given, they use the drift-repair local re-baseline instead. `--allow-rounds` (or `--no-safeguards`) turns rounds back on and is needed to reproduce the guarded results above and the hardened runs earlier on this page; `--allow-rounds --hold-rounds-until-rebaseline` gives the earlier held-until-re-baseline runs. On the live page, "on" runs no round; there is no local re-baseline on the page yet. Checked after the change: `--federate --operator-confirm-after 600` with the drift, seed 7, 6 hours, gives exactly the counts of the re-baseline-only run (no round, detection 0.824, false positives 6.3%).
+
+The measurements behind this (made when rounds were still allowed after a confirmation, which is the last row of each group):
+
+Same lab, speed 20. Drift runs: `new_service` strength 10 at 3,600 s, confirmation 600 s later, local re-baseline at 5,100 s (`--profile drift-repair --operator-confirm-after 600`). The operator is simulated from the lab's ground truth and makes no mistakes. Detection / false positives over the whole run, and detection / false positives after 5,100 s:
+
+| Run | Seed, hours | Rounds published | Whole run | After 5,100 s |
+|---|---|---|---|---|
+| Unchanged traffic, frozen | 7, 24 | 0 | 0.689 / 2.35% | - |
+| Unchanged traffic, federated, no confirmation | 7, 24 | 0 | **0.689 / 2.35%** (same counts) | - |
+| Drift, frozen | 7, 24 | 0 | 0.692 / 27.5% | 0.695 / 28.3% |
+| Drift, confirmed re-baseline, no federation | 7, 24 | 0 | **0.865 / 5.5%** | 0.879 / 5.2% |
+| Drift, confirmed re-baseline, then rounds allowed | 7, 24 | 29 | **0.088** / 4.6% | **0.054** / 4.2% |
+| Drift, frozen | 7 / 1, 6 | 0 | 0.678 / 24.0%; 0.642 / 25.2% | 0.688 / 26.8%; 0.632 / 28.7% |
+| Drift, confirmed re-baseline, no federation | 7 / 1, 6 | 0 | 0.824 / 6.3%; 0.826 / 4.8% | 0.879 / 5.0%; 0.865 / 3.0% |
+| Drift, confirmed re-baseline, then rounds allowed | 7 / 1, 6 | 23 / 0 | 0.183 / 10.7%; 0.826 / 4.8% | 0.042 / 10.5%; 0.865 / 3.0% |
+
+- Without a confirmation the federated run is the frozen model. This holds by construction: no round runs.
+- The confirmed local re-baseline repairs this drift and stays repaired for 24 hours at one seed.
+- **Allowing rounds after the confirmation destroys that repair** (seed 7, both lengths: detection about 5% afterwards). At seed 1 (6 hours) the drift gate never opened, so the run is identical to no federation; this is luck of the gate, not safety.
+- So one confirmation must not open the way for later rounds. In no run on this page did a live round improve on not running it. Rounds therefore stay off after the re-baseline.
+- Consequence: live federated learning does not change a device that has its own data. Its measured benefit is for a new site with no data of its own (`docs/FEDERATION_BENEFIT.md`).
+
 ## Limits
 Simulated lab, one seed, one 3-hour run per cell; the compromised devices were 5, 6 and 8 only, label-flip only (the 1800 s study covers four attack types with 3-4 compromised). The trusted rows per device and the rank threshold (0.3) are assumptions of the deployment; low-rank noise would still pass the rank check. The settings are not the default: they must be enabled with the flags above. Federation with the fixes is still worse than a frozen model when normal traffic does not change.

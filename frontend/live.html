@@ -41,6 +41,7 @@
       <span id="labOpts" hidden>
         <label>Speed <select id="speed"><option value="1">1x (real time)</option><option value="5">5x</option><option value="10" selected>10x</option><option value="20">20x</option></select></label>
         <label><input id="fed" type="checkbox"> live federated rounds</label>
+        <label>Safeguards <select id="guard"><option value="on">on</option><option value="forced">on, rounds forced</option><option value="off">off (unsafe)</option></select></label>
         <label>Poisoned agents <select id="atk"><option value="">none</option><option value="sign_flip">sign flip</option><option value="scaling">scaling x10</option><option value="random">random noise</option><option value="evade">evade (learn the attack as normal)</option></select></label>
         <label>how many <select id="natk"><option>1</option><option>2</option><option>3</option></select></label>
       </span>
@@ -72,6 +73,7 @@
 
   <div class="panel" id="roundsPanel" hidden>
     <h2>Live federated rounds (lab mode): each round the agents fine-tune on their own normal traffic, the server gates and averages, and the new model is swapped in without stopping</h2>
+    <p class="note">With safeguards on, federated rounds are off and the model does not change: in testing, no live round did better than not running it. "Rounds forced" runs them anyway, to show the update checks; accepted rounds can lower detection a lot. "Off" is unsafe and for comparison only.</p>
     <div class="feed" id="rounds"><span class="note">Tick "live federated rounds" and start to see rounds here.</span></div>
   </div>
 </div>

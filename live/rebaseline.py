@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from .safeguards import ANCHOR_ROWS, DRIFT_MIN, RANK_MIN, UPDATE_ROWS
+
 
 def operator_labels(y: np.ndarray, miss: float, seed: int, device: int, t: float) -> np.ndarray:
     """The labels a fallible operator confirms (experiments). Each 60 s stretch of attack traffic is confirmed as normal with probability
@@ -75,17 +77,34 @@ def threshold_from_errors(errors: np.ndarray, q: float = 0.99, margin: float = 1
     return (hi if hi > tail_ratio * lo else lo) * margin
 
 
+def rounds_held(a, rebaselined: bool) -> bool:
+    """True while federated rounds must not run. Guarded runs have them off for the whole run (docs/GATE_FIX.md: no live round improved on
+    not running it, and rounds after a confirmed re-baseline undid it). --hold-rounds-until-rebaseline holds them only until then."""
+    if getattr(a, "rounds_off", False):
+        return True
+    return bool(getattr(a, "hold_rounds", False)) and not rebaselined
+
+
 def apply_profile(a) -> None:
-    """Fill in the settings of `a.profile` on an argparse namespace. Values given explicitly on the command line win."""
-    if a.profile == "hardened":
+    """Fill in the settings of `a.profile` on an argparse namespace. Values given explicitly on the command line win.
+
+    Federated runs get the 'hardened' safeguards whatever the profile, unless `a.no_safeguards` is set. Their rounds are also off (see
+    `rounds_held`), and an operator's confirmation leads to the drift-repair re-baseline instead; `a.allow_rounds` or `a.no_safeguards`
+    turns the rounds back on."""
+    guarded = getattr(a, "federate", False) and not getattr(a, "no_safeguards", False)
+    if guarded and not getattr(a, "allow_rounds", False):
+        a.rounds_off = True
+        if not a.profile and getattr(a, "operator_confirm_after", 0.0) and not getattr(a, "rebaseline", ""):
+            a.profile = "drift-repair"
+    if a.profile == "hardened" or guarded:
         # docs/GATE_FIX.md: comparable update sizes, own-device trusted-data check, rank check, drift gate.
-        a.update_rows = a.update_rows or 1500
-        a.anchor_rows = a.anchor_rows or 300
+        a.update_rows = a.update_rows or UPDATE_ROWS
+        a.anchor_rows = a.anchor_rows or ANCHOR_ROWS
         a.anchor_own = True
-        a.rank_min = a.rank_min if a.rank_min is not None else 0.3
+        a.rank_min = a.rank_min if a.rank_min is not None else RANK_MIN
         a.anchor_primary = True
-        a.drift_min = a.drift_min or 0.05
-    elif a.profile == "drift-repair":
+        a.drift_min = a.drift_min or DRIFT_MIN
+    if a.profile == "drift-repair":
         # docs/DRIFT_ADAPTATION.md: operator-confirmed local re-baseline, cross-fit threshold per device, endpoint check on confirmed rows.
         # The operator's action itself cannot be defaulted: --operator-confirm-after says when it happens.
         if not a.operator_confirm_after:

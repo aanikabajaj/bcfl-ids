@@ -45,6 +45,7 @@ class StartRequest(BaseModel):
     loop: bool | None = None
     speed: float | None = Field(None, ge=1, le=40)
     federate: bool | None = None
+    safeguards: str | None = None
     round_seconds: float | None = Field(None, ge=10, le=3600)
     attack: str | None = None
     n_attackers: int | None = Field(None, ge=1, le=3)
@@ -79,7 +80,7 @@ def options(mode: str = "replay") -> dict:
 def _configure(eng, req: StartRequest) -> None:
     try:
         if eng is lab_engine:
-            eng.configure(scenario=req.scenario, speed=req.speed, federate=req.federate, round_seconds=req.round_seconds, attack=req.attack, n_attackers=req.n_attackers)
+            eng.configure(scenario=req.scenario, speed=req.speed, federate=req.federate, round_seconds=req.round_seconds, attack=req.attack, n_attackers=req.n_attackers, safeguards=req.safeguards)
         else:
             eng.configure(req.rate, req.devices, req.scenario, req.loop)
     except ValueError as exc:
