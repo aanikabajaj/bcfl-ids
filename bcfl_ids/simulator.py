@@ -20,7 +20,7 @@ from .defences import GateVerdict, apply_round, gate_round, is_included
 from .ledger import InMemoryLedger, canonical_hash, sha256_hex
 from .metrics import summarise
 from .model import Detector, initial_weights, load_flat, to_flat
-from .scaler import ClientStats, Scale, aggregate_pooled, aggregate_robust, client_stats, poison_stats
+from .scaler import ClientStats, Scale, aggregate_pooled, aggregate_robust, client_stats, poison_stats, scale_bytes, stats_bytes
 
 
 @dataclass
@@ -117,7 +117,13 @@ def run_simulation(
     for c in clients:
         ledger.register(c.device)
 
-    scale, _ = shared_scale(clients, cfg, attackers)
+    scale, stats = shared_scale(clients, cfg, attackers)
+    # Anchored before the first round, so the re-check can recompute the scale from what each device contributed.
+    files = {c.device: stats_bytes(s) for c, s in zip(clients, stats)}
+    if store is not None:
+        for data in (*files.values(), scale_bytes(scale)):
+            store.put(data)
+    ledger.anchor_scale({d: sha256_hex(data) for d, data in files.items()}, sha256_hex(scale_bytes(scale)))
     train_x = {c.device: torch.from_numpy(scale.apply(np.asarray(c.x_train))) for c in clients}
     train_y = {c.device: torch.from_numpy(np.asarray(c.y_train).astype(np.int64)) for c in clients}
 

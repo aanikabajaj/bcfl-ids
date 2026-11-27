@@ -27,6 +27,7 @@ class InMemoryLedger:
         self.entries: list[dict] = []
         self.models: list[dict] = []
         self._recorded: set[tuple[int, int]] = set()
+        self.scale: dict | None = None  # {"scale_hash", "stats": {client: hash}}, once anchored
 
     def register(self, client_id: int) -> None:
         if client_id in self.rep:
@@ -54,6 +55,13 @@ class InMemoryLedger:
 
     def anchor_model(self, round_no: int, model_hash: str) -> None:
         self.models.append({"round": round_no, "model_hash": model_hash})
+
+    def anchor_scale(self, stats: dict[int, str], scale_hash: str) -> None:
+        if self.scale is not None:
+            raise ValueError("the feature scale is already anchored")
+        if not stats or any(c not in self.rep for c in stats):
+            raise ValueError("feature statistics must come from registered clients")
+        self.scale = {"scale_hash": scale_hash, "stats": dict(stats)}
 
     def reputation(self, client_id: int) -> int:
         return self.rep[client_id]

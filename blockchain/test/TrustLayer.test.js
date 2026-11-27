@@ -113,6 +113,18 @@ describe("TrustLayer", function () {
     expect(await batch.reputation(1)).to.equal(72);
   });
 
+  it("anchors the feature scale once, from registered clients only", async function () {
+    await expect(contract.connect(client).anchorScale([1], [H1], H2)).to.be.revertedWithCustomError(contract, "NotOracle");
+    await expect(contract.anchorScale([9], [H1], H2)).to.be.revertedWithCustomError(contract, "NotRegistered");
+    await expect(contract.anchorScale([1, 1], [H1, H1], H2)).to.be.revertedWithCustomError(contract, "BadScale");
+    await contract.anchorScale([1], [H1], H2);
+    const [hash, ids, hashes] = await contract.scaleRecord();
+    expect(hash).to.equal(H2);
+    expect(ids.map(Number)).to.deep.equal([1]);
+    expect(hashes[0]).to.equal(H1);
+    await expect(contract.anchorScale([1], [H1], H1)).to.be.revertedWithCustomError(contract, "ScaleAlreadyAnchored");
+  });
+
   it("emits ScoreRecorded", async function () {
     await expect(contract.submitScore(1, 1, 90, H1, H2)).to.emit(contract, "ScoreRecorded").withArgs(1, 1, 90, true, 72, H1, H2);
   });

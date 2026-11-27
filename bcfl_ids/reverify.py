@@ -2,7 +2,8 @@
 
 Comparing records with the chain only shows that nothing changed after the event. A server that lied
 when it wrote to the chain passes that test. This fetches every update by its on-chain hash, reruns the
-gate and the aggregation, and compares the outcome with what the chain says happened.
+gate and the aggregation, and compares the outcome with what the chain says happened. It also recomputes
+the shared feature scale from the statistics each device contributed.
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ import torch
 from .config import DEFENCES, SCORE_PASS
 from .defences import apply_round, gate_round, is_included
 from .model import initial_weights
+from .scaler import aggregate_pooled, aggregate_robust, scale_from_bytes, stats_from_bytes
 from .storage import FileMismatch, FileMissing, cid_from_hash
 
 MODEL_TOLERANCE = 1e-5  # floating-point sums may differ slightly between machines
@@ -21,7 +23,40 @@ def _load(store, hex_hash: str) -> torch.Tensor:
     return torch.from_numpy(np.frombuffer(store.get(cid_from_hash(hex_hash)), dtype=np.float32).copy())
 
 
-def recheck_run(config: dict, entries: list[dict], models: list[dict], sizes: dict, store) -> dict:
+def recheck_scale(config: dict, anchored: dict | None, devices: set[int], store) -> tuple[str, int, list[tuple[int | None, str]]]:
+    """Is the anchored scale what the anchored statistics give? Returns (state, files read, [(client, problem)])."""
+    if anchored is None:
+        return "missing", 0, [(None, "no feature scale on the chain")]
+    problems: list[tuple[int | None, str]] = [(d, "no feature statistics on the chain for this device, so the scale leaves it out") for d in sorted(devices - set(anchored["stats"]))]
+    files = 0
+
+    def fetch(digest: str, client: int | None, what: str) -> bytes | None:
+        nonlocal files
+        try:
+            data = store.get(cid_from_hash(digest))
+        except FileMismatch:
+            problems.append((client, f"the stored {what} do not match their on-chain hash"))
+        except FileMissing:
+            problems.append((client, f"the stored {what} are missing"))
+        else:
+            files += 1
+            return data
+        return None
+
+    stats = [fetch(digest, client, "feature statistics") for client, digest in sorted(anchored["stats"].items())]
+    published = fetch(anchored["scale_hash"], None, "scale values")
+    if published is None or any(s is None for s in stats):
+        return "not checked", files, problems
+    combine = [stats_from_bytes(s) for s in stats]
+    expected = aggregate_robust(combine, config["trim"]) if DEFENCES[config["defence"]].robust_scaler else aggregate_pooled(combine)
+    recorded = scale_from_bytes(published)
+    same = all(a.shape == b.shape and np.allclose(a, b, rtol=1e-7, atol=1e-9) for a, b in ((expected.mean, recorded.mean), (expected.std, recorded.std)))
+    if not same:
+        problems.append((None, "the feature scale on the chain is not what the devices' statistics give"))
+    return ("matches" if same and not problems else "differs"), files, problems
+
+
+def recheck_run(config: dict, entries: list[dict], models: list[dict], sizes: dict, store, scale: dict | None) -> dict:
     defence = DEFENCES[config["defence"]]
     by_round: dict[int, list[dict]] = {}
     for entry in entries:
@@ -34,6 +69,11 @@ def recheck_run(config: dict, entries: list[dict], models: list[dict], sizes: di
 
     def problem(round_no: int, client, text: str) -> None:
         problems.append({"round": round_no, "client": client, "problem": text})
+
+    scale_state, scale_files, scale_problems = recheck_scale(config, scale, {e["client"] for e in entries}, store)
+    files_checked += scale_files
+    for client, text in scale_problems:
+        problem(0, client, text)
 
     previous = initial_weights(config["seed"])
     for round_no in sorted(by_round):
@@ -92,5 +132,5 @@ def recheck_run(config: dict, entries: list[dict], models: list[dict], sizes: di
             previous = model  # So one bad round does not make every later round look wrong.
     return {
         "valid": not problems and bool(rows), "rounds_checked": len(rows), "files_checked": files_checked,
-        "decisions_differ": sum(r["decisions_differ"] or 0 for r in rows), "problems": problems, "rounds": rows,
+        "decisions_differ": sum(r["decisions_differ"] or 0 for r in rows), "scale": scale_state, "problems": problems, "rounds": rows,
     }

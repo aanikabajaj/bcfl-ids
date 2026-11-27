@@ -67,6 +67,17 @@ class ChainLedger:
     def anchor_model(self, round_no: int, model_hash: str) -> None:
         self._send(self.contract.functions.anchorModel(round_no, bytes.fromhex(model_hash[2:])))
 
+    def anchor_scale(self, stats: dict[int, str], scale_hash: str) -> None:
+        ids = list(stats)
+        self._send(self.contract.functions.anchorScale(ids, [bytes.fromhex(stats[c][2:]) for c in ids], bytes.fromhex(scale_hash[2:])))
+
+    @property
+    def scale(self) -> dict | None:
+        digest, ids, hashes = self.contract.functions.scaleRecord().call()
+        if not any(digest):
+            return None
+        return {"scale_hash": "0x" + digest.hex().removeprefix("0x"), "stats": {c: "0x" + h.hex().removeprefix("0x") for c, h in zip(ids, hashes)}}
+
     def reputation(self, client_id: int) -> int:
         return self.contract.functions.reputation(client_id).call()
 

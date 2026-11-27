@@ -262,7 +262,7 @@ Macro F1 stays within noise everywhere. Fog looks better on false alarms under t
 
 ## Re-checking decisions
 
-Every update and global model is stored by the hash recorded on the chain. The re-check fetches them, reruns the gate and aggregation, and compares the outcome with the chain. A demo server that records attackers' failed updates as clean passes the record check, because the chain faithfully stores what it was told, and fails the re-check. This was tested on the live chain and IPFS node, not measured as an experiment. The thresholds it uses still come from the server's configuration, and the server can decline to store a file, although a missing file is reported.
+Every update and global model is stored by the hash recorded on the chain. The re-check fetches them, reruns the gate and aggregation, and compares the outcome with the chain. A demo server that records attackers' failed updates as clean passes the record check, because the chain faithfully stores what it was told, and fails the re-check. This was tested on the live chain and IPFS node, not measured as an experiment. It also recomputes the shared feature scale from the statistics each device contributed, which are stored and anchored the same way. It cannot tell whether those statistics really came from the device, because devices do not sign what they send. The thresholds it uses still come from the server's configuration, and the server can decline to store a file, although a missing file is reported.
 
 ## Limits
 
@@ -280,7 +280,7 @@ Every update and global model is stored by the hash recorded on the chain. The r
 - Zero-knowledge verification is not implemented.
 - Runs repeat exactly only with the same thread count on the same kind of machine. The same seed gave macro F1 from 0.651 to 0.679 across 1, 2, 4 and 12 threads, so gaps of about 0.03 or less between defences should not be read as real. The grid used 2 threads.
 - Fog nodes are separate gate steps in one process, assumed honest, and no attack here targets them. With two or three attackers on one node, its gate stops catching them and can reject an honest device, so the trimmed mean does the protecting.
-- The re-check needs the stored updates, and whoever reads them may learn something about a device's data. It runs on a single offline IPFS node, which adds no availability over a local folder.
+- The re-check needs the stored updates, and whoever reads them, or the stored feature statistics, may learn something about a device's data. It runs on a single offline IPFS node, which adds no availability over a local folder.
 
 ## Differences from the Dissertation-I report
 

@@ -71,6 +71,20 @@ def test_contract_and_memory_ledger_refuse_a_second_verdict(node):
         assert ledger.reputation(1) == 60 and len(ledger.entries) == 1
 
 
+def test_scale_is_anchored_once_and_reads_back(node):
+    hashes = {1: "0x" + "11" * 32, 2: "0x" + "22" * 32}
+    for ledger in (ChainLedger(node), InMemoryLedger()):
+        ledger.register(1)
+        ledger.register(2)
+        assert ledger.scale is None
+        with pytest.raises(Exception):
+            ledger.anchor_scale({9: hashes[1]}, "0x" + "33" * 32)      # not a registered client
+        ledger.anchor_scale(hashes, "0x" + "33" * 32)
+        assert ledger.scale == {"scale_hash": "0x" + "33" * 32, "stats": hashes}
+        with pytest.raises(Exception):
+            ledger.anchor_scale(hashes, "0x" + "44" * 32)
+
+
 def test_full_training_run_on_real_contract(node, clients):
     cfg = C.SimConfig(attack="sign_flip", n_attackers=2, defence="proposed", rounds=4, batch_size=32, seed=3)
     chain = ChainLedger(node)

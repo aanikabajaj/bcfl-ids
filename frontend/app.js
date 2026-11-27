@@ -641,10 +641,11 @@
     const res = await api(`/api/audit/${state.fogRunId}/recheck`, { method: "POST" });
     const records = res.chain_records_check ? "The record check on Blockchain audit passes for this run." : "The record check on Blockchain audit also fails for this run.";
     if (res.valid) {
-      fogVerdict("ok", `Verified: ${res.rounds_checked} rounds recomputed from ${res.files_checked} stored files give the same decisions and models.`, records);
+      fogVerdict("ok", `Verified: ${res.rounds_checked} rounds recomputed from ${res.files_checked} stored files give the same decisions and models, and the devices' statistics give the recorded feature scale.`, records);
     } else {
       const p = res.problems[0];
-      const who = p.client ? `Round ${p.round}, client ${p.client}` : `Round ${p.round}`;
+      const where = p.round ? `Round ${p.round}` : "Feature scale";
+      const who = p.client ? `${where}, client ${p.client}` : where;
       fogVerdict("bad", `Re-check failed: ${res.problems.length} ${res.problems.length === 1 ? "problem" : "problems"} across ${res.rounds_checked} rounds.`, `${who}: ${p.problem}. ${records}`);
     }
     const body = document.querySelector("#fogRecheckTable tbody");
@@ -674,8 +675,8 @@
     if (!file) return;
     try {
       const res = await api(`/api/model/${state.fogRunId}/check`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: await file.arrayBuffer() });
-      if (res.matches) fogVerdict("ok", "This file holds the weights recorded on the chain.", `SHA-256 ${short(res.computed)}`, "fogCheckResult");
-      else fogVerdict("bad", "This file does not match the chain.", `File ${short(res.computed)}, chain ${short(res.on_chain)}`, "fogCheckResult");
+      if (res.matches) fogVerdict("ok", "This file holds the weights and feature scale recorded on the chain.", `SHA-256 ${short(res.computed)}`, "fogCheckResult");
+      else fogVerdict("bad", "This file does not match the chain.", res.weights_match ? "The weights match, but the feature scale differs." : `File ${short(res.computed)}, chain ${short(res.on_chain)}`, "fogCheckResult");
     } catch (err) {
       fogVerdict("bad", "Could not check this file.", err.message, "fogCheckResult");
     }

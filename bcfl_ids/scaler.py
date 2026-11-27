@@ -32,6 +32,26 @@ def client_stats(x: np.ndarray, chunk: int = 200_000) -> ClientStats:
     return ClientStats(float(len(x)), s, q)
 
 
+def stats_bytes(c: ClientStats) -> bytes:
+    """What a client contributed, as stored and hashed: row count, per-feature sums, per-feature sums of squares."""
+    return np.concatenate([[c.n], c.s, c.q]).astype(np.float64).tobytes()
+
+
+def stats_from_bytes(data: bytes) -> ClientStats:
+    values = np.frombuffer(data, dtype=np.float64)
+    d = (len(values) - 1) // 2
+    return ClientStats(float(values[0]), values[1 : 1 + d].copy(), values[1 + d :].copy())
+
+
+def scale_bytes(scale: Scale) -> bytes:
+    return np.concatenate([scale.mean, scale.std]).astype(np.float64).tobytes()
+
+
+def scale_from_bytes(data: bytes) -> Scale:
+    mean, std = np.split(np.frombuffer(data, dtype=np.float64).copy(), 2)
+    return Scale(mean, std)
+
+
 def _safe_std(var: np.ndarray) -> np.ndarray:
     std = np.sqrt(np.maximum(var, 0.0))
     std[std < 1e-8] = 1.0  # constant features are left unscaled

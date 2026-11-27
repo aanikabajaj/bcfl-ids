@@ -31,6 +31,9 @@ contract TrustLayer {
     Entry[] private entries;
     mapping(uint32 => bytes32) public modelHash; // round => hash of the global model
     uint32 public latestRound;
+    bytes32 public scaleHash; // hash of the shared feature scale, 0 until anchored
+    mapping(uint32 => bytes32) public statsHash; // client => hash of the feature statistics it contributed
+    uint32[] private scaleClients;
     mapping(uint32 => mapping(uint32 => bool)) public recorded; // round => client => verdict already stored
 
     event ClientRegistered(uint32 indexed client);
@@ -43,6 +46,8 @@ contract TrustLayer {
     error ScoreOutOfRange();
     error RoundAlreadyAnchored();
     error AlreadyRecorded();
+    error ScaleAlreadyAnchored();
+    error BadScale();
 
     modifier onlyOracle() {
         if (msg.sender != oracle) revert NotOracle();
@@ -89,6 +94,25 @@ contract TrustLayer {
         modelHash[round] = hash;
         if (round > latestRound) latestRound = round;
         emit ModelAnchored(round, hash);
+    }
+
+    /// @notice Pin the feature scale and the statistics it was computed from, once, so an auditor can recompute it.
+    function anchorScale(uint32[] calldata ids, bytes32[] calldata hashes, bytes32 hash) external onlyOracle {
+        if (scaleHash != bytes32(0)) revert ScaleAlreadyAnchored();
+        if (ids.length == 0 || ids.length != hashes.length || hash == bytes32(0)) revert BadScale();
+        for (uint256 i = 0; i < ids.length; i++) {
+            if (reputation[ids[i]] == 0) revert NotRegistered();
+            if (statsHash[ids[i]] != bytes32(0) || hashes[i] == bytes32(0)) revert BadScale();
+            statsHash[ids[i]] = hashes[i];
+            scaleClients.push(ids[i]);
+        }
+        scaleHash = hash;
+    }
+
+    function scaleRecord() external view returns (bytes32 hash, uint32[] memory ids, bytes32[] memory hashes) {
+        hashes = new bytes32[](scaleClients.length);
+        for (uint256 i = 0; i < scaleClients.length; i++) hashes[i] = statsHash[scaleClients[i]];
+        return (scaleHash, scaleClients, hashes);
     }
 
     function onProbation(uint32 client) external view returns (bool) {

@@ -14,8 +14,9 @@ import torch
 
 from bcfl_ids import config as C
 from bcfl_ids.defences import gate_round, score_updates
-from bcfl_ids.ledger import InMemoryLedger
+from bcfl_ids.ledger import InMemoryLedger, sha256_hex
 from bcfl_ids.reverify import recheck_run
+from bcfl_ids.scaler import Scale, scale_bytes
 from bcfl_ids.simulator import run_simulation, weights_hash
 from bcfl_ids.storage import FileMismatch, FileMissing, IpfsClient, UpdateStore, cid_for, cid_from_hash, digest_of
 
@@ -35,7 +36,7 @@ def run(clients, tmp_path, **kw):
 
 
 def check(result, ledger, store):
-    return recheck_run(result["config"], ledger.entries, ledger.models, result["sizes"], store)
+    return recheck_run(result["config"], ledger.entries, ledger.models, result["sizes"], store, ledger.scale)
 
 
 def test_address_is_the_on_chain_hash_reencoded():
@@ -88,7 +89,8 @@ def test_fog_records_name_the_node(clients, tmp_path):
 def test_honest_run_rechecks_clean_with_every_defence(clients, tmp_path, defence):
     outcome = check(*run(clients, tmp_path, attack="sign_flip", n_attackers=3, defence=defence))
     assert outcome["valid"], outcome["problems"]
-    assert outcome["files_checked"] == 3 * 10 and all(r["model"] == "matches" for r in outcome["rounds"])
+    assert outcome["scale"] == "matches"
+    assert outcome["files_checked"] == 3 * 10 + 10 and all(r["model"] == "matches" for r in outcome["rounds"])
 
 
 def test_storing_files_does_not_change_the_result(clients, tmp_path):
@@ -166,7 +168,34 @@ def test_full_run_rechecks_from_a_real_ipfs_node(clients, ipfs_node, tmp_path):
     store = UpdateStore(tmp_path / "unused", IpfsClient(ipfs_node))
     ledger = InMemoryLedger()
     result = run_simulation(clients, cfg(attack="sign_flip", n_attackers=3, defence="fog"), ledger=ledger, store=store)
-    assert store.ipfs_files == 3 * 10 and store.local_files == 0
+    assert store.ipfs_files == 3 * 10 + 10 and store.local_files == 0
     assert not (tmp_path / "unused").exists()
     outcome = check(result, ledger, store)
     assert outcome["valid"], outcome["problems"]
+
+
+def test_a_scale_the_statistics_do_not_give_is_caught(clients, tmp_path):
+    result, ledger, store = run(clients, tmp_path, rounds=2, defence="proposed")
+    honest = dict(ledger.scale)
+    wrong = Scale(result["scale"].mean + 0.5, result["scale"].std)      # the server publishes another scale
+    store.put(scale_bytes(wrong))
+    ledger.scale = {**honest, "scale_hash": sha256_hex(scale_bytes(wrong))}
+    outcome = check(result, ledger, store)
+    assert outcome["scale"] == "differs" and not outcome["valid"] and "feature scale" in outcome["problems"][0]["problem"]
+
+    ledger.scale = {**honest, "stats": {c: h for c, h in honest["stats"].items() if c != 4}}     # or leaves a device out
+    outcome = check(result, ledger, store)
+    assert outcome["scale"] == "differs" and outcome["problems"][0]["client"] == 4
+
+    ledger.scale = honest
+    (tmp_path / "updates" / cid_from_hash(honest["stats"][2])).unlink()
+    outcome = check(result, ledger, store)
+    assert outcome["scale"] == "not checked" and "missing" in outcome["problems"][0]["problem"]
+    ledger.scale = None
+    assert check(result, ledger, store)["scale"] == "missing"
+
+
+@pytest.mark.parametrize("defence", ["fedavg", "proposed"])
+def test_the_scale_is_recomputed_the_way_the_defence_builds_it(clients, tmp_path, defence):
+    outcome = check(*run(clients, tmp_path, rounds=1, defence=defence, attack="scaler_poison", n_attackers=3))
+    assert outcome["scale"] == "matches", outcome["problems"]

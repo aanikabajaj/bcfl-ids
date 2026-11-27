@@ -17,6 +17,7 @@ from bcfl_ids.chain import DEFAULT_RPC, chain_available
 from bcfl_ids.config import ATTACK_INFO, CLASSES, DEFENCE_LABELS, DEFENCES, DEVICES, FOG_GROUPS, FOG_OF, NUM_FEATURES, ROOT
 from bcfl_ids.ledger import sha256_hex
 from bcfl_ids.reverify import recheck_run
+from bcfl_ids.scaler import Scale, scale_bytes
 from bcfl_ids.storage import FileMismatch, FileMissing, cid_from_hash, cid_for
 
 from .state import Bundle, Manager, Run, load_results
@@ -291,6 +292,11 @@ def _final_model(run: Run) -> dict:
     return {"round": latest["round"], "model_hash": latest["model_hash"], "cid": cid, "data": data}
 
 
+def _scale_matches(run: Run, scale: Scale) -> bool:
+    anchored = _read_ledger(lambda: run.ledger.scale)
+    return anchored is not None and sha256_hex(scale_bytes(scale)) == anchored["scale_hash"]
+
+
 @app.get("/api/audit/{run_id}")
 def audit_overview(run_id: str) -> dict:
     run = _finished_run(run_id)
@@ -321,8 +327,8 @@ def audit_overview(run_id: str) -> dict:
 @app.post("/api/audit/{run_id}/recheck")
 def audit_recheck(run_id: str) -> dict:
     run = _finished_run(run_id)
-    entries, models = _read_ledger(lambda: (run.ledger.entries, run.ledger.models))
-    return {**recheck_run(run.config, entries, models, run.sizes, manager.store), "chain_records_check": manager.audit_run(run)["valid"]}
+    entries, models, scale = _read_ledger(lambda: (run.ledger.entries, run.ledger.models, run.ledger.scale))
+    return {**recheck_run(run.config, entries, models, run.sizes, manager.store, scale), "chain_records_check": manager.audit_run(run)["valid"]}
 
 
 @app.post("/api/audit/{run_id}/swap")
@@ -350,6 +356,8 @@ def model_file(run_id: str) -> Response:
     run = _finished_run(run_id)
     final = _final_model(run)
     weights = np.frombuffer(final["data"], dtype=np.float32)
+    if not _scale_matches(run, run.scale):
+        raise HTTPException(409, "The feature scale does not match its on-chain hash, so the model will not be served")
     meta = {"run": run.id, "round": final["round"], "model_hash": final["model_hash"], "cid": final["cid"], "defence": run.config["defence"], "attack": run.config["attack"], "n_attackers": run.config["n_attackers"], "ledger": run.ledger.backend, "contract": getattr(run.ledger, "address", None), "architecture": [NUM_FEATURES, 128, 64, len(CLASSES)]}
     buffer = io.BytesIO()
     np.savez_compressed(buffer, weights=weights, mean=run.scale.mean, std=run.scale.std, features=np.array(bundle.features), classes=np.array(CLASSES), meta=np.array(json.dumps(meta)))
@@ -358,7 +366,7 @@ def model_file(run_id: str) -> Response:
 
 @app.post("/api/model/{run_id}/check")
 async def model_check(run_id: str, request: Request) -> dict:
-    """Does an uploaded model package hold exactly the weights recorded on the chain?"""
+    """Does an uploaded model package hold exactly the weights and feature scale recorded on the chain?"""
     run = _finished_run(run_id)
     body = await request.body()
     if not body or len(body) > 5_000_000:
@@ -366,12 +374,14 @@ async def model_check(run_id: str, request: Request) -> dict:
     try:
         with np.load(io.BytesIO(body), allow_pickle=False) as package:
             weights = package["weights"].astype(np.float32).tobytes()
+            scale = Scale(package["mean"].astype(np.float64), package["std"].astype(np.float64))
     except Exception as exc:
         raise HTTPException(422, "That is not a model package from this dashboard") from exc
     models = _read_ledger(lambda: run.ledger.models)
     computed = sha256_hex(weights)
     expected = models[-1]["model_hash"] if models else None
-    return {"matches": computed == expected, "computed": computed, "on_chain": expected, "cid": cid_for(weights)}
+    scale_matches = _scale_matches(run, scale)
+    return {"matches": computed == expected and scale_matches, "weights_match": computed == expected, "scale_matches": scale_matches, "computed": computed, "on_chain": expected, "cid": cid_for(weights)}
 
 
 @app.get("/api/results")

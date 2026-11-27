@@ -73,7 +73,7 @@ To present it, follow [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md). It has the walkt
 3. **Trust gate:** each update is checked for direction and size against the typical update, and each device carries a reputation score.
 4. **Aggregation:** the updates that pass are combined with a trimmed mean.
 5. **Audit:** every verdict is written to a smart contract, so later tampering with the off-chain records can be detected.
-6. **Update store:** every update and global model is stored by the hash on the chain, on a private IPFS node. A re-check recomputes the decisions from those files, which also catches a server that lied when it wrote to the chain.
+6. **Update store:** every update and global model is stored by the hash on the chain, on a private IPFS node. A re-check recomputes the decisions from those files, which also catches a server that lied when it wrote to the chain. The shared feature scale and each device's statistics are anchored too, so the re-check recomputes the scale.
 7. **Explanation:** Integrated Gradients shows which traffic features drove each alert.
 8. **Download:** the final model can be downloaded with its scale and checked against its on-chain hash. The package holds no traffic data.
 
