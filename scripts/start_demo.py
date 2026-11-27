@@ -21,6 +21,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LOGS = ROOT / "runtime"
 RPC_PORT = 8545
+IPFS_API_PORT = 5901
+IPFS_GATEWAY_PORT = 8901
+IPFS_BINARY = ROOT / "tools" / "ipfs" / ("ipfs.exe" if os.name == "nt" else "ipfs")
 
 
 def port_open(port: int) -> bool:
@@ -72,6 +75,37 @@ def start_chain(procs: list) -> None:
         print("Chain: did not start in 45 s (see runtime/chain.log). Using the local ledger.")
 
 
+def start_ipfs(procs: list) -> None:
+    """Start a private IPFS node with no network access. Without one, files go to a local folder."""
+    if port_open(IPFS_API_PORT):
+        print(f"IPFS: already running on port {IPFS_API_PORT}")
+        return
+    if not IPFS_BINARY.exists():
+        print("IPFS: NOT installed, so update files go to a local folder. Run: python scripts/install_ipfs.py")
+        return
+    repo = LOGS / "ipfs-repo"
+    env = {**os.environ, "IPFS_PATH": str(repo)}
+
+    def ipfs(*args: str) -> None:
+        subprocess.run([str(IPFS_BINARY), *args], env=env, check=True, capture_output=True, timeout=60)
+
+    try:
+        if not (repo / "config").exists():
+            ipfs("init", "--profile=test")
+            ipfs("config", "Addresses.API", f"/ip4/127.0.0.1/tcp/{IPFS_API_PORT}")
+            ipfs("config", "Addresses.Gateway", f"/ip4/127.0.0.1/tcp/{IPFS_GATEWAY_PORT}")
+        ipfs("repo", "gc")  # Runs do not survive a restart, so their files need not either.
+        log = open(LOGS / "ipfs.log", "w")
+        procs.append(subprocess.Popen([str(IPFS_BINARY), "daemon", "--offline"], env=env, stdout=log, stderr=subprocess.STDOUT))
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"IPFS: could not start ({exc}). Update files go to a local folder.")
+        return
+    if wait_for(lambda: port_open(IPFS_API_PORT), 30):
+        print(f"IPFS: private node on port {IPFS_API_PORT}, no network access")
+    else:
+        print("IPFS: did not start in 30 s (see runtime/ipfs.log). Update files go to a local folder.")
+
+
 def stop_all(procs: list) -> None:
     for p in procs:
         if p.poll() is None:
@@ -99,10 +133,14 @@ def main() -> None:
 
     LOGS.mkdir(exist_ok=True)
     os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")  # macOS: numpy and torch may each bring an OpenMP
+    os.environ.setdefault("BCFL_IPFS_API", f"http://127.0.0.1:{IPFS_API_PORT}")
+    shutil.rmtree(LOGS / "updates", ignore_errors=True)  # Runs do not survive a restart.
     procs: list = []
+    ipfs_procs: list = []
     try:
         if not args.no_chain:
             start_chain(procs)
+        start_ipfs(ipfs_procs)
         port = free_port(args.port)
         log = open(LOGS / "api.log", "w")
         api = subprocess.Popen([sys.executable, "-m", "uvicorn", "backend.app:app", "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning"], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
@@ -125,10 +163,14 @@ def main() -> None:
                 restarted: list = []
                 start_chain(restarted)
                 procs[:0] = restarted
+            if ipfs_procs and ipfs_procs[0].poll() is not None and not port_open(IPFS_API_PORT):
+                print("The IPFS node stopped. Restarting it.", flush=True)
+                ipfs_procs.clear()
+                start_ipfs(ipfs_procs)
     except KeyboardInterrupt:
         print("\nStopping.")
     finally:
-        stop_all(procs)
+        stop_all(procs + ipfs_procs)
 
 
 if __name__ == "__main__":

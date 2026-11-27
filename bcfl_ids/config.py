@@ -63,6 +63,7 @@ class Defence:
     gate: bool = False  # reject updates that fail the cosine / norm-ratio checks
     reputation: bool = False  # keep clients on probation out of the aggregate
     robust_scaler: bool = False  # robust aggregation of the shared feature statistics
+    fog: bool = False  # run the gate separately on each fog node's devices, not on all devices at once
 
 
 DEFENCES = {
@@ -74,7 +75,12 @@ DEFENCES = {
     "gate_rep": Defence("gate_rep", gate=True, reputation=True),
     "gate_trim": Defence("gate_trim", agg="trimmed", gate=True),
     "proposed": Defence("proposed", agg="trimmed", gate=True, reputation=True, robust_scaler=True),
+    "fog": Defence("fog", agg="trimmed", gate=True, reputation=True, robust_scaler=True, fog=True),
 }
+
+# Fog node -> the devices it serves. Each node gates its own devices and forwards what passes.
+FOG_GROUPS = {"A": (1, 2, 3), "B": (4, 5, 6), "C": (7, 8, 9)}
+FOG_OF = {device: fog for fog, devices in FOG_GROUPS.items() for device in devices}
 
 DEFENCE_LABELS = {
     "fedavg": "No defence (FedAvg)",
@@ -85,6 +91,7 @@ DEFENCE_LABELS = {
     "gate_rep": "Trust gate + reputation",
     "gate_trim": "Trust gate + trimmed mean",
     "proposed": "Proposed (full stack)",
+    "fog": "Fog nodes + full stack",
 }
 
 ATTACK_INFO = {
@@ -118,6 +125,7 @@ class SimConfig:
     cos_min: float = 0.1  # calibrated on validation data, see calibration.json
     ratio_max: float = 2.0  # update size / median update size; honest updates stay below 1.35 on validation data
     attacker_ids: list[int] = field(default_factory=list)  # chosen from the seed when empty
+    dishonest_server: bool = False  # demo: the server records attackers' failed updates as clean ones
 
     def to_dict(self) -> dict:
         return asdict(self)

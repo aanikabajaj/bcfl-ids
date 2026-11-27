@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import threading
 import time
 import traceback
@@ -13,13 +14,14 @@ import numpy as np
 import torch
 
 from bcfl_ids.chain import ChainLedger, audit, chain_available
-from bcfl_ids.config import CLASSES, DEFENCE_LABELS, DEMO_DIR, RESULTS_DIR, SimConfig
+from bcfl_ids.config import CLASSES, DEFENCE_LABELS, DEMO_DIR, RESULTS_DIR, RUNTIME_DIR, SimConfig
 from bcfl_ids.data import signed_log
 from bcfl_ids.explain import attack_score, integrated_gradients, parse_feature
 from bcfl_ids.ledger import InMemoryLedger
 from bcfl_ids.model import Detector, load_flat
 from bcfl_ids.scaler import Scale
 from bcfl_ids.simulator import ClientData, run_simulation
+from bcfl_ids.storage import DEFAULT_IPFS_API, IpfsClient, UpdateStore
 
 
 class Bundle:
@@ -104,6 +106,8 @@ class Run:
     ledger: object | None = None
     backend: str | None = None
     tampered: bool = False
+    sizes: dict | None = None
+    scale: Scale | None = None
     started: float | None = None
     elapsed: float | None = None
 
@@ -117,19 +121,20 @@ class Manager:
         self.active_job: dict | None = None
         self.lock = threading.Lock()
         self.stop_flag = threading.Event()
+        self.store = UpdateStore(RUNTIME_DIR / "updates", IpfsClient(os.environ.get("BCFL_IPFS_API", DEFAULT_IPFS_API)))
 
     def busy(self) -> bool:
         return self.active_job is not None and self.active_job["status"] == "running"
 
-    def start(self, attack: str, n_attackers: int, defence: str, rounds: int, seed: int, compare: bool) -> dict:
+    def start(self, attack: str, n_attackers: int, defence: str, rounds: int, seed: int, compare: bool, dishonest_server: bool = False) -> dict:
         with self.lock:
             if self.busy():
                 raise RuntimeError("A simulation is already running")
-            defences = ["fedavg", "proposed"] if compare else [defence]
+            defences = ["fedavg", "proposed" if defence == "fedavg" else defence] if compare else [defence]
             runs = []
             for name in defences:
                 run_id = uuid.uuid4().hex[:10]
-                cfg = SimConfig(attack=attack, n_attackers=n_attackers, defence=name, rounds=rounds, seed=seed, batch_size=128)
+                cfg = SimConfig(attack=attack, n_attackers=n_attackers, defence=name, rounds=rounds, seed=seed, batch_size=128, dishonest_server=dishonest_server and name != "fedavg")
                 run = Run(run_id, cfg.to_dict(), DEFENCE_LABELS[name])
                 self.runs[run_id] = run
                 self.order.append(run_id)
@@ -166,10 +171,12 @@ class Manager:
             def on_round(row: dict) -> None:
                 run.rounds.append(row)
 
-            result = run_simulation(self.bundle.clients, cfg, ledger=ledger, on_round=on_round, should_stop=self.stop_flag.is_set)
+            result = run_simulation(self.bundle.clients, cfg, ledger=ledger, store=self.store, on_round=on_round, should_stop=self.stop_flag.is_set)
             run.records = result["records"]
             run.original_records = copy.deepcopy(result["records"])
             run.final = result["final"]
+            run.sizes = result["sizes"]
+            run.scale = result["scale"]
             run.summary = {
                 "false_reject_rate": result["false_reject_rate"],
                 "attacker_reject_rate": result["attacker_reject_rate"],

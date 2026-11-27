@@ -1,18 +1,23 @@
 """REST API and static hosting for the dashboard. Binds to localhost only; see scripts/start_demo.py."""
 from __future__ import annotations
 
+import io
+import json
 import os
 from pathlib import Path
 
 import numpy as np
 import torch
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from bcfl_ids.chain import DEFAULT_RPC, chain_available
-from bcfl_ids.config import ATTACK_INFO, CLASSES, DEFENCE_LABELS, DEFENCES, DEVICES, NUM_FEATURES, ROOT
+from bcfl_ids.config import ATTACK_INFO, CLASSES, DEFENCE_LABELS, DEFENCES, DEVICES, FOG_GROUPS, FOG_OF, NUM_FEATURES, ROOT
+from bcfl_ids.ledger import sha256_hex
+from bcfl_ids.reverify import recheck_run
+from bcfl_ids.storage import FileMismatch, FileMissing, cid_from_hash, cid_for
 
 from .state import Bundle, Manager, Run, load_results
 
@@ -39,6 +44,7 @@ class SimulationRequest(BaseModel):
     rounds: int = Field(10, ge=1, le=30)
     seed: int = Field(1, ge=0, le=1_000_000)
     compare: bool = False
+    dishonest_server: bool = False
 
     @field_validator("attack")
     @classmethod
@@ -109,6 +115,7 @@ def status() -> dict:
     return {
         "ok": True,
         "chain": _chain_status(),
+        "storage": manager.store.status(),
         "model": bundle.meta,
         "simulation_running": manager.busy(),
         "runs": len(manager.runs),
@@ -122,6 +129,7 @@ def options() -> dict:
         "defences": [{"id": k, "label": DEFENCE_LABELS[k]} for k in DEFENCES],
         "devices": [{"id": k, "name": v[0]} for k, v in DEVICES.items()],
         "classes": list(CLASSES),
+        "fog_groups": FOG_GROUPS,
     }
 
 
@@ -131,7 +139,7 @@ def start_simulation(req: SimulationRequest) -> dict:
     if req.attack != "none" and n == 0:
         raise HTTPException(422, "Choose at least one attacker, or pick 'none' as the attack")
     try:
-        return manager.start(req.attack, n, req.defence, req.rounds, req.seed, req.compare)
+        return manager.start(req.attack, n, req.defence, req.rounds, req.seed, req.compare, req.dishonest_server)
     except RuntimeError as exc:
         raise HTTPException(409, str(exc)) from exc
 
@@ -265,6 +273,105 @@ def chain_restore(run_id: str) -> dict:
     run.records = [dict(r) for r in run.original_records]
     run.tampered = False
     return {"restored": True}
+
+
+def _final_model(run: Run) -> dict:
+    """The last anchored model, read from the store and checked against its on-chain hash."""
+    models = _read_ledger(lambda: run.ledger.models)
+    if not models:
+        raise HTTPException(409, "This run recorded no global model")
+    latest = models[-1]
+    cid = cid_from_hash(latest["model_hash"])
+    try:
+        data = manager.store.get(cid)
+    except FileMismatch as exc:
+        raise HTTPException(409, "The stored model does not match its on-chain hash, so it will not be served") from exc
+    except FileMissing as exc:
+        raise HTTPException(409, "The stored model is gone. The local store is cleared when the demo restarts, so run a new simulation.") from exc
+    return {"round": latest["round"], "model_hash": latest["model_hash"], "cid": cid, "data": data}
+
+
+@app.get("/api/audit/{run_id}")
+def audit_overview(run_id: str) -> dict:
+    run = _finished_run(run_id)
+    entries = _read_ledger(lambda: run.ledger.entries)
+    models = _read_ledger(lambda: run.ledger.models)
+    files = []
+    for entry in entries:
+        cid = cid_from_hash(entry["update_hash"])
+        try:
+            where = manager.store.read(cid)[1]
+        except (FileMismatch, FileMissing) as exc:
+            where = "swapped" if isinstance(exc, FileMismatch) else "missing"
+        files.append({"round": entry["round"], "client": entry["client"], "accepted": entry["accepted"], "cid": cid, "where": where})
+    info = None
+    try:
+        final = _final_model(run)
+        info = {"round": final["round"], "model_hash": final["model_hash"], "cid": final["cid"], "size": len(final["data"])}
+    except HTTPException as exc:
+        info = {"error": exc.detail}
+    return {
+        "backend": run.ledger.backend, "storage": manager.store.status(), "fog_mode": DEFENCES[run.config["defence"]].fog,
+        "dishonest_server": run.config.get("dishonest_server", False), "config": run.config, "attackers": (run.summary or {}).get("attackers", []),
+        "files": files, "models": len(models), "model": info, "swapped": len(manager.store.swapped),
+        "fog_groups": FOG_GROUPS, "fog_of": {str(k): v for k, v in FOG_OF.items()},
+    }
+
+
+@app.post("/api/audit/{run_id}/recheck")
+def audit_recheck(run_id: str) -> dict:
+    run = _finished_run(run_id)
+    entries, models = _read_ledger(lambda: (run.ledger.entries, run.ledger.models))
+    return {**recheck_run(run.config, entries, models, run.sizes, manager.store), "chain_records_check": manager.audit_run(run)["valid"]}
+
+
+@app.post("/api/audit/{run_id}/swap")
+def audit_swap(run_id: str) -> dict:
+    """Serve a different file for one update, as a dishonest operator might."""
+    run = _finished_run(run_id)
+    entries = _read_ledger(lambda: run.ledger.entries)
+    entry = entries[len(entries) // 2]
+    cid = cid_from_hash(entry["update_hash"])
+    data = bytearray(manager.store.get(cid))
+    data[:4] = b"\x00\x00\x80\x3f"
+    manager.store.swapped[cid] = bytes(data)
+    return {"round": entry["round"], "client": entry["client"]}
+
+
+@app.post("/api/audit/restore")
+def audit_restore() -> dict:
+    manager.store.swapped.clear()
+    return {"restored": True}
+
+
+@app.get("/api/model/{run_id}/file")
+def model_file(run_id: str) -> Response:
+    """A verified model package: weights, scale and labels. It never contains traffic data."""
+    run = _finished_run(run_id)
+    final = _final_model(run)
+    weights = np.frombuffer(final["data"], dtype=np.float32)
+    meta = {"run": run.id, "round": final["round"], "model_hash": final["model_hash"], "cid": final["cid"], "defence": run.config["defence"], "attack": run.config["attack"], "n_attackers": run.config["n_attackers"], "ledger": run.ledger.backend, "contract": getattr(run.ledger, "address", None), "architecture": [NUM_FEATURES, 128, 64, len(CLASSES)]}
+    buffer = io.BytesIO()
+    np.savez_compressed(buffer, weights=weights, mean=run.scale.mean, std=run.scale.std, features=np.array(bundle.features), classes=np.array(CLASSES), meta=np.array(json.dumps(meta)))
+    return Response(buffer.getvalue(), media_type="application/octet-stream", headers={"Content-Disposition": f'attachment; filename="bcfl-ids-model-{run.id}.npz"'})
+
+
+@app.post("/api/model/{run_id}/check")
+async def model_check(run_id: str, request: Request) -> dict:
+    """Does an uploaded model package hold exactly the weights recorded on the chain?"""
+    run = _finished_run(run_id)
+    body = await request.body()
+    if not body or len(body) > 5_000_000:
+        raise HTTPException(422, "Upload a model package of at most 5 MB")
+    try:
+        with np.load(io.BytesIO(body), allow_pickle=False) as package:
+            weights = package["weights"].astype(np.float32).tobytes()
+    except Exception as exc:
+        raise HTTPException(422, "That is not a model package from this dashboard") from exc
+    models = _read_ledger(lambda: run.ledger.models)
+    computed = sha256_hex(weights)
+    expected = models[-1]["model_hash"] if models else None
+    return {"matches": computed == expected, "computed": computed, "on_chain": expected, "cid": cid_for(weights)}
 
 
 @app.get("/api/results")

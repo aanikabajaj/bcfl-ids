@@ -74,6 +74,7 @@
     document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === name)));
     document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== `view-${name}`; });
     if (name === "chain") refreshRunList();
+    if (name === "fog") refreshFog();
     if (name === "results") renderResults();
     if (name === "explain") renderExplain();
     if (name === "overview") renderOverview();
@@ -100,6 +101,9 @@
       const pill = $("chainPill");
       pill.textContent = s.chain.connected ? "Chain: connected" : "Chain: offline, using local ledger";
       pill.className = `pill ${s.chain.connected ? "ok" : "off"}`;
+      const ipfs = $("ipfsPill");
+      ipfs.textContent = s.storage.connected ? "IPFS: private node" : "IPFS: offline, using local folder";
+      ipfs.className = `pill ${s.storage.connected ? "ok" : "off"}`;
       if (!$("banner").textContent.startsWith("A simulation") && $("banner").textContent.includes("not responding")) banner("");
     } catch (err) {
       $("chainPill").textContent = "Server: offline";
@@ -145,7 +149,8 @@
     const none = attack === "none";
     $("labN").disabled = none;
     $("labDesc").textContent = state.options.attacks.find((a) => a.id === attack)?.description || "";
-    $("labDefence").disabled = $("labCompare").checked;
+    $("labLie").disabled = none;
+    if (none) $("labLie").checked = false;
   }
   function labColors(run, index) {
     return run.config.defence === "fedavg" ? Charts.css("--series-2") : index === 0 && state.labRuns.length === 1 && run.config.defence !== "proposed" ? Charts.css("--series-3") : Charts.css("--series-1");
@@ -257,7 +262,8 @@
           const attackers = finished[0].summary.attackers;
           const note = attackers.length ? `Attackers: clients ${attackers.join(", ")}.` : "No attackers.";
           const where = finished[0].backend === "chain" ? "Trust records are on the local chain; open Blockchain audit to verify them." : "The chain was offline, so records went to the local in-memory ledger.";
-          $("labStatus").textContent = `Finished. ${note} ${where} Uses the small bundled demo sample, so values differ from the Evaluation tab.`;
+          const lied = finished.some((v) => v.config.dishonest_server) ? " The server lied on the chain in this run: Blockchain audit will still pass, and Fog and IPFS will catch it." : "";
+          $("labStatus").textContent = `Finished. ${note} ${where}${lied} Uses the small bundled demo sample, so values differ from the Evaluation tab.`;
         } else if (!failed) {
           $("labStatus").textContent = "Stopped.";
         }
@@ -285,6 +291,7 @@
       rounds: Number($("labRounds").value),
       seed: Number($("labSeed").value),
       compare: $("labCompare").checked,
+      dishonest_server: $("labLie").checked,
     };
     $("labRun").disabled = true;
     try {
@@ -496,6 +503,183 @@
     await api(`/api/chain/${state.chainRunId}/restore`, { method: "POST" });
     setVerdict("info", "Original records restored.", "Press Verify to confirm.");
     await loadChain();
+  }));
+
+  /* ---------- fog and IPFS ---------- */
+  function fogVerdict(kind, title, detail, id = "fogVerdict") {
+    const v = $(id);
+    v.hidden = false;
+    v.className = `verdict ${kind}`;
+    v.textContent = title;
+    if (detail) v.appendChild(make("small", "", detail));
+  }
+  const whereLabel = { ipfs: "IPFS node", local: "Local folder", swapped: "Swapped file", missing: "Missing" };
+  function drawFogMeasured() {
+    const body = document.querySelector("#fogMeasured tbody");
+    body.textContent = "";
+    const spread = (state.results?.fog_eval?.cells || []).filter((c) => c.attack !== "none").map((c) => ({ ...c, placement: "one per node" }));
+    const cells = [...spread, ...(state.results?.fog_crowded?.cells || [])];
+    const keys = [...new Set(cells.map((c) => `${c.attack}|${c.placement}`))];
+    for (const key of keys) {
+      const group = cells.filter((c) => `${c.attack}|${c.placement}` === key);
+      const central = group.find((c) => c.defence === "proposed");
+      const fog = group.find((c) => c.defence === "fog");
+      if (!central || !fog) continue;
+      body.appendChild(row([{ text: pretty(fog.attack) }, { text: fog.placement }, { text: num(central.macro_f1), cls: "num" }, { text: num(fog.macro_f1), cls: "num" }, { text: pct(central.attacker_reject_rate, 0), cls: "num" }, { text: pct(fog.attacker_reject_rate, 0), cls: "num" }, { text: pct(fog.false_reject_rate, 0), cls: "num" }]));
+    }
+  }
+  async function refreshFog() {
+    drawFogMeasured();
+    const runs = await api("/api/simulations").catch(() => []);
+    const usable = runs.filter((r) => r.status === "finished");
+    const previous = state.fogRunId;
+    fillSelect($("fogRun"), usable.map((r) => ({ value: r.id, label: `${pretty(r.attack)} (${r.n_attackers} attackers), ${r.label}` })), previous);
+    const hasRuns = usable.length > 0;
+    for (const id of ["fogRecheck", "fogSwap", "fogRestore", "fogCheckFile"]) $(id).disabled = !hasRuns;
+    $("fogDownload").setAttribute("aria-disabled", String(!hasRuns));
+    if (!hasRuns) {
+      fogVerdict("info", "No finished run yet.", "Run a simulation in the Attack lab first. For fog nodes, choose the defence Fog nodes + full stack.");
+      for (const id of ["fogTiles", "fogNodes", "fogModel"]) $(id).textContent = "";
+      document.querySelector("#fogFiles tbody").textContent = "";
+      return;
+    }
+    if (!usable.some((r) => r.id === previous)) {
+      state.fogRunId = usable.find((r) => r.label.startsWith("Fog"))?.id || usable.find((r) => r.label.startsWith("Proposed"))?.id || usable[0].id;
+      $("fogRun").value = state.fogRunId;
+      fogVerdict("info", "Ready.", "Re-check fetches every stored update by its on-chain hash, reruns the gate and aggregation, and compares the outcome with the chain.");
+    }
+    await loadFog();
+  }
+  function resetRecheck() {
+    const body = document.querySelector("#fogRecheckTable tbody");
+    body.textContent = "";
+    const tr = document.createElement("tr");
+    const td = make("td", "muted", "Press Re-check to fill this in.");
+    td.colSpan = 4;
+    tr.appendChild(td);
+    body.appendChild(tr);
+  }
+  async function loadFog() {
+    const [data, view] = await Promise.all([api(`/api/audit/${state.fogRunId}`), api(`/api/simulations/${state.fogRunId}`)]);
+    state.fogData = data;
+    state.fogView = view;
+    const tiles = $("fogTiles");
+    tiles.textContent = "";
+    const inIpfs = data.files.filter((f) => f.where === "ipfs").length;
+    tile(tiles, "Update store", data.storage.connected ? "Private IPFS node" : "Local folder", data.storage.connected ? `Kubo ${data.storage.version}, no network access` : "start the IPFS node to use it; addresses stay the same", true);
+    tile(tiles, "Update files", String(data.files.length), `${inIpfs} on IPFS, ${data.files.length - inIpfs} elsewhere`);
+    tile(tiles, "Gating", data.fog_mode ? "3 fog nodes" : "Central", data.fog_mode ? "each gates its own 3 devices" : "one gate over all 9 devices", true);
+    tile(tiles, "Trust ledger", data.backend === "chain" ? "Blockchain" : "In-memory", data.backend === "chain" ? "hashes read from the contract" : "the chain was offline for this run", true);
+    if (data.dishonest_server) tile(tiles, "Server behaviour", "Lying", "this run wrote false verdicts on purpose", true);
+    const rounds = view.rounds.map((r) => r.round);
+    fillSelect($("fogRound"), rounds.map((r) => ({ value: r, label: `Round ${r}` })), rounds[rounds.length - 1]);
+    drawFogNodes();
+
+    const names = Object.fromEntries(state.options.devices.map((d) => [d.id, d.name]));
+    const model = $("fogModel");
+    model.textContent = "";
+    const download = $("fogDownload");
+    if (data.model && !data.model.error) {
+      for (const [k, v] of [["From round", data.model.round], ["Size", `${(data.model.size / 1024).toFixed(0)} KB of weights`], ["On-chain hash", short(data.model.model_hash)], ["IPFS address", short(data.model.cid)]]) {
+        const kv = make("div", "kv");
+        kv.appendChild(make("span", "", k));
+        kv.appendChild(make("b", "", String(v)));
+        model.appendChild(kv);
+      }
+      download.href = `/api/model/${state.fogRunId}/file`;
+      download.setAttribute("aria-disabled", "false");
+    } else {
+      model.appendChild(make("p", "muted", data.model?.error || "No model available."));
+      download.removeAttribute("href");
+      download.setAttribute("aria-disabled", "true");
+    }
+    $("fogFilesSub").textContent = `${data.files.length} updates, one per client per round`;
+    const body = document.querySelector("#fogFiles tbody");
+    body.textContent = "";
+    data.files.forEach((f) => {
+      const verdict = f.accepted ? make("span", "tag ok", "Accepted") : make("span", "tag bad", "Rejected");
+      const where = make("span", f.where === "ipfs" ? "tag ok" : f.where === "local" ? "tag warn" : "tag bad", whereLabel[f.where] || f.where);
+      body.appendChild(row([{ text: f.round, cls: "num" }, { text: names[f.client] }, { node: verdict }, { text: short(f.cid), cls: "mono", title: f.cid }, { node: where }]));
+    });
+  }
+  function drawFogNodes() {
+    const host = $("fogNodes");
+    host.textContent = "";
+    const data = state.fogData;
+    const round = state.fogView?.rounds.find((r) => r.round === Number($("fogRound").value));
+    if (!data || !round) return;
+    const names = Object.fromEntries(state.options.devices.map((d) => [d.id, d.name]));
+    $("fogSub").textContent = data.fog_mode ? "each node gates only its own devices, then forwards what passes" : "this run used one central gate; shown by group for comparison. Choose Fog nodes + full stack in the Attack lab";
+    for (const [fog, devices] of Object.entries(data.fog_groups)) {
+      const clients = devices.map((d) => round.clients.find((c) => c.client === d));
+      const card = make("div", "fog-node");
+      const head = make("div", "head");
+      head.appendChild(make("span", "", `Fog node ${fog}`));
+      head.appendChild(make("span", "muted", `${clients.filter((c) => c.included).length} of ${clients.length} forwarded`));
+      card.appendChild(head);
+      for (const c of clients) {
+        const line = make("div", "fog-device");
+        const left = make("span", "", names[c.client]);
+        left.appendChild(make("small", "", `${c.malicious ? "Simulated attacker, " : ""}cosine ${num(c.cosine)}, size ${num(c.norm_ratio, 2)}`));
+        line.appendChild(left);
+        line.appendChild(c.included ? make("span", "tag ok", "Forwarded") : c.on_probation ? make("span", "tag warn", "Probation") : make("span", "tag bad", "Rejected"));
+        card.appendChild(line);
+      }
+      host.appendChild(card);
+    }
+  }
+  $("fogRound").addEventListener("change", drawFogNodes);
+  $("fogRun").addEventListener("change", guard(async () => {
+    state.fogRunId = $("fogRun").value;
+    fogVerdict("info", "Ready.", "Re-check fetches every stored update by its on-chain hash, reruns the gate and aggregation, and compares the outcome with the chain.");
+    $("fogCheckResult").hidden = true;
+    resetRecheck();
+    await loadFog();
+  }));
+  $("fogRecheck").addEventListener("click", guard(async () => {
+    fogVerdict("info", "Re-checking…", "Fetching every stored update and rerunning the decisions.");
+    const res = await api(`/api/audit/${state.fogRunId}/recheck`, { method: "POST" });
+    const records = res.chain_records_check ? "The record check on Blockchain audit passes for this run." : "The record check on Blockchain audit also fails for this run.";
+    if (res.valid) {
+      fogVerdict("ok", `Verified: ${res.rounds_checked} rounds recomputed from ${res.files_checked} stored files give the same decisions and models.`, records);
+    } else {
+      const p = res.problems[0];
+      const who = p.client ? `Round ${p.round}, client ${p.client}` : `Round ${p.round}`;
+      fogVerdict("bad", `Re-check failed: ${res.problems.length} ${res.problems.length === 1 ? "problem" : "problems"} across ${res.rounds_checked} rounds.`, `${who}: ${p.problem}. ${records}`);
+    }
+    const body = document.querySelector("#fogRecheckTable tbody");
+    body.textContent = "";
+    res.rounds.forEach((r) => {
+      const differ = r.decisions_differ === null ? "n/a" : String(r.decisions_differ);
+      const model = make("span", r.model === "matches" ? "tag ok" : r.model === "differs" ? "tag bad" : "tag warn", r.model === "matches" ? "Matches" : r.model === "differs" ? "Differs" : "Not checked");
+      const tr = row([{ text: r.round, cls: "num" }, { text: `${r.files} of ${r.files_expected}`, cls: "num" }, { text: differ, cls: "num" }, { node: model }]);
+      if (r.decisions_differ || r.model !== "matches" || r.files !== r.files_expected) tr.classList.add("highlight");
+      body.appendChild(tr);
+    });
+    await loadFog();
+  }));
+  $("fogSwap").addEventListener("click", guard(async () => {
+    const res = await api(`/api/audit/${state.fogRunId}/swap`, { method: "POST" });
+    fogVerdict("info", `Now serving a different file for round ${res.round}, client ${res.client}.`, "A dishonest operator might do this. Now press Re-check.");
+    await loadFog();
+  }));
+  $("fogRestore").addEventListener("click", guard(async () => {
+    await api("/api/audit/restore", { method: "POST" });
+    fogVerdict("info", "Original files restored.", "Press Re-check to confirm.");
+    resetRecheck();
+    await loadFog();
+  }));
+  $("fogCheckFile").addEventListener("change", guard(async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const res = await api(`/api/model/${state.fogRunId}/check`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: await file.arrayBuffer() });
+      if (res.matches) fogVerdict("ok", "This file holds the weights recorded on the chain.", `SHA-256 ${short(res.computed)}`, "fogCheckResult");
+      else fogVerdict("bad", "This file does not match the chain.", `File ${short(res.computed)}, chain ${short(res.on_chain)}`, "fogCheckResult");
+    } catch (err) {
+      fogVerdict("bad", "Could not check this file.", err.message, "fogCheckResult");
+    }
+    e.target.value = "";
   }));
 
   /* ---------- evaluation ---------- */

@@ -1,7 +1,7 @@
 """Federated training loop with attacks, trust gate, reputation ledger and explanation records.
 
 All nine clients run in one process. The server logic is the same logic a networked deployment
-would run (see flower_app.py), but this form is fast and exactly repeatable for experiments.
+would run (see flower_app.py), but this form is fast and, for a given thread count, repeatable.
 """
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ import torch
 from torch import nn
 
 from . import attacks as atk
-from .config import DEFENCES, DEVICE_IDS, NUM_CLASSES, REP_PROBATION, SimConfig
-from .defences import GateVerdict, aggregate, score_updates
+from .config import DEFENCES, DEVICE_IDS, FOG_OF, NUM_CLASSES, REP_PROBATION, SimConfig
+from .defences import GateVerdict, apply_round, gate_round, is_included
 from .ledger import InMemoryLedger, canonical_hash, sha256_hex
 from .metrics import summarise
 from .model import Detector, initial_weights, load_flat, to_flat
@@ -87,14 +87,24 @@ def evaluate_cube(model: nn.Module, clients: list[ClientData], scale: Scale, chu
     return cube
 
 
+def update_bytes(w: torch.Tensor) -> bytes:
+    return w.numpy().astype(np.float32).tobytes()
+
+
 def weights_hash(w: torch.Tensor) -> str:
-    return sha256_hex(w.numpy().astype(np.float32).tobytes())
+    return sha256_hex(update_bytes(w))
+
+
+def falsify(verdicts: list[GateVerdict], devices: list[int], attackers: list[int]) -> list[GateVerdict]:
+    """Demo of a lying server: attackers' failed updates are recorded and used as if they were clean."""
+    return [GateVerdict(0.97, 1.02, True, 90, "within limits") if d in attackers and not v.passed else v for v, d in zip(verdicts, devices)]
 
 
 def run_simulation(
     clients: list[ClientData],
     cfg: SimConfig,
     ledger=None,
+    store=None,
     on_round: Callable[[dict], None] | None = None,
     should_stop: Callable[[], bool] | None = None,
     eval_every: int = 1,
@@ -147,10 +157,10 @@ def run_simulation(
                 updates[a] = crafted
 
         stack = torch.stack([updates[c.device] for c in clients])
-        verdicts = score_updates(stack, cfg.cos_min, cfg.ratio_max)
-        if not defence.gate:
-            # Without a gate the verdicts are still logged, but nothing is rejected.
-            verdicts = [GateVerdict(v.cosine, v.norm_ratio, True, max(v.score, 50), "gate disabled") for v in verdicts]
+        devices = [c.device for c in clients]
+        verdicts = gate_round(stack, devices, defence, cfg.cos_min, cfg.ratio_max)
+        if cfg.dishonest_server:
+            verdicts = falsify(verdicts, devices, attackers)
 
         keep = []
         round_records = []
@@ -158,10 +168,11 @@ def run_simulation(
             v = verdicts[i]
             rep_before = ledger.reputation(c.device)
             on_probation = defence.reputation and rep_before < REP_PROBATION
-            included = v.passed and not on_probation
+            included = is_included(v, defence, rep_before)
             record = {
                 "round": round_no,
                 "client": c.device,
+                "fog": FOG_OF[c.device] if defence.fog else None,
                 "cosine": v.cosine,
                 "norm_ratio": v.norm_ratio,
                 "score": v.score,
@@ -172,6 +183,8 @@ def run_simulation(
                 "update_hash": weights_hash(updates[c.device]),
             }
             record_hash = canonical_hash(record)
+            if store is not None:
+                store.put(update_bytes(updates[c.device]))
             entry = ledger.submit(round_no, c.device, v.score, record["update_hash"], record_hash)
             record = {**record, "record_hash": record_hash, "rep_before": entry["rep_before"], "rep_after": entry["rep_after"], "malicious": c.device in attackers}
             round_records.append(record)
@@ -184,14 +197,10 @@ def run_simulation(
                 honest_rounds += 1
                 false_rejects += not v.passed
 
-        if not keep:  # Every update failed: leave the global model unchanged this round.
-            step = torch.zeros_like(w)
-        else:
-            step = aggregate(stack[keep], sizes[keep], defence.agg, cfg.trim, cfg.krum_f)
-        w = w + step
-        if not torch.isfinite(w).all():  # A diverged model is a failed defence, not a crash.
-            w = torch.nan_to_num(w, nan=0.0, posinf=1e6, neginf=-1e6).clamp(-1e6, 1e6)
+        w = apply_round(w, stack, keep, sizes, defence, cfg.trim, cfg.krum_f)
         model_hash = weights_hash(w)
+        if store is not None:
+            store.put(update_bytes(w))
         ledger.anchor_model(round_no, model_hash)
         records.extend(round_records)
 
@@ -216,6 +225,7 @@ def run_simulation(
         "attacker_reject_rate": attacker_rejects / attacker_rounds if attacker_rounds else None,
         "weights": w,
         "scale": scale,
+        "sizes": {c.device: int(n) for c, n in zip(clients, sizes.tolist())},
         "elapsed_s": time.time() - started,
         "ledger_backend": ledger.backend,
     }

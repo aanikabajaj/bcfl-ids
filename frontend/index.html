@@ -22,10 +22,12 @@
     <button role="tab" data-view="detect" aria-selected="false">Detection</button>
     <button role="tab" data-view="explain" aria-selected="false">Explainability</button>
     <button role="tab" data-view="chain" aria-selected="false">Blockchain audit</button>
+    <button role="tab" data-view="fog" aria-selected="false">Fog and IPFS</button>
     <button role="tab" data-view="results" aria-selected="false">Evaluation</button>
   </nav>
   <div class="top-right">
     <span id="chainPill" class="pill" title="Local blockchain connection">Chain: checking</span>
+    <span id="ipfsPill" class="pill" title="Private IPFS node">IPFS: checking</span>
     <button id="themeBtn" class="ghost" type="button" aria-label="Switch light or dark theme">Theme</button>
   </div>
 </header>
@@ -69,6 +71,7 @@
       <label>Rounds<select id="labRounds"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
       <label>Seed<input id="labSeed" type="number" min="0" max="1000000" value="1"></label>
       <label class="check"><input id="labCompare" type="checkbox" checked>Compare with no defence</label>
+      <label class="check" title="Demo: the server records attackers' failed updates as clean, and uses them"><input id="labLie" type="checkbox">Server lies on the chain</label>
       <button id="labRun" class="primary" type="submit">Run simulation</button>
       <button id="labStop" class="ghost" type="button" hidden>Stop</button>
     </form>
@@ -157,6 +160,49 @@
     <div class="card">
       <h2>Why each client was trusted or rejected <span class="sub">off-chain record; its hash is on-chain</span></h2>
       <div class="table-wrap tall"><table id="chainRecords"><thead><tr><th class="num">Round</th><th>Client</th><th class="num">Cosine</th><th class="num">Norm ratio</th><th>Reason</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- FOG AND IPFS -->
+  <section id="view-fog" class="view" hidden>
+    <div class="filters">
+      <label>Run<select id="fogRun"></select></label>
+      <button id="fogRecheck" class="primary" type="button">Re-check decisions from stored files</button>
+      <button id="fogSwap" class="danger" type="button">Serve a swapped file</button>
+      <button id="fogRestore" class="ghost" type="button">Restore</button>
+    </div>
+    <div id="fogVerdict" class="verdict" aria-live="polite" hidden></div>
+    <div id="fogTiles" class="tiles row"></div>
+    <div class="card">
+      <h2>Fog nodes <span class="sub" id="fogSub"></span></h2>
+      <div class="filters fog-round"><label>Round<select id="fogRound"></select></label></div>
+      <div id="fogNodes" class="fog-grid"></div>
+      <p class="muted small">Fog nodes run as separate gate steps inside one process on this computer. They are not separate machines, and all of them are assumed honest.</p>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Re-check by round <span class="sub">recomputed from the stored files</span></h2>
+        <div class="table-wrap tall"><table id="fogRecheckTable"><thead><tr><th class="num">Round</th><th class="num">Files found</th><th class="num">Decisions that differ</th><th>Global model</th></tr></thead><tbody><tr><td colspan="4" class="muted">Press Re-check to fill this in.</td></tr></tbody></table></div>
+      </div>
+      <div class="card">
+        <h2>Download the model <span class="sub">weights and scale only, never traffic data</span></h2>
+        <div id="fogModel"></div>
+        <div class="filters fog-actions">
+          <a id="fogDownload" class="button-link" href="#" download>Download model</a>
+          <label>Check a downloaded file<input id="fogCheckFile" type="file" accept=".npz"></label>
+        </div>
+        <div id="fogCheckResult" class="verdict" aria-live="polite" hidden></div>
+        <p class="muted small">A match shows the file holds the weights recorded on the chain. It does not show the model is safe or suits new hardware: it has only seen these nine devices, and this run trained on the small demo sample.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Fog nodes compared with one central gate <span class="sub">measured, 3 attackers of 9, 3 seeds</span></h2>
+      <div class="table-wrap tall"><table id="fogMeasured"><thead><tr><th>Attack</th><th>Attackers placed</th><th class="num">Central macro F1</th><th class="num">Fog macro F1</th><th class="num">Central attackers rejected</th><th class="num">Fog attackers rejected</th><th class="num">Fog honest updates rejected</th></tr></thead><tbody></tbody></table></div>
+      <p class="muted small">Accuracy differences of about 0.03 or less are noise. When attackers share a fog node they control its median, so its gate stops rejecting them and can reject an honest device. The central trimmed mean then does the protecting.</p>
+    </div>
+    <div class="card">
+      <h2>Stored update files <span class="sub" id="fogFilesSub"></span></h2>
+      <div class="table-wrap tall"><table id="fogFiles"><thead><tr><th class="num">Round</th><th>Client</th><th>Verdict on chain</th><th>Address</th><th>Stored in</th></tr></thead><tbody></tbody></table></div>
     </div>
   </section>
 
