@@ -136,6 +136,7 @@ class ServerVolumeVote:
         self._recent: dict = {}                  # endpoint -> deque of (time, size) of the packets sent in the last window
         self._bytes: dict = {}
         self._last_over = -1e18
+        self.last_over: dict | None = None       # what exceeded its limit last, for the alert's explanation
 
     def push(self, times: np.ndarray, keys: np.ndarray, sent: np.ndarray, sizes: np.ndarray, quiet: np.ndarray) -> np.ndarray:
         """Rows in time order. `sent` marks device -> server packets; `quiet` is False where another vote already alerts."""
@@ -170,6 +171,7 @@ class ServerVolumeVote:
                     packets, volume = self.limits[key]
                     if len(recent) > packets or self._bytes[key] > volume:
                         self._last_over = t
+                        self.last_over = {"endpoint": int(key), "packets": len(recent), "bytes": int(self._bytes[key]), "packet_limit": int(packets), "byte_limit": int(volume)}
             out[i] = t - self._last_over < self.hold
         return out
 

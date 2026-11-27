@@ -129,20 +129,25 @@ class EdgeAgent:
         thr = self.threshold
         flags = errs > thr
         alert_raw = self.vote.push_many(times, flags)
+        rules = {"model": alert_raw}             # which rule raised each row, for the explanation shown with an alert
         if self.new_server_vote is not None:
             keys = self._keys(pkts)              # None until the device's own address is known
             if keys is not None:
-                alert_raw = alert_raw | self.new_server_vote.push(times, keys, flags, ~alert_raw)
+                rules["new_server"] = self.new_server_vote.push(times, keys, flags, ~alert_raw)
+                alert_raw = alert_raw | rules["new_server"]
         if self.server_volume_vote is not None:
             keys = self._keys(pkts)
             if keys is not None:
                 sent = np.fromiter((self._ip(p.src_ip) == self._me for p in pkts), dtype=bool, count=n)
                 sizes = np.fromiter((p.size for p in pkts), dtype=np.float64, count=n)
-                alert_raw = alert_raw | self.server_volume_vote.push(times, keys, sent, sizes, ~alert_raw)
+                rules["server_volume"] = self.server_volume_vote.push(times, keys, sent, sizes, ~alert_raw)
+                alert_raw = alert_raw | rules["server_volume"]
         if self.slow_vote is not None:
-            alert_raw = alert_raw | self.slow_vote.push_many(times, flags)
+            rules["slow"] = self.slow_vote.push_many(times, flags)
+            alert_raw = alert_raw | rules["slow"]
         if self.novelty_k is not None:
-            alert_raw = alert_raw | self._novelty(pkts, times)
+            rules["new_endpoint"] = self._novelty(pkts, times)
+            alert_raw = alert_raw | rules["new_endpoint"]
         alert = alert_raw
         if self.confirm_s > 0:
             # Confirmation delay: a run of positive votes is reported as an alert only after it has lasted `confirm_s` seconds.
@@ -215,7 +220,7 @@ class EdgeAgent:
         self.counters["packets"] += n
         self.counters["flagged"] += int(flags.sum())
         self._calibrate(errs[ok])
-        return {"t": times, "error": errs, "flag": flags, "alert": alert, "x": x, "extract_s": t1 - t0, "score_s": t2 - t1}
+        return {"t": times, "error": errs, "flag": flags, "alert": alert, "rules": rules, "x": x, "extract_s": t1 - t0, "score_s": t2 - t1}
 
     def _ip(self, s: str) -> int:
         """Address as an integer, the same value for the same address in every run (IPv4 as itself, anything else by checksum)."""

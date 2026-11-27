@@ -22,6 +22,7 @@ from bcfl_ids.config import ARTIFACTS_DIR, BENIGN, CLASSES, DEVICE_IDS
 
 from . import lab, operator_demo
 from .edge import EdgeAgent
+from .explain_alert import explain_alert
 from .federation import Coordinator, LiveFederation, ModelRegistry
 from .poison import MODES, PoisonedAgent
 from .rebaseline import operator_labels
@@ -302,7 +303,7 @@ class LabEngine:
                         j = int(onset[0])
                         self.counters["alerts"] += 1
                         events.append({"type": "alert", "device": d, "device_name": self.names[d], "true_family": CLASSES[int(y[j])] if y[j] >= 0 else "cooldown", "error": float(errs[j]),
-                                       "threshold": ag.threshold, "elapsed": round(t - lo, 2), "top_features": self.agents[d].scorer.top_features(res["x"][j])})
+                                       "threshold": ag.threshold, "elapsed": round(t - lo, 2), **explain_alert(ag, res, j)})
                     for s in sources[d].segments:                   # detection delay: first alert row inside each attack window
                         if isinstance(s, dict):                     # generated sources list their attacks as dicts
                             s = lab.Segment(s["kind"], s["start"], s["end"], s["intensity"])

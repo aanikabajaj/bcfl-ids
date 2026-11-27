@@ -156,7 +156,7 @@ class Run:
             print(f"agent {d} crashed ({type(exc).__name__}: {exc}); restarting it", flush=True)
             fresh = self._make_agent(d)
             if self.fed:
-                fresh.install(self.fed.coord.registry.load())
+                fresh.install(self.fed.coord.current_bundle())
             self.agents[d] = fresh
             return None
 

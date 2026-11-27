@@ -220,5 +220,23 @@ class BatchedChainLedger:
     def models(self) -> list[dict]:
         return self.mirror.models
 
+    def chain_model_hash(self, round_no: int, wait: float = 3.0) -> str | None:
+        """The model hash of `round_no` as the contract holds it, once this process's commit of it is confirmed; None until then or if the
+        chain cannot be read. Waits at most `wait` seconds."""
+        deadline = time.time() + wait
+        while True:
+            with self._lock:
+                done = any(c["round"] == round_no for c in self.commits)
+                queued = any(j["round"] == round_no for j in self._jobs)
+            if done and not queued and self.contract is not None:
+                try:
+                    h = self.contract.functions.modelHash(round_no).call().hex().removeprefix("0x")
+                except Exception:
+                    return None
+                return "0x" + h if h.strip("0") else None
+            if time.time() >= deadline or not self.online and self.failures:
+                return None
+            time.sleep(0.05)
+
     def info(self) -> dict:
         return self.status()

@@ -33,6 +33,10 @@ from .scoring import ModelBundle
 REGISTRY_DIR = ARTIFACTS_DIR / "registry"
 
 
+class ModelMismatch(Exception):
+    """A model file does not have the hash recorded for it on the ledger."""
+
+
 class ModelRegistry:
     """Versioned models on disk: registry/v1, v2, ... each with model.npz, meta.json, features.json. LATEST names the newest."""
 
@@ -92,6 +96,7 @@ class LiveFederation:
         self.rounds: list[dict] = []
         self.swaps: list[dict] = []
         self.errors: list[str] = []
+        self.verified: ModelBundle | None = None     # the last round's model, once its hash has been checked
 
     @property
     def busy(self) -> bool:
@@ -160,6 +165,17 @@ class LiveFederation:
         rec["failed_agents"] = failed + failed2
         return rec
 
+    def _checked_round(self, n: int) -> dict:
+        """A round, then the new model's hash check (in the worker thread, so waiting for the chain does not hold up packets)."""
+        rec = self._round(n)
+        self.verified = None
+        if rec.get("version"):
+            try:
+                self.verified, rec["hash_check"] = self.coord.verified_load(rec["version"])
+            except Exception as exc:               # unreadable or mismatching: do not install it
+                rec["rejected_model"] = str(exc)
+        return rec
+
     def poll(self, t: float) -> list[dict]:
         events: list[dict] = []
         if self.future is not None and self.future.done():
@@ -169,10 +185,9 @@ class LiveFederation:
             except Exception as exc:        # a failed round must not stop packet processing; the old model stays live
                 self.errors.append(f"{type(exc).__name__}: {exc}")
                 return [{"type": "round_failed", "error": self.errors[-1]}]
-            if rec.get("version"):
-                bundle = self.coord.registry.load(rec["version"])
+            if rec.get("version") and self.verified is not None:
                 for a in self.agents.values():
-                    a.install(bundle)
+                    a.install(self.verified)
                 self.swaps.append({"stream_t": round(t, 1), "version": rec["version"], "threshold": rec["threshold"]})
             slim = {k: v for k, v in rec.items() if k != "records"} | {"rejected": [r["client"] for r in rec.get("records", []) if not r["included"]],
                                                                     "reject_reasons": {str(r["client"]): r["reason"] for r in rec.get("records", []) if not r["included"]},
@@ -182,7 +197,7 @@ class LiveFederation:
             events.append({"type": "round", **slim})
         if self.future is None and t >= self.next_round:
             self.next_round = t + self.round_seconds
-            self.future = self.pool.submit(self._round, len(self.rounds) + len(self.errors) + 1)
+            self.future = self.pool.submit(self._checked_round, len(self.rounds) + len(self.errors) + 1)
         return events
 
     def drain(self) -> None:
@@ -222,8 +237,45 @@ class Coordinator:
         self.history: list[dict] = []
         self._pending: dict | None = None
         self._registered: set[int] = set()
+        self._published: dict[int, int] = {}    # registry version -> round, for the versions this coordinator published
         if registry.latest() is None:
             registry.publish(bundle, {"round": 0, "note": "initial model"})
+
+    def recorded_hash(self, round_no: int) -> tuple[str | None, str]:
+        """The hash the ledger holds for the model of `round_no`, and where it was read. With the batched chain ledger the chain is read once
+        this round's commit is confirmed (it waits briefly); until then, or with the chain down, the server's local copy is used and said so."""
+        if hasattr(self.ledger, "chain_model_hash"):
+            on_chain = self.ledger.chain_model_hash(round_no)
+            if on_chain is not None:
+                return on_chain, "the chain"
+            source = "the server's local copy (not yet confirmed on the chain)"
+        else:
+            source = "the chain" if getattr(self.ledger, "backend", "") == "chain" else "the in-memory ledger (no chain)"
+        found = [m["model_hash"] for m in self.ledger.models if m["round"] == round_no]
+        return (found[-1] if found else None), source
+
+    def verified_load(self, version: int) -> tuple[ModelBundle, str]:
+        """The registry's `version`, only if its weights have the hash the ledger recorded for the round that published it. Raises
+        ModelMismatch otherwise. This catches a model file changed or swapped after publication; it cannot catch a server that records the
+        hash of a bad model, because the server is what writes the ledger."""
+        round_no = self._published.get(version)
+        if round_no is None:
+            raise ModelMismatch(f"Model v{version} was not published by this coordinator, so the ledger has no hash for it.")
+        expected, source = self.recorded_hash(round_no)
+        bundle = self.registry.load(version)
+        actual = weights_hash(torch.from_numpy(np.asarray(bundle.weights, dtype=np.float32).copy()))
+        if expected is None or actual.lower().removeprefix("0x") != expected.lower().removeprefix("0x"):
+            raise ModelMismatch(f"Model v{version} does not match the hash recorded for round {round_no} in {source}.")
+        return bundle, source
+
+    def current_bundle(self) -> ModelBundle:
+        """The newest model a restarted agent may take: the verified latest publication, else the model held in memory."""
+        if self._published:
+            try:
+                return self.verified_load(max(self._published))[0]
+            except Exception:
+                pass
+        return self.bundle
 
     def set_anchor(self, rows: np.ndarray, max_ratio: float = 1.25, by_device: dict | None = None) -> None:
         """A small set of trusted normal rows (signed-log, unscaled) held by the coordinator, as the model's own validation set was.
@@ -416,6 +468,7 @@ class Coordinator:
         self.bundle = ModelBundle(cand.numpy().copy(), self.bundle.mean, self.bundle.std, float(threshold), self.bundle.window, self.bundle.meta, self.bundle.features)
         version = self.registry.publish(self.bundle, {"round": n, "accepted": p["kept"], "rejected": [r["client"] for r in p["records"] if not r["included"]],
                                                      "reputation": {str(r["client"]): r["rep_after"] for r in p["records"]}})
+        self._published[version] = n
         rec = {"round": n, "accepted": p["kept"], "version": version, "threshold": float(threshold), "voted_threshold": float(voted), "threshold_clamped": bool(threshold != voted),
                "records": p["records"], "model_hash": weights_hash(cand)}
         self.history.append(rec)

@@ -44,6 +44,10 @@ Besides the three recorded scenarios, lab mode has two that generate traffic unt
 
 One run of each in the browser (seed 1, not a measurement): in "lab change", false alarms over the last 5 stream minutes were 18% after the change and 0.9% after re-training; in "lab slow", the attacker's rows under an alert were 13% without the extra rules and 92 to 95% with them. The timing-drift repair (`--rebaseline-spread`) is not on the page: it needs an hour of 6x-rate traffic.
 
+**What an alert shows** (`live/explain_alert.py`). Lab alerts name the rule that raised them and what it saw (for the volume rule: how much went to which server, and the limit). The model's worst features are shown only when a rule rests on the model's flags; they are not a tested account of why the model flagged the row.
+
+**Model check before installing** (`Coordinator.verified_load`). A published model is installed only if its weights have the hash recorded for that round on the ledger; otherwise the old model stays live. With the batched chain ledger the chain is read once the round's commit is confirmed (waiting up to 3 s); until then the server's local copy is used, and the round says so. The live page runs no chain, only the in-memory ledger. This catches a model file changed after publication. It does not catch a dishonest server, which writes both the model and the ledger.
+
 Headless run with federated rounds: `python -m live.lab_run --split test --speed 20 --federate --round-seconds 150`.
 
 Federated runs now have the safeguards on by default (rounds run only if normal traffic has changed; updates are checked). Rounds are also off with the safeguards on; with `--operator-confirm-after` the devices retrain locally instead. Add `--allow-rounds` to run guarded rounds, or `--no-safeguards` to reproduce older unguarded results, including the first soak. Guarded rounds still do worse than a frozen model: see `docs/GATE_FIX.md`.

@@ -85,9 +85,14 @@
     if (m.skipped) div.innerHTML = `<b>Round ${m.round} skipped</b><small>${m.skipped}</small>`;
     else {
       const rej = m.rejected && m.rejected.length ? `rejected by the trust gate: ${m.rejected.map((d) => state.names[d] || d).join(", ")}` : "no update rejected";
+      if (m.rejected_model) {
+        div.innerHTML = `<b>Round ${m.round}: model v${m.version} was NOT installed</b><small>${m.rejected_model} The previous model stays live.</small>`;
+        feed.prepend(div); return;
+      }
+      const checked = m.hash_check ? `. Model hash matched ${m.hash_check}` : "";
       const rep = m.reputation ? Object.entries(m.reputation).map(([d, r]) => `${state.names[d] || d}: ${r}`).join(", ") : "";
       const failed = m.failed_agents && m.failed_agents.length ? `. Left out of this round: ${m.failed_agents.map((f) => (state.names[f.device] || f.device) + " (" + f.error + ")").join("; ")}` : "";
-      div.innerHTML = `<b>Round ${m.round}: model v${m.version} is live</b> (${m.accepted} of ${(m.participants || []).length} updates accepted, ${m.seconds}s, new threshold ${Number(m.threshold).toPrecision(3)}${m.threshold_clamped ? ", clamped" : ""}, via ${m.transport || "local"})<small>${rej}${failed}<br>reputation after this round: ${rep}</small>`;
+      div.innerHTML = `<b>Round ${m.round}: model v${m.version} is live</b> (${m.accepted} of ${(m.participants || []).length} updates accepted, ${m.seconds}s, new threshold ${Number(m.threshold).toPrecision(3)}${m.threshold_clamped ? ", clamped" : ""}, via ${m.transport || "local"})<small>${rej}${failed}${checked}<br>reputation after this round: ${rep}</small>`;
     }
     feed.prepend(div); while (feed.children.length > 20) feed.lastChild.remove();
   }
@@ -168,7 +173,11 @@
     const feed = $("alerts"); if (feed.querySelector(".note")) feed.innerHTML = "";
     const div = document.createElement("div"); div.className = "alert";
     const tf = m.top_features.slice(0, 3).map((f) => `${f.feature} (${f.error.toFixed(1)})`).join(", ");
-    div.innerHTML = `<b>${m.device_name}</b> at ${m.elapsed}s, error ${m.error.toPrecision(3)} over ${m.threshold.toPrecision(3)}<small>true traffic: ${m.true_family}. Worst features: ${tf}</small>`;
+    // lab alerts name the rule that raised them; the dataset replay has only the model's vote
+    const why = m.rules ? `Raised by ${m.rules.map((r) => `${r.name} (${r.detail})`).join("; ")}.` : "";
+    const features = tf ? ` Worst features: ${tf}` : m.rules ? " This rule does not use the model, so there are no features to show." : "";
+    const head = !m.rules || m.rules.some((r) => r.rule === "model") ? `, error ${m.error.toPrecision(3)} over ${m.threshold.toPrecision(3)}` : "";
+    div.innerHTML = `<b>${m.device_name}</b> at ${m.elapsed}s${head}<small>true traffic: ${m.true_family}. ${why}${features}</small>`;
     feed.prepend(div); while (feed.children.length > 30) feed.lastChild.remove();
   }
 
