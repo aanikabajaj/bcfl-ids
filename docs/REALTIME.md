@@ -35,6 +35,15 @@ python -m experiments_ae.summarise_lab
 
 Run the live page: `python -m live.app`, then open http://127.0.0.1:8001/live. Pick "lab packets", choose a scenario, tick "live federated rounds" to watch models being replaced, press Start.
 
+Besides the three recorded scenarios, lab mode has two that generate traffic until stopped (`live/operator_demo.py`):
+
+- **lab change.** Press "Simulate the change" (every device starts talking to a new cloud service), then "Confirm as normal". After 15 minutes of stream time every device re-trains on its own, with the same code and settings as the `drift-repair` profile, and gets its own threshold. The operator is simulated from the lab's ground truth; "operator misses 30% of attacks" makes it fallible. The stream pauses for a minute or two while re-training. Federated rounds are not run in this scenario. The error chart is rescaled per device so that one threshold line still applies.
+- **lab slow.** A slow attacker on devices 2, 3 and 5 from 30 s on. Those devices' normal rows are then left out of the false-alarm figure, with or without the extra rules, because an alert on a device under attack is not a false one.
+
+"Extra rules for quiet attackers" (any lab scenario, set before Start) turns on `--slow-vote 10 20`, `--new-server-vote` and `--server-volume-vote`. They first learn from 16 minutes of traffic that is not shown.
+
+One run of each in the browser (seed 1, not a measurement): in "lab change", false alarms over the last 5 stream minutes were 18% after the change and 0.9% after re-training; in "lab slow", the attacker's rows under an alert were 13% without the extra rules and 92 to 95% with them. The timing-drift repair (`--rebaseline-spread`) is not on the page: it needs an hour of 6x-rate traffic.
+
 Headless run with federated rounds: `python -m live.lab_run --split test --speed 20 --federate --round-seconds 150`.
 
 Federated runs now have the safeguards on by default (rounds run only if normal traffic has changed; updates are checked). Rounds are also off with the safeguards on; with `--operator-confirm-after` the devices retrain locally instead. Add `--allow-rounds` to run guarded rounds, or `--no-safeguards` to reproduce older unguarded results, including the first soak. Guarded rounds still do worse than a frozen model: see `docs/GATE_FIX.md`.

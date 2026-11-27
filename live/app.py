@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from bcfl_ids.config import CLASSES, DEVICES, ROOT
 
-from .lab_engine import AE_LAB, LAB_SCENARIOS, LabEngine
+from .lab_engine import AE_LAB, LAB_SCENARIOS, OPEN_SCENARIOS, LabEngine
 from .scoring import AE_DIR, ModelBundle, Scorer
 from .stream import SCENARIOS, Engine, ReplaySource
 
@@ -49,6 +49,11 @@ class StartRequest(BaseModel):
     round_seconds: float | None = Field(None, ge=10, le=3600)
     attack: str | None = None
     n_attackers: int | None = Field(None, ge=1, le=3)
+    extra_rules: bool | None = None
+
+
+class ConfirmRequest(BaseModel):
+    mistakes: bool = False
 
 
 def status_of(eng) -> dict:
@@ -67,7 +72,7 @@ def status() -> dict:
 def options(mode: str = "replay") -> dict:
     if mode == "lab":
         return {"mode": "lab", "scenarios": {k: [{"family": v[1], "seconds": v[0][1] - v[0][0]}] for k, v in LAB_SCENARIOS.items()},
-                "devices": [{"id": d, "name": lab_engine.names[d]} for d in lab_engine.devices], "classes": list(CLASSES)}
+                "devices": [{"id": d, "name": lab_engine.names[d]} for d in lab_engine.devices], "classes": list(CLASSES), "open_scenarios": OPEN_SCENARIOS}
     return {
         "mode": "replay",
         "scenarios": {k: [{"family": f, "seconds": s} for f, s in v] for k, v in SCENARIOS.items()},
@@ -80,7 +85,7 @@ def options(mode: str = "replay") -> dict:
 def _configure(eng, req: StartRequest) -> None:
     try:
         if eng is lab_engine:
-            eng.configure(scenario=req.scenario, speed=req.speed, federate=req.federate, round_seconds=req.round_seconds, attack=req.attack, n_attackers=req.n_attackers, safeguards=req.safeguards)
+            eng.configure(scenario=req.scenario, speed=req.speed, federate=req.federate, round_seconds=req.round_seconds, attack=req.attack, n_attackers=req.n_attackers, safeguards=req.safeguards, extra_rules=req.extra_rules)
         else:
             eng.configure(req.rate, req.devices, req.scenario, req.loop)
     except ValueError as exc:
@@ -112,6 +117,26 @@ async def start(req: StartRequest) -> dict:  # async so the engine task is creat
 async def stop() -> dict:
     await active().stop()
     return status_of(active())
+
+
+def _operator(action) -> dict:
+    if current["mode"] != "lab":
+        raise HTTPException(422, "this is a lab-mode action")
+    try:
+        action()
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return status_of(lab_engine)
+
+
+@app.post("/api/live/lab/change")
+async def lab_change() -> dict:
+    return _operator(lab_engine.request_change)
+
+
+@app.post("/api/live/lab/confirm")
+async def lab_confirm(req: ConfirmRequest) -> dict:
+    return _operator(lambda: lab_engine.request_confirm(req.mistakes))
 
 
 @app.post("/api/live/model/reload")

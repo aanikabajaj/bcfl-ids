@@ -44,6 +44,7 @@
         <label>Safeguards <select id="guard"><option value="on">on</option><option value="forced">on, rounds forced</option><option value="off">off (unsafe)</option></select></label>
         <label>Poisoned agents <select id="atk"><option value="">none</option><option value="sign_flip">sign flip</option><option value="scaling">scaling x10</option><option value="random">random noise</option><option value="evade">evade (learn the attack as normal)</option></select></label>
         <label>how many <select id="natk"><option>1</option><option>2</option><option>3</option></select></label>
+        <label><input id="extra" type="checkbox"> extra rules for quiet attackers</label>
       </span>
       <button id="go" class="primary" type="button">Start</button>
       <span id="conn" class="note">connecting</span>
@@ -58,6 +59,26 @@
     <div class="panel"><h2>Throughput</h2><div class="stat" id="thr">-</div><div class="sub" id="thrSub"></div></div>
     <div class="panel"><h2>Model</h2><div class="stat" id="ver">-</div><div class="sub" id="verSub"></div></div>
   </div>
+
+  <div class="panel" id="operatorPanel" hidden>
+    <h2>A lasting change in normal behaviour, and the operator's confirmation</h2>
+    <p class="note">1. Simulate the change: every device starts talking to a new cloud service, so false alarms rise. 2. Confirm it as normal: 15 minutes of stream time are collected, then every device re-trains on its own and gets its own threshold. Nothing is shared between devices. The operator is simulated: it knows which traffic is an attack, which a real person would not. Re-training pauses the stream for a minute or two. With "extra rules for quiet attackers" on, expect many more alerts until the change is confirmed.</p>
+    <div class="controls">
+      <button id="change" type="button" disabled>Simulate the change</button>
+      <button id="confirm" type="button" disabled>Confirm as normal</button>
+      <label><input id="mistakes" type="checkbox"> operator misses 30% of attacks</label>
+    </div>
+    <p id="opStatus" aria-live="polite">Choose the "lab change" scenario and start.</p>
+    <p class="note">Last 5 minutes of stream time: <span id="recent">-</span></p>
+  </div>
+
+  <div class="panel" id="slowPanel" hidden>
+    <h2>Slow attacker</h2>
+    <p class="note">From 30 s on, three devices send a short upload to a new server every 2 s: too few packets for the usual alert. Compare with "extra rules for quiet attackers" off and on (set before Start). With them on, preparing takes longer. The three attacked devices are under attack all the time, so their normal packets are left out of the false-alarm figure above.</p>
+    <p>Share of the slow attacker's rows under an alert: <b id="slowShare">-</b> <span class="note" id="slowSub"></span></p>
+  </div>
+
+  <p class="note" id="notice" role="status"></p>
 
   <div class="panel">
     <h2>Reconstruction error per device (log scale) against the alert threshold</h2>

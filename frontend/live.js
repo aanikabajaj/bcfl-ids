@@ -22,6 +22,44 @@
     $("atk").disabled = running;
     $("natk").disabled = running;
     $("guard").disabled = running;
+    $("extra").disabled = running;
+    showScenario();
+    if (!running) showOperator(null);
+  }
+
+  function showScenario() {
+    const lab = state.mode === "lab", s = $("scenario").value;
+    $("operatorPanel").hidden = !(lab && s === "lab_change");
+    $("slowPanel").hidden = !(lab && s === "lab_slow");
+  }
+
+  function showOperator(op) {
+    const running = state.running && $("scenario").value === "lab_change";
+    const stage = op ? op.stage : "ready";
+    $("change").disabled = !(running && op && stage === "ready");
+    $("confirm").disabled = !(running && stage === "changed");
+    $("mistakes").disabled = running && stage !== "ready" && stage !== "changed";
+    if (!op) return;                      // stopped: keep the last status text on screen
+    let text = { ready: "Normal behaviour. Simulate the change when you like.", changed: "The change is running. False alarms should rise; confirm it as normal.",
+      retraining: "Re-training every device (the stream pauses)..." }[stage];
+    if (stage === "collecting") text = `Confirmed. Collecting normal traffic: ${Math.ceil(op.seconds_left)} s of stream time left.`;
+    if (stage === "done") {
+      const kept = op.result.kept_old_model.map((d) => state.names[d] || d);
+      text = `Done: ${Object.keys(op.result.retrained).length} devices re-trained` + (kept.length ? `; too little traffic, old model kept: ${kept.join(", ")}.` : ".");
+    }
+    $("opStatus").textContent = text;
+  }
+
+  function showFigures(m) {
+    if (m.recent) {
+      const r = m.recent;
+      $("recent").textContent = `false alarms ${r.benign_rows ? pct(r.fp / r.benign_rows, 2) : "-"} of normal rows, attacks ${r.attack_rows ? pct(r.tp / r.attack_rows) : "-"} flagged`;
+    }
+    if (m.slow) {
+      $("slowShare").textContent = m.slow.total ? pct(m.slow.alerted / m.slow.total) : "-";
+      $("slowSub").textContent = m.slow.total ? `${m.slow.alerted.toLocaleString()} of ${m.slow.total.toLocaleString()} rows` : "";
+    }
+    if (m.operator) showOperator(m.operator);
   }
 
   function showHeld(status) {
@@ -35,6 +73,7 @@
     $("labOpts").hidden = mode !== "lab";
     $("rateWrap").hidden = mode === "lab";
     $("roundsPanel").hidden = mode !== "lab";
+    showScenario();
     $("modeNote").textContent = mode === "lab"
       ? "Packets from the virtual lab go through the feature extractor and a lab-trained autoencoder, one edge agent per device. The traffic is simulated; every other stage is the real pipeline."
       : "Recorded N-BaIoT traffic replayed through the autoencoder at a chosen rate. The pipeline is live; the traffic is a recording.";
@@ -114,7 +153,8 @@
     state.segments = state.segments.filter((s) => s.to >= 0);
     const attack = m.segment.family !== "benign";
     $("seg").textContent = m.segment.family; $("seg").className = "seg" + (attack ? " attack" : "");
-    $("segSub").textContent = `${m.segment.remaining}s left, stream time ${m.elapsed}s`;
+    $("segSub").textContent = (m.segment.remaining == null ? "" : `${m.segment.remaining}s left, `) + `stream time ${m.elapsed}s`;
+    showFigures(m);
     updateCounters(m.counters);
     $("lat").textContent = fmt(m.latency_ms, 1);
     $("thr").textContent = Math.round(m.rows_per_s).toLocaleString();
@@ -162,6 +202,8 @@
       else if (m.type === "round") onRound(m);
       else if (m.type === "round_failed") onRoundFailed(m);
       else if (m.type === "state") setControls(m.running);
+      else if (m.type === "notice") $("notice").textContent = m.text;
+      else if (m.type === "operator") showOperator(m);
       else if (m.type === "hello") { setMode(m.status.mode || "replay"); setControls(m.status.running); $("ver").textContent = "v" + m.status.model_version; $("verSub").textContent = `threshold ${m.status.threshold.toPrecision(3)}`; }
     };
   }
@@ -172,7 +214,9 @@
     for (const d of o.devices) state.names[d.id] = d.name;
     state.devices = o.devices.map((d) => d.id);
     $("legend").innerHTML = o.devices.map((d, k) => `<span><i style="background:${COLORS[k % COLORS.length]}"></i>${d.name}</span>`).join("") + `<span><i style="background:var(--bad)"></i>threshold</span>`;
-    $("scenario").innerHTML = Object.entries(o.scenarios).map(([k, v]) => `<option value="${k}">${k.replace(/_/g, " ")} (${v.reduce((a, s) => a + s.seconds, 0)}s)</option>`).join("");
+    $("scenario").innerHTML = Object.entries(o.scenarios).map(([k, v]) => `<option value="${k}">${k.replace(/_/g, " ")} (${v.reduce((a, s) => a + s.seconds, 0)}s)</option>`).join("")
+      + Object.keys(o.open_scenarios || {}).map((k) => `<option value="${k}">${k.replace(/_/g, " ")} (until stopped)</option>`).join("");
+    showScenario();
   }
 
   function resetView() {
@@ -180,6 +224,7 @@
     $("delays").querySelector("tbody").innerHTML = ""; $("alerts").innerHTML = '<span class="note">No alerts yet.</span>';
     $("rounds").innerHTML = '<span class="note">Tick "live federated rounds" and start to see rounds here.</span>';
     $("fam").querySelector("tbody").innerHTML = "";
+    $("opStatus").textContent = "Starting..."; $("recent").textContent = "-"; $("slowShare").textContent = "-"; $("slowSub").textContent = ""; $("notice").textContent = "";
     const cv = $("chart"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
   }
 
@@ -195,11 +240,18 @@
       if (state.mode === "lab") {
         body.speed = Number($("speed").value); body.federate = $("fed").checked || $("atk").value !== ""; body.round_seconds = 60;
         body.attack = $("atk").value; body.n_attackers = Number($("natk").value); body.safeguards = $("guard").value;
+        body.extra_rules = $("extra").checked;
         if ($("atk").value !== "") $("fed").checked = true;
       }
       else body.rate = Number($("rate").value);
       await api("/api/live/start", { method: "POST", body: JSON.stringify(body) });
     };
+    $("scenario").onchange = () => { showScenario(); $("opStatus").textContent = "Press Start."; };
+    const act = async (path, body) => {
+      try { await api(path, { method: "POST", body: JSON.stringify(body || {}) }); } catch (e) { $("notice").textContent = e.message; }
+    };
+    $("change").onclick = () => { $("change").disabled = true; act("/api/live/lab/change"); };
+    $("confirm").onclick = () => { $("confirm").disabled = true; act("/api/live/lab/confirm", { mistakes: $("mistakes").checked }); };
     connect();
     setInterval(refreshFamilies, 2000);
   }

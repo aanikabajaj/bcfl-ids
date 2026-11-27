@@ -123,6 +123,19 @@ class EndlessSource:
         port = int(r.choice([80, 443, 993, 1883, 5228, 8080, 8443, 8883])) if r.random() < 0.7 else int(r.integers(1024, 65000))
         return lab.heartbeat(r, t, t + dur, period, up, down, me, srv, port)   # packets reach the extractor without a protocol field
 
+    def change_now(self, t: float, strength: float = 10.0) -> None:
+        """Start the new_service change at stream time `t` (the live page's button): it is added to what is left of the chunk already
+        generated and to every later one."""
+        self.drift_at, self.drift_kind, self.drift_strength = float(t), "new_service", strength
+        if self.pos >= len(self.pkts) or self.t_next <= t:
+            return                              # nothing generated beyond t yet: the next chunk picks it up
+        me = lab.device_ip(self.device)
+        extra = lab.heartbeat(self.rng, t, self.t_next, 2.0 / strength, 500, 450, me, lab.cloud_ip(self.device, 3), 8443).to_pkts()
+        rest = list(zip(self.pkts[self.pos :], self.y[self.pos :])) + [(p, 0) for p in extra]
+        rest.sort(key=lambda r: r[0].t)
+        self.pkts = [p for p, _ in rest]
+        self.y, self.pos = np.array([k for _, k in rest], dtype=np.int16), 0
+
     def _fill(self) -> None:
         a, b = self.t_next, self.t_next + self.chunk
         normal = lab.benign(self.device, self.seed * 977 + self.n_chunks, a, b)
