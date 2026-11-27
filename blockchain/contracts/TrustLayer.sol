@@ -31,6 +31,7 @@ contract TrustLayer {
     Entry[] private entries;
     mapping(uint32 => bytes32) public modelHash; // round => hash of the global model
     uint32 public latestRound;
+    mapping(uint32 => mapping(uint32 => bool)) public recorded; // round => client => verdict already stored
 
     event ClientRegistered(uint32 indexed client);
     event ScoreRecorded(uint32 indexed round, uint32 indexed client, uint8 score, bool accepted, uint8 repAfter, bytes32 updateHash, bytes32 recordHash);
@@ -41,6 +42,7 @@ contract TrustLayer {
     error NotRegistered();
     error ScoreOutOfRange();
     error RoundAlreadyAnchored();
+    error AlreadyRecorded();
 
     modifier onlyOracle() {
         if (msg.sender != oracle) revert NotOracle();
@@ -64,6 +66,9 @@ contract TrustLayer {
         uint8 before = reputation[client];
         if (before == 0) revert NotRegistered();
         if (score > 100) revert ScoreOutOfRange();
+        // One verdict per client per round, so a repeat cannot move a reputation twice.
+        if (recorded[round][client]) revert AlreadyRecorded();
+        recorded[round][client] = true;
         bool accepted = score >= SCORE_PASS;
         uint8 next;
         if (accepted) {

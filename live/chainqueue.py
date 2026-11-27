@@ -5,6 +5,10 @@ Verdicts are applied at once to an in-memory mirror that follows the contract's 
 instant. When a round is anchored, its verdicts and the model hash become one job for a background worker, which sends a
 single `commitRound` transaction (see TrustLayerBatch.sol). Jobs are written to an outbox directory first: if the chain is
 down the worker retries with back-off and the federation carries on; after a crash the outbox is replayed on restart.
+
+The contract accepts one verdict per client per round. A replayed job that the chain already holds is therefore marked done
+without being sent again. A job that contradicts what the chain holds can never succeed, so it is set aside in the outbox as
+`rejected_*.json` instead of blocking the jobs behind it.
 """
 from __future__ import annotations
 
@@ -24,6 +28,10 @@ ARTIFACT_BATCH = BLOCKCHAIN_DIR / "artifacts" / "contracts" / "TrustLayerBatch.s
 
 def _b32(h: str) -> bytes:
     return bytes.fromhex(h[2:] if h.startswith("0x") else h)
+
+
+class ChainConflict(Exception):
+    """The chain already holds something else for a round this job writes."""
 
 
 class BatchedChainLedger:
@@ -47,6 +55,7 @@ class BatchedChainLedger:
         self.last_error: str | None = None
         self.commits: list[dict] = []
         self.failures = 0
+        self.rejected: list[dict] = []
         self._job_seq = 0
         self._registered_on_chain: set[int] = set()
         self._load_outbox()
@@ -106,8 +115,8 @@ class BatchedChainLedger:
             return len(self._jobs)
 
     def flush(self, timeout: float = 30.0) -> bool:
-        """Wait until every queued job is on the chain. False when the chain did not catch up in time."""
-        return self._idle.wait(timeout)
+        """Wait until every queued job is on the chain. False when the chain did not catch up in time or refused a job."""
+        return self._idle.wait(timeout) and not self.rejected
 
     def close(self) -> None:
         self._stop.set(); self._wake.set()
@@ -145,16 +154,37 @@ class BatchedChainLedger:
             raise RuntimeError("transaction reverted")
         return {"tx_hash": receipt.transactionHash.hex(), "block": receipt.blockNumber, "gas": receipt.gasUsed}
 
+    def _already_committed(self, job: dict) -> bool:
+        """True when the chain holds exactly this job (it was sent, but a crash or time-out lost the receipt); False when it holds none
+        of it. Raises ChainConflict when it holds something different."""
+        rows = job["rows"]
+        seen = [bool(self.contract.functions.recorded(r["round"], r["client"]).call()) for r in rows]
+        anchored = bytes(self.contract.functions.modelHash(job["round"]).call())
+        model_there = bool(job["model"]) and anchored != b"\x00" * 32
+        if not any(seen) and not model_there:
+            return False
+        same_model = not job["model"] or anchored == _b32(job["model"])
+        if all(seen) and same_model:
+            held = {(e[0], e[1], e[2], bytes(e[6]), bytes(e[7])) for e in self.contract.functions.allEntries().call()}
+            if all((r["round"], r["client"], r["score"], _b32(r["update_hash"]), _b32(r["record_hash"])) in held for r in rows):
+                return True
+        raise ChainConflict(f"the chain already holds different records for round {job['round']}")
+
     def _commit(self, job: dict) -> dict:
         if self.contract is None:
             self._connect()
         sent_at, gas, txs, last = time.time(), 0, 0, None
+        rows = job["rows"]
+        if self._already_committed(job):
+            return {"job": job["id"], "round": job["round"], "rows": len(rows), "transactions": 0, "gas": 0, "block": None, "tx_hash": None,
+                    "queue_to_confirmed_s": time.time() - job["queued_at"], "send_to_confirmed_s": 0.0, "attempts": job.get("attempts", 0) + 1}
         # clients this job introduces, plus any known client the (possibly freshly deployed) contract has not seen
         fresh = [c for c in sorted(set(job["new_clients"]) | set(self.mirror.rep)) if c not in self._registered_on_chain]
         if fresh:
-            last = self._send(self.contract.functions.registerClients(fresh)); gas += last["gas"]; txs += 1
+            new = [c for c in fresh if self.contract.functions.reputation(c).call() == 0]     # a lost receipt may have registered them
+            if new:
+                last = self._send(self.contract.functions.registerClients(new)); gas += last["gas"]; txs += 1
             self._registered_on_chain.update(fresh)
-        rows = job["rows"]
         model = _b32(job["model"]) if job["model"] else b"\x00" * 32
         last = self._send(self.contract.functions.commitRound(
             job["round"], model, [r["round"] for r in rows], [r["client"] for r in rows], [r["score"] for r in rows],
@@ -175,6 +205,16 @@ class BatchedChainLedger:
                 continue
             try:
                 result = self._commit(job)
+            except ChainConflict as exc:           # retrying cannot help: keep the file for inspection and go on
+                self.last_error = f"{type(exc).__name__}: {exc}"
+                with self._lock:
+                    self._jobs.popleft()
+                    self.rejected.append({"job": job["id"], "round": job["round"], "reason": str(exc)})
+                try:
+                    (self.outbox / f"job_{job['id']}.json").replace(self.outbox / f"rejected_{job['id']}.json")
+                except FileNotFoundError:
+                    pass
+                continue
             except Exception as exc:               # chain down, reverted, timed out: keep the job, retry later
                 self.failures += 1
                 self.online = False
@@ -196,7 +236,7 @@ class BatchedChainLedger:
     # ------------------------------------------------------------------ inspection
     def status(self) -> dict:
         lat = [c["queue_to_confirmed_s"] for c in self.commits]
-        return {"backend": self.backend, "online": self.online, "address": self.address, "pending_jobs": self.pending(), "committed_jobs": len(self.commits), "failures": self.failures,
+        return {"backend": self.backend, "online": self.online, "address": self.address, "pending_jobs": self.pending(), "committed_jobs": len(self.commits), "failures": self.failures, "rejected_jobs": len(self.rejected),
                 "last_error": self.last_error, "transactions": sum(c["transactions"] for c in self.commits), "gas": sum(c["gas"] for c in self.commits),
                 "commit_latency_s": ({"p50": float(np.percentile(lat, 50)), "p95": float(np.percentile(lat, 95)), "max": float(max(lat))} if lat else None)}
 

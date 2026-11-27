@@ -187,15 +187,17 @@ def test_attacker_choice_is_seeded_and_varies():
 def test_ledger_rules_match_report_arithmetic():
     led = InMemoryLedger()
     led.register(1)
-    for _ in range(3):
-        led.submit(1, 1, 0, "0x0", "0x0")
+    for n in range(3):
+        led.submit(n, 1, 0, "0x0", "0x0")
     assert led.reputation(1) == 40 and led.on_probation(1)
-    for _ in range(5):
-        led.submit(2, 1, 90, "0x0", "0x0")
+    for n in range(3, 8):
+        led.submit(n, 1, 90, "0x0", "0x0")
     assert led.reputation(1) == 50 and not led.on_probation(1)
-    for _ in range(10):
-        led.submit(3, 1, 0, "0x0", "0x0")
+    for n in range(8, 18):
+        led.submit(n, 1, 0, "0x0", "0x0")
     assert led.reputation(1) == C.REP_FLOOR
+    with pytest.raises(ValueError):                    # one verdict per client per round
+        led.submit(17, 1, 90, "0x0", "0x0")
 
 
 def test_ledger_refuses_bad_input():

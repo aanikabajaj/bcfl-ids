@@ -120,3 +120,28 @@ def test_outbox_is_replayed_after_a_crash(tmp_path):
         second.close()
     finally:
         stop_node(proc)
+
+
+def test_a_resent_job_is_not_recorded_twice_and_a_conflicting_one_is_set_aside(node, tmp_path):
+    outbox = tmp_path / "outbox"
+    first = BatchedChainLedger(RPC, outbox, start_worker=False)
+    for c in (1, 2):
+        first.register(c)
+    round_of(first, 1, [1, 2], [90, 10])
+    (job_file,) = outbox.glob("job_*.json")
+    sent = job_file.read_text()
+    first._commit(first._jobs[0])                       # mined, then the process dies before the file is removed
+
+    second = BatchedChainLedger(RPC, outbox)
+    assert second.flush(60), second.last_error
+    assert second.commits[0]["transactions"] == 0 and second.status()["rejected_jobs"] == 0
+    assert int(second.contract.functions.entryCount().call()) == 2
+    assert second.contract.functions.reputation(2).call() == 60          # punished once, not twice
+    second.close()
+
+    job_file.write_text(sent.replace('"score": 10', '"score": 95'))      # the same round with a different verdict
+    third = BatchedChainLedger(RPC, outbox)
+    assert not third.flush(10) and third.pending() == 0
+    assert third.status()["rejected_jobs"] == 1 and len(list(outbox.glob("rejected_*.json"))) == 1
+    assert int(third.contract.functions.entryCount().call()) == 2
+    third.close()

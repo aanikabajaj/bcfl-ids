@@ -95,6 +95,24 @@ describe("TrustLayer", function () {
     expect(all[1].repAfter).to.equal(62);
   });
 
+  it("refuses a second verdict for the same round and client", async function () {
+    await contract.submitScore(1, 1, 10, H1, H2);
+    await expect(contract.submitScore(1, 1, 90, H1, H2)).to.be.revertedWithCustomError(contract, "AlreadyRecorded");
+    expect(await contract.reputation(1)).to.equal(60);
+    expect(await contract.entryCount()).to.equal(1);
+    await expect(contract.submitScore(2, 1, 90, H1, H2)).to.not.be.reverted;
+  });
+
+  it("refuses a repeat in the batched contract, across and within batches", async function () {
+    const batch = await (await ethers.getContractFactory("TrustLayerBatch")).deploy();
+    await batch.registerClients([1, 2]);
+    await expect(batch.commitRound(1, H1, [1, 1], [1, 1], [90, 90], [H1, H1], [H2, H2])).to.be.revertedWithCustomError(batch, "AlreadyRecorded");
+    await batch.commitRound(1, H1, [1], [1], [90], [H1], [H2]);
+    await expect(batch.commitRound(2, H1, [1], [1], [10], [H1], [H2])).to.be.revertedWithCustomError(batch, "AlreadyRecorded");
+    await expect(batch.commitRound(2, H1, [1], [2], [90], [H1], [H2])).to.not.be.reverted;
+    expect(await batch.reputation(1)).to.equal(72);
+  });
+
   it("emits ScoreRecorded", async function () {
     await expect(contract.submitScore(1, 1, 90, H1, H2)).to.emit(contract, "ScoreRecorded").withArgs(1, 1, 90, true, 72, H1, H2);
   });

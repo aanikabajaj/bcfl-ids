@@ -47,9 +47,9 @@ def test_chain_ledger_matches_memory_ledger(node):
     chain.register(1)
     memory.register(1)
     hash_ = "0x" + "ab" * 32
-    for score in (90, 0, 0, 0, 0, 50, 49, 100):
-        a = chain.submit(1, 1, score, hash_, hash_)
-        b = memory.submit(1, 1, score, hash_, hash_)
+    for round_no, score in enumerate((90, 0, 0, 0, 0, 50, 49, 100), 1):
+        a = chain.submit(round_no, 1, score, hash_, hash_)
+        b = memory.submit(round_no, 1, score, hash_, hash_)
         assert (a["accepted"], a["rep_before"], a["rep_after"]) == (b["accepted"], b["rep_before"], b["rep_after"])
     assert chain.on_probation(1) == memory.on_probation(1)
 
@@ -59,6 +59,16 @@ def test_chain_refuses_duplicate_registration(node):
     chain.register(1)
     with pytest.raises(Exception):
         chain.register(1)
+
+
+def test_contract_and_memory_ledger_refuse_a_second_verdict(node):
+    hash_ = "0x" + "cd" * 32
+    for ledger in (ChainLedger(node), InMemoryLedger()):
+        ledger.register(1)
+        ledger.submit(1, 1, 10, hash_, hash_)
+        with pytest.raises(Exception):
+            ledger.submit(1, 1, 90, hash_, hash_)
+        assert ledger.reputation(1) == 60 and len(ledger.entries) == 1
 
 
 def test_full_training_run_on_real_contract(node, clients):

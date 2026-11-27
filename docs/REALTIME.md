@@ -48,6 +48,8 @@ One run of each in the browser (seed 1, not a measurement): in "lab change", fal
 
 **Model check before installing** (`Coordinator.verified_load`). A published model is installed only if its weights have the hash recorded for that round on the ledger; otherwise the old model stays live. With the batched chain ledger the chain is read once the round's commit is confirmed (waiting up to 3 s); until then the server's local copy is used, and the round says so. The live page runs no chain, only the in-memory ledger. This catches a model file changed after publication. It does not catch a dishonest server, which writes both the model and the ledger.
 
+**One verdict per client per round.** Both contracts and the in-memory ledger reject a second one. When the batched ledger replays its outbox, a job the chain already holds is marked done without being sent again, and a job that contradicts the chain is set aside as `rejected_*.json` and counted in `rejected_jobs`. The check adds one stored value per verdict, so gas per round is higher than the figures in `docs/RESULTS_LAB.md`, which were measured before it. It does not prove which device produced an update.
+
 Headless run with federated rounds: `python -m live.lab_run --split test --speed 20 --federate --round-seconds 150`.
 
 Federated runs now have the safeguards on by default (rounds run only if normal traffic has changed; updates are checked). Rounds are also off with the safeguards on; with `--operator-confirm-after` the devices retrain locally instead. Add `--allow-rounds` to run guarded rounds, or `--no-safeguards` to reproduce older unguarded results, including the first soak. Guarded rounds still do worse than a frozen model: see `docs/GATE_FIX.md`.

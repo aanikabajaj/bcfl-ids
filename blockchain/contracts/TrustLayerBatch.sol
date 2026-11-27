@@ -31,6 +31,7 @@ contract TrustLayerBatch {
     Entry[] private entries;
     mapping(uint32 => bytes32) public modelHash;
     uint32 public latestRound;
+    mapping(uint32 => mapping(uint32 => bool)) public recorded; // round => client => verdict already stored
 
     event ClientRegistered(uint32 indexed client);
     event RoundCommitted(uint32 indexed round, uint256 entries, bytes32 modelHash);
@@ -41,6 +42,7 @@ contract TrustLayerBatch {
     error ScoreOutOfRange();
     error RoundAlreadyAnchored();
     error LengthMismatch();
+    error AlreadyRecorded();
 
     modifier onlyOracle() {
         if (msg.sender != oracle) revert NotOracle();
@@ -89,6 +91,9 @@ contract TrustLayerBatch {
         uint8 before = reputation[client];
         if (before == 0) revert NotRegistered();
         if (score > 100) revert ScoreOutOfRange();
+        // One verdict per client per round, also within a single batch.
+        if (recorded[round][client]) revert AlreadyRecorded();
+        recorded[round][client] = true;
         bool accepted = score >= SCORE_PASS;
         uint8 next;
         if (accepted) {

@@ -26,6 +26,7 @@ class InMemoryLedger:
         self.rep: dict[int, int] = {}
         self.entries: list[dict] = []
         self.models: list[dict] = []
+        self._recorded: set[tuple[int, int]] = set()
 
     def register(self, client_id: int) -> None:
         if client_id in self.rep:
@@ -37,6 +38,9 @@ class InMemoryLedger:
             raise ValueError("client not registered")
         if not 0 <= score <= 100:
             raise ValueError("score out of range")
+        if (round_no, client_id) in self._recorded:
+            raise ValueError("this client already has a verdict for this round")
+        self._recorded.add((round_no, client_id))
         accepted = score >= SCORE_PASS
         before = self.rep[client_id]
         after = min(REP_CAP, before + REP_GAIN) if accepted else max(REP_FLOOR, before - REP_LOSS)
