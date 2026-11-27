@@ -20,6 +20,7 @@ from .defences import GateVerdict, apply_round, gate_round, is_included
 from .ledger import InMemoryLedger, canonical_hash, sha256_hex
 from .metrics import summarise
 from .model import Detector, initial_weights, load_flat, to_flat
+from .signing import KIND_STATS, KIND_UPDATE, DeviceKey
 from .scaler import ClientStats, Scale, aggregate_pooled, aggregate_robust, client_stats, poison_stats, scale_bytes, stats_bytes
 
 
@@ -108,14 +109,20 @@ def run_simulation(
     on_round: Callable[[dict], None] | None = None,
     should_stop: Callable[[], bool] | None = None,
     eval_every: int = 1,
+    sign: bool = False,
 ) -> dict:
-    """Train under `cfg` and return history, final metrics, trust records and the final weights."""
+    """Train under `cfg` and return history, final metrics, trust records and the final weights. With `sign`, every device has its own
+    key and signs what it sends; the ledger then refuses anything for it without that signature."""
     started = time.time()
     defence = DEFENCES[cfg.defence]
     attackers = choose_attackers(cfg)
     ledger = ledger if ledger is not None else InMemoryLedger()
+    keys = {c.device: DeviceKey() for c in clients} if sign else {}
     for c in clients:
-        ledger.register(c.device)
+        if sign:
+            ledger.register(c.device, keys[c.device].address)
+        else:
+            ledger.register(c.device)
 
     scale, stats = shared_scale(clients, cfg, attackers)
     # Anchored before the first round, so the re-check can recompute the scale from what each device contributed.
@@ -123,7 +130,12 @@ def run_simulation(
     if store is not None:
         for data in (*files.values(), scale_bytes(scale)):
             store.put(data)
-    ledger.anchor_scale({d: sha256_hex(data) for d, data in files.items()}, sha256_hex(scale_bytes(scale)))
+    stats_hashes = {d: sha256_hex(data) for d, data in files.items()}
+    if sign:
+        signatures = {d: keys[d].sign(ledger.domain, KIND_STATS, 0, d, h) for d, h in stats_hashes.items()}
+        ledger.anchor_scale(stats_hashes, sha256_hex(scale_bytes(scale)), signatures)
+    else:
+        ledger.anchor_scale(stats_hashes, sha256_hex(scale_bytes(scale)))
     train_x = {c.device: torch.from_numpy(scale.apply(np.asarray(c.x_train))) for c in clients}
     train_y = {c.device: torch.from_numpy(np.asarray(c.y_train).astype(np.int64)) for c in clients}
 
@@ -191,7 +203,11 @@ def run_simulation(
             record_hash = canonical_hash(record)
             if store is not None:
                 store.put(update_bytes(updates[c.device]))
-            entry = ledger.submit(round_no, c.device, v.score, record["update_hash"], record_hash)
+            if sign:  # the device signs its own update; the server only passes the signature on
+                signature = keys[c.device].sign(ledger.domain, KIND_UPDATE, round_no, c.device, record["update_hash"])
+                entry = ledger.submit(round_no, c.device, v.score, record["update_hash"], record_hash, signature)
+            else:
+                entry = ledger.submit(round_no, c.device, v.score, record["update_hash"], record_hash)
             record = {**record, "record_hash": record_hash, "rep_before": entry["rep_before"], "rep_after": entry["rep_after"], "malicious": c.device in attackers}
             round_records.append(record)
             if included:
@@ -234,4 +250,5 @@ def run_simulation(
         "sizes": {c.device: int(n) for c, n in zip(clients, sizes.tolist())},
         "elapsed_s": time.time() - started,
         "ledger_backend": ledger.backend,
+        "device_keys": {d: k.address for d, k in keys.items()},  # the public addresses, as the devices would publish them
     }

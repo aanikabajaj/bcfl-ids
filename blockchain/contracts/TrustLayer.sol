@@ -34,6 +34,9 @@ contract TrustLayer {
     bytes32 public scaleHash; // hash of the shared feature scale, 0 until anchored
     mapping(uint32 => bytes32) public statsHash; // client => hash of the feature statistics it contributed
     uint32[] private scaleClients;
+    mapping(uint32 => address) public deviceKey; // set only for clients that sign what they send
+    uint8 public constant KIND_UPDATE = 1;
+    uint8 public constant KIND_STATS = 2;
     mapping(uint32 => mapping(uint32 => bool)) public recorded; // round => client => verdict already stored
 
     event ClientRegistered(uint32 indexed client);
@@ -48,6 +51,9 @@ contract TrustLayer {
     error AlreadyRecorded();
     error ScaleAlreadyAnchored();
     error BadScale();
+    error BadKey();
+    error SignatureRequired();
+    error BadSignature();
 
     modifier onlyOracle() {
         if (msg.sender != oracle) revert NotOracle();
@@ -60,6 +66,17 @@ contract TrustLayer {
 
     /// @notice A client registers once, so a punished client cannot wipe its record.
     function registerClient(uint32 client) external onlyOracle {
+        _register(client);
+    }
+
+    /// @notice Register a client with its own key. From then on its hashes are accepted only with its signature.
+    function registerDevice(uint32 client, address key) external onlyOracle {
+        if (key == address(0)) revert BadKey();
+        _register(client);
+        deviceKey[client] = key;
+    }
+
+    function _register(uint32 client) internal {
         if (reputation[client] != 0) revert AlreadyRegistered();
         reputation[client] = REP_START;
         clients.push(client);
@@ -68,6 +85,25 @@ contract TrustLayer {
 
     /// @notice Only the server submits scores, so a client cannot award itself a perfect one.
     function submitScore(uint32 round, uint32 client, uint8 score, bytes32 updateHash, bytes32 recordHash) external onlyOracle {
+        if (deviceKey[client] != address(0)) revert SignatureRequired();
+        _submit(round, client, score, updateHash, recordHash);
+    }
+
+    /// @notice The verdict on an update whose hash the device itself signed. The server cannot put another update in its place.
+    function submitSigned(uint32 round, uint32 client, uint8 score, bytes32 updateHash, bytes32 recordHash, bytes calldata signature) external onlyOracle {
+        _verify(KIND_UPDATE, round, client, updateHash, signature);
+        _submit(round, client, score, updateHash, recordHash);
+    }
+
+    function _verify(uint8 kind, uint32 round, uint32 client, bytes32 content, bytes calldata signature) internal view {
+        address key = deviceKey[client];
+        if (key == address(0) || signature.length != 65) revert BadSignature();
+        bytes32 message = keccak256(abi.encodePacked(address(this), kind, round, client, content));
+        bytes32 signed = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", message));
+        if (ecrecover(signed, uint8(signature[64]), bytes32(signature[0:32]), bytes32(signature[32:64])) != key) revert BadSignature();
+    }
+
+    function _submit(uint32 round, uint32 client, uint8 score, bytes32 updateHash, bytes32 recordHash) internal {
         uint8 before = reputation[client];
         if (before == 0) revert NotRegistered();
         if (score > 100) revert ScoreOutOfRange();
@@ -98,6 +134,22 @@ contract TrustLayer {
 
     /// @notice Pin the feature scale and the statistics it was computed from, once, so an auditor can recompute it.
     function anchorScale(uint32[] calldata ids, bytes32[] calldata hashes, bytes32 hash) external onlyOracle {
+        for (uint256 i = 0; i < ids.length; i++) {
+            if (deviceKey[ids[i]] != address(0)) revert SignatureRequired();
+        }
+        _anchorScale(ids, hashes, hash);
+    }
+
+    /// @notice The same, with each device's signature over its own statistics.
+    function anchorSignedScale(uint32[] calldata ids, bytes32[] calldata hashes, bytes32 hash, bytes[] calldata signatures) external onlyOracle {
+        if (ids.length != hashes.length || ids.length != signatures.length) revert BadScale();
+        for (uint256 i = 0; i < ids.length; i++) {
+            _verify(KIND_STATS, 0, ids[i], hashes[i], signatures[i]);
+        }
+        _anchorScale(ids, hashes, hash);
+    }
+
+    function _anchorScale(uint32[] calldata ids, bytes32[] calldata hashes, bytes32 hash) internal {
         if (scaleHash != bytes32(0)) revert ScaleAlreadyAnchored();
         if (ids.length == 0 || ids.length != hashes.length || hash == bytes32(0)) revert BadScale();
         for (uint256 i = 0; i < ids.length; i++) {

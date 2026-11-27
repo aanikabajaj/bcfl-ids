@@ -56,7 +56,23 @@ def recheck_scale(config: dict, anchored: dict | None, devices: set[int], store)
     return ("matches" if same and not problems else "differs"), files, problems
 
 
-def recheck_run(config: dict, entries: list[dict], models: list[dict], sizes: dict, store, scale: dict | None) -> dict:
+def recheck_signing(entries: list[dict], device_keys: dict, expected_keys: dict | None) -> tuple[str, list[tuple[int, int, str]]]:
+    """Does the ledger hold each device's own key, and a verdict from every device in every round? The ledger itself checks each
+    signature against the key it holds, so what is left to check is that the key is the device's and that nobody was left out.
+    `expected_keys` are the addresses the devices publish. Returns (state, [(round, client, problem)])."""
+    problems: list[tuple[int, int, str]] = []
+    if expected_keys:
+        problems += [(0, d, "the ledger does not hold this device's own key, so the server could sign for it") for d, k in sorted(expected_keys.items()) if device_keys.get(d) != k]
+        for round_no in sorted({e["round"] for e in entries}):
+            seen = {e["client"] for e in entries if e["round"] == round_no}
+            problems += [(round_no, d, "no signed verdict for this device in this round, so its update was left out") for d in sorted(set(expected_keys) - seen)]
+        return ("broken" if problems else "enforced"), problems
+    signing = {e["client"] for e in entries} & set(device_keys)
+    return ("unchecked" if signing else "none"), problems
+
+
+def recheck_run(config: dict, entries: list[dict], models: list[dict], sizes: dict, store, scale: dict | None,
+                device_keys: dict | None = None, expected_keys: dict | None = None) -> dict:
     defence = DEFENCES[config["defence"]]
     by_round: dict[int, list[dict]] = {}
     for entry in entries:
@@ -74,6 +90,10 @@ def recheck_run(config: dict, entries: list[dict], models: list[dict], sizes: di
     files_checked += scale_files
     for client, text in scale_problems:
         problem(0, client, text)
+
+    signing_state, signing_problems = recheck_signing(entries, device_keys or {}, expected_keys)
+    for round_no, client, text in signing_problems:
+        problem(round_no, client, text)
 
     previous = initial_weights(config["seed"])
     for round_no in sorted(by_round):
@@ -132,5 +152,5 @@ def recheck_run(config: dict, entries: list[dict], models: list[dict], sizes: di
             previous = model  # So one bad round does not make every later round look wrong.
     return {
         "valid": not problems and bool(rows), "rounds_checked": len(rows), "files_checked": files_checked,
-        "decisions_differ": sum(r["decisions_differ"] or 0 for r in rows), "scale": scale_state, "problems": problems, "rounds": rows,
+        "decisions_differ": sum(r["decisions_differ"] or 0 for r in rows), "scale": scale_state, "signatures": signing_state, "problems": problems, "rounds": rows,
     }

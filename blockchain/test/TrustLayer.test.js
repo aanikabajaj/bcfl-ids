@@ -125,6 +125,24 @@ describe("TrustLayer", function () {
     await expect(contract.anchorScale([1], [H1], H1)).to.be.revertedWithCustomError(contract, "ScaleAlreadyAnchored");
   });
 
+  it("takes a signing device's hash only with its signature", async function () {
+    const device = ethers.Wallet.createRandom();
+    await contract.registerDevice(2, device.address);
+    const sign = async (who, kind, round, id, hash) =>
+      who.signMessage(ethers.getBytes(ethers.solidityPackedKeccak256(["address", "uint8", "uint32", "uint32", "bytes32"], [await contract.getAddress(), kind, round, id, hash])));
+    const good = await sign(device, 1, 4, 2, H1);
+    await expect(contract.submitScore(4, 2, 90, H1, H2)).to.be.revertedWithCustomError(contract, "SignatureRequired");
+    await expect(contract.submitSigned(4, 2, 90, H2, H2, good)).to.be.revertedWithCustomError(contract, "BadSignature");
+    await expect(contract.submitSigned(5, 2, 90, H1, H2, good)).to.be.revertedWithCustomError(contract, "BadSignature");
+    await expect(contract.submitSigned(4, 2, 90, H1, H2, await sign(ethers.Wallet.createRandom(), 1, 4, 2, H1))).to.be.revertedWithCustomError(contract, "BadSignature");
+    await contract.submitSigned(4, 2, 90, H1, H2, good);
+    expect(await contract.reputation(2)).to.equal(72);
+    await expect(contract.anchorScale([2], [H1], H2)).to.be.revertedWithCustomError(contract, "SignatureRequired");
+    await expect(contract.anchorSignedScale([2], [H1], H2, [good])).to.be.revertedWithCustomError(contract, "BadSignature");
+    await contract.anchorSignedScale([2], [H1], H2, [await sign(device, 2, 0, 2, H1)]);
+    expect(await contract.scaleHash()).to.equal(H2);
+  });
+
   it("emits ScoreRecorded", async function () {
     await expect(contract.submitScore(1, 1, 90, H1, H2)).to.emit(contract, "ScoreRecorded").withArgs(1, 1, 90, true, 72, H1, H2);
   });

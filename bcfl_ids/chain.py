@@ -53,11 +53,25 @@ class ChainLedger:
         self.tx_count += 1
         return receipt
 
-    def register(self, client_id: int) -> None:
-        self._send(self.contract.functions.registerClient(client_id))
+    @property
+    def domain(self) -> str:
+        return self.address
 
-    def submit(self, round_no: int, client_id: int, score: int, update_hash: str, record_hash: str) -> dict:
-        receipt = self._send(self.contract.functions.submitScore(round_no, client_id, score, bytes.fromhex(update_hash[2:]), bytes.fromhex(record_hash[2:])))
+    def register(self, client_id: int, key: str | None = None) -> None:
+        functions = self.contract.functions
+        self._send(functions.registerDevice(client_id, key) if key else functions.registerClient(client_id))
+
+    @property
+    def device_keys(self) -> dict[int, str]:
+        functions = self.contract.functions
+        clients = [functions.clients(i).call() for i in range(functions.clientCount().call())]
+        keys = {c: functions.deviceKey(c).call() for c in clients}
+        return {c: k for c, k in keys.items() if int(k, 16)}
+
+    def submit(self, round_no: int, client_id: int, score: int, update_hash: str, record_hash: str, signature: bytes | None = None) -> dict:
+        args = (round_no, client_id, score, bytes.fromhex(update_hash[2:]), bytes.fromhex(record_hash[2:]))
+        functions = self.contract.functions
+        receipt = self._send(functions.submitSigned(*args, signature) if signature else functions.submitScore(*args))
         count = self.contract.functions.entryCount().call()
         entry = self._entry(count - 1)
         entry["tx_hash"] = receipt.transactionHash.hex()
@@ -67,9 +81,11 @@ class ChainLedger:
     def anchor_model(self, round_no: int, model_hash: str) -> None:
         self._send(self.contract.functions.anchorModel(round_no, bytes.fromhex(model_hash[2:])))
 
-    def anchor_scale(self, stats: dict[int, str], scale_hash: str) -> None:
+    def anchor_scale(self, stats: dict[int, str], scale_hash: str, signatures: dict[int, bytes] | None = None) -> None:
         ids = list(stats)
-        self._send(self.contract.functions.anchorScale(ids, [bytes.fromhex(stats[c][2:]) for c in ids], bytes.fromhex(scale_hash[2:])))
+        args = (ids, [bytes.fromhex(stats[c][2:]) for c in ids], bytes.fromhex(scale_hash[2:]))
+        functions = self.contract.functions
+        self._send(functions.anchorSignedScale(*args, [signatures[c] for c in ids]) if signatures else functions.anchorScale(*args))
 
     @property
     def scale(self) -> dict | None:

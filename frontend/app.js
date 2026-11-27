@@ -641,7 +641,7 @@
     const res = await api(`/api/audit/${state.fogRunId}/recheck`, { method: "POST" });
     const records = res.chain_records_check ? "The record check on Blockchain audit passes for this run." : "The record check on Blockchain audit also fails for this run.";
     if (res.valid) {
-      fogVerdict("ok", `Verified: ${res.rounds_checked} rounds recomputed from ${res.files_checked} stored files give the same decisions and models, and the devices' statistics give the recorded feature scale.`, records);
+      fogVerdict("ok", `Verified: ${res.rounds_checked} rounds recomputed from ${res.files_checked} stored files give the same decisions and models, and the devices' statistics give the recorded feature scale.${res.signatures === "enforced" ? " Every device signed what it sent." : ""}`, records);
     } else {
       const p = res.problems[0];
       const where = p.round ? `Round ${p.round}` : "Feature scale";

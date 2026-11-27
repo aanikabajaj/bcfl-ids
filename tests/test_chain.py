@@ -85,6 +85,28 @@ def test_scale_is_anchored_once_and_reads_back(node):
             ledger.anchor_scale(hashes, "0x" + "44" * 32)
 
 
+def test_signed_run_on_the_contract(node, clients, tmp_path):
+    from bcfl_ids.reverify import recheck_run
+    from bcfl_ids.signing import KIND_UPDATE, DeviceKey
+    from bcfl_ids.storage import UpdateStore
+
+    chain, store = ChainLedger(node), UpdateStore(tmp_path)
+    result = run_simulation(clients, C.SimConfig(defence="proposed", rounds=2, batch_size=32), ledger=chain, store=store, sign=True)
+    assert chain.device_keys == result["device_keys"] and len(chain.entries) == 18
+    outcome = recheck_run(result["config"], chain.entries, chain.models, result["sizes"], store, chain.scale, chain.device_keys, result["device_keys"])
+    assert outcome["valid"] and outcome["signatures"] == "enforced", outcome["problems"]
+
+    key, mine, other = DeviceKey(), "0x" + "11" * 32, "0x" + "22" * 32
+    chain.register(50, key.address)
+    good = key.sign(chain.domain, KIND_UPDATE, 9, 50, mine)
+    for content, signature in ((mine, None), (other, good), (mine, DeviceKey().sign(chain.domain, KIND_UPDATE, 9, 50, mine))):
+        with pytest.raises(Exception):
+            chain.submit(9, 50, 90, content, mine, signature)
+    assert chain.reputation(50) == 70
+    chain.submit(9, 50, 90, mine, mine, good)
+    assert chain.reputation(50) == 72
+
+
 def test_full_training_run_on_real_contract(node, clients):
     cfg = C.SimConfig(attack="sign_flip", n_attackers=2, defence="proposed", rounds=4, batch_size=32, seed=3)
     chain = ChainLedger(node)

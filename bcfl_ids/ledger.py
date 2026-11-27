@@ -28,19 +28,42 @@ class InMemoryLedger:
         self.models: list[dict] = []
         self._recorded: set[tuple[int, int]] = set()
         self.scale: dict | None = None  # {"scale_hash", "stats": {client: hash}}, once anchored
+        self.device_keys: dict[int, str] = {}  # client -> address, for clients that sign what they send
+        self._domain: str | None = None
 
-    def register(self, client_id: int) -> None:
+    @property
+    def domain(self) -> str:
+        """What device signatures are bound to (the contract address, on a chain)."""
+        if self._domain is None:
+            from .signing import random_domain
+
+            self._domain = random_domain()
+        return self._domain
+
+    def _check_signature(self, client_id: int, signature: bytes | None, kind: int, round_no: int, content_hash: str) -> None:
+        key = self.device_keys.get(client_id)
+        if key is None:
+            return
+        from .signing import signed_by
+
+        if not signed_by(key, signature, self.domain, kind, round_no, client_id, content_hash):
+            raise ValueError("this client's signature is missing or does not match its key")
+
+    def register(self, client_id: int, key: str | None = None) -> None:
         if client_id in self.rep:
             raise ValueError("client already registered")
         self.rep[client_id] = REP_START
+        if key:
+            self.device_keys[client_id] = key
 
-    def submit(self, round_no: int, client_id: int, score: int, update_hash: str, record_hash: str) -> dict:
+    def submit(self, round_no: int, client_id: int, score: int, update_hash: str, record_hash: str, signature: bytes | None = None) -> dict:
         if client_id not in self.rep:
             raise ValueError("client not registered")
         if not 0 <= score <= 100:
             raise ValueError("score out of range")
         if (round_no, client_id) in self._recorded:
             raise ValueError("this client already has a verdict for this round")
+        self._check_signature(client_id, signature, 1, round_no, update_hash)  # 1: signing.KIND_UPDATE
         self._recorded.add((round_no, client_id))
         accepted = score >= SCORE_PASS
         before = self.rep[client_id]
@@ -56,11 +79,13 @@ class InMemoryLedger:
     def anchor_model(self, round_no: int, model_hash: str) -> None:
         self.models.append({"round": round_no, "model_hash": model_hash})
 
-    def anchor_scale(self, stats: dict[int, str], scale_hash: str) -> None:
+    def anchor_scale(self, stats: dict[int, str], scale_hash: str, signatures: dict[int, bytes] | None = None) -> None:
         if self.scale is not None:
             raise ValueError("the feature scale is already anchored")
         if not stats or any(c not in self.rep for c in stats):
             raise ValueError("feature statistics must come from registered clients")
+        for client_id, content_hash in stats.items():
+            self._check_signature(client_id, (signatures or {}).get(client_id), 2, 0, content_hash)  # 2: signing.KIND_STATS
         self.scale = {"scale_hash": scale_hash, "stats": dict(stats)}
 
     def reputation(self, client_id: int) -> int:

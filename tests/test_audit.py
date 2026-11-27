@@ -17,6 +17,7 @@ from bcfl_ids.defences import gate_round, score_updates
 from bcfl_ids.ledger import InMemoryLedger, sha256_hex
 from bcfl_ids.reverify import recheck_run
 from bcfl_ids.scaler import Scale, scale_bytes
+from bcfl_ids.signing import KIND_UPDATE, DeviceKey
 from bcfl_ids.simulator import run_simulation, weights_hash
 from bcfl_ids.storage import FileMismatch, FileMissing, IpfsClient, UpdateStore, cid_for, cid_from_hash, digest_of
 
@@ -199,3 +200,37 @@ def test_a_scale_the_statistics_do_not_give_is_caught(clients, tmp_path):
 def test_the_scale_is_recomputed_the_way_the_defence_builds_it(clients, tmp_path, defence):
     outcome = check(*run(clients, tmp_path, rounds=1, defence=defence, attack="scaler_poison", n_attackers=3))
     assert outcome["scale"] == "matches", outcome["problems"]
+
+def signed_check(result, ledger, store, expected=None):
+    return recheck_run(result["config"], ledger.entries, ledger.models, result["sizes"], store, ledger.scale, ledger.device_keys,
+                       result["device_keys"] if expected is None else expected)
+
+
+def test_signed_run_gives_the_same_model_and_rechecks(clients, tmp_path):
+    ledger, store = InMemoryLedger(), UpdateStore(tmp_path / "updates")
+    result = run_simulation(clients, cfg(defence="proposed", rounds=2), ledger=ledger, store=store, sign=True)
+    assert torch.equal(result["weights"], run_simulation(clients, cfg(defence="proposed", rounds=2))["weights"])
+    outcome = signed_check(result, ledger, store)
+    assert outcome["valid"] and outcome["signatures"] == "enforced" and len(set(result["device_keys"].values())) == 9
+
+    other = {**result["device_keys"], 3: DeviceKey().address}          # the server registered a key of its own for device 3
+    outcome = signed_check(result, ledger, store, expected=other)
+    assert outcome["signatures"] == "broken" and outcome["problems"][0]["client"] == 3 and "own key" in outcome["problems"][0]["problem"]
+
+    ledger.entries.remove(next(e for e in ledger.entries if e["round"] == 2 and e["client"] == 5))    # or left a device out
+    assert any("left out" in p["problem"] and p["client"] == 5 for p in signed_check(result, ledger, store)["problems"])
+
+
+def test_the_ledger_refuses_what_the_device_did_not_sign():
+    key, ledger, mine, other = DeviceKey(), InMemoryLedger(), "0x" + "11" * 32, "0x" + "22" * 32
+    ledger.register(1, key.address)
+    good = key.sign(ledger.domain, KIND_UPDATE, 1, 1, mine)
+    for round_no, content, signature in ((1, mine, None), (1, other, good), (2, mine, good),
+                                         (1, mine, DeviceKey().sign(ledger.domain, KIND_UPDATE, 1, 1, mine)),
+                                         (1, mine, key.sign(InMemoryLedger().domain, KIND_UPDATE, 1, 1, mine))):
+        with pytest.raises(ValueError):
+            ledger.submit(round_no, 1, 90, content, mine, signature)
+    assert not ledger.entries and ledger.reputation(1) == 70
+    ledger.submit(1, 1, 90, mine, mine, good)
+    with pytest.raises(ValueError):
+        ledger.anchor_scale({1: mine}, other, {1: good})                # an update signature is not a statistics signature
