@@ -108,7 +108,8 @@ def audit(records: list[dict], entries: list[dict]) -> dict:
     for rec in records:
         key = (rec["round"], rec["client"])
         entry = on_ledger.get(key)
-        computed = canonical_hash({f: rec[f] for f in RECORD_FIELDS})
+        # Records written before fog nodes existed, and the autoencoder's, have no "fog" field. If one that had it loses it, the hash changes.
+        computed = canonical_hash({f: rec[f] for f in RECORD_FIELDS if f != "fog" or f in rec})
         if entry is None:
             mismatches.append({"round": key[0], "client": key[1], "problem": "no entry on the ledger"})
         elif computed != entry["record_hash"]:

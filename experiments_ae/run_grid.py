@@ -37,9 +37,10 @@ def _run(job: dict) -> dict:
 
 def build_jobs(seeds, rounds) -> list[dict]:
     jobs = []
-    for defence, seed in itertools.product(DEFENCES, seeds):
+    defences = [d for d in DEFENCES if not DEFENCES[d].fog]     # the autoencoder has no fog gating
+    for defence, seed in itertools.product(defences, seeds):
         jobs.append({"attack": "none", "n": 0, "defence": defence, "seed": seed, "rounds": rounds})
-    for attack, defence, seed in itertools.product([a for a in ATTACKS if a != "none"], DEFENCES, seeds):
+    for attack, defence, seed in itertools.product([a for a in ATTACKS if a != "none"], defences, seeds):
         jobs.append({"attack": attack, "n": 3, "defence": defence, "seed": seed, "rounds": rounds})
     for attack, n, defence, seed in itertools.product([a for a in ATTACKS if a != "none"], (1, 2, 4), ("fedavg", "proposed"), seeds):
         jobs.append({"attack": attack, "n": n, "defence": defence, "seed": seed, "rounds": rounds})

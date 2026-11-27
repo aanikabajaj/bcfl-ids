@@ -44,13 +44,15 @@ def main() -> None:
         summary[f"{attack}|{n}|{defence}"] = row
     save_json("grid_summary.json", {"runs": len(runs), "cells": summary})
 
+    defences = [d for d in DEFENCES if not DEFENCES[d].fog]     # the autoencoder has no fog gating
+
     def table(metric: str, n: int, digits: int = 3) -> list[str]:
-        head = "| Attack | " + " | ".join(DEFENCE_LABELS[d] for d in DEFENCES) + " |"
-        lines = [head, "|" + "---|" * (len(DEFENCES) + 1)]
+        head = "| Attack | " + " | ".join(DEFENCE_LABELS[d] for d in defences) + " |"
+        lines = [head, "|" + "---|" * (len(defences) + 1)]
         for a in ATTACKS:
             nn = 0 if a == "none" else n
             cols = []
-            for d in DEFENCES:
+            for d in defences:
                 s = summary.get(f"{a}|{nn}|{d}")
                 cols.append("n/a" if not s or s[metric]["n"] == 0 else f"{s[metric]['mean']:.{digits}f} ± {s[metric]['std']:.{digits}f}")
             lines.append(f"| {a} | " + " | ".join(cols) + " |")

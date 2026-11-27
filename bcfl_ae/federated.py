@@ -87,6 +87,8 @@ def run_ae_simulation(
     params = params or DetectParams()
     started = time.time()
     defence = DEFENCES[cfg.defence]
+    if defence.fog:
+        raise ValueError("fog gating is only implemented for the dataset classifier (bcfl_ids), not for the autoencoder")
     attackers = choose_attackers(cfg)
     ledger = ledger if ledger is not None else InMemoryLedger()
     for c in clients:

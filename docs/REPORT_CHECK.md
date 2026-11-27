@@ -4,6 +4,8 @@ Checked on 26 November 2026 against the report PDF ("Updated final"), the saved 
 
 ## 1. Settle first: parts of the report that this folder cannot back
 
+**Update, 27 November 2026:** the IPFS, fog and re-check code was found on the GitHub branch `feature/verifiable-audit` and merged on the local branch `fog-ipfs`, with the four scripts of Appendix A and their saved results. The table below describes the folder before that merge. The report's numbers in these sections have not yet been compared with the merged results.
+
 No file here (nor in `C:\Dev\bcfl-soak`) contains any IPFS or fog code. The report's own screenshots (Figures 10.5 to 10.7) show a "Fog and IPFS" tab and a "Server lies on the chain" option, so a version with these features appears to exist somewhere else, probably the team's GitHub repository. **Get that version and check it before relying on this section.**
 
 | Report | What is missing or different here |
