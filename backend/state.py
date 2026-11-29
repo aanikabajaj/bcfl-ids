@@ -19,6 +19,7 @@ from bcfl_ids.data import signed_log
 from bcfl_ids.explain import attack_score, integrated_gradients, parse_feature
 from bcfl_ids.ledger import InMemoryLedger
 from bcfl_ids.model import Detector, load_flat
+from bcfl_ids.reliability import Reliability
 from bcfl_ids.scaler import Scale
 from bcfl_ids.simulator import ClientData, run_simulation
 from bcfl_ids.storage import DEFAULT_IPFS_API, IpfsClient, UpdateStore
@@ -42,6 +43,8 @@ class Bundle:
         self.model.eval()
         self.features: list[str] = json.loads((DEMO_DIR / "features.json").read_text())
         self.meta: dict = json.loads((DEMO_DIR / "meta.json").read_text())
+        warnings = DEMO_DIR / "reliability.json"  # optional: without it, explanations carry no warning
+        self.reliability = Reliability.from_dict(json.loads(warnings.read_text())) if warnings.exists() else None
 
     @torch.no_grad()
     def predict_scaled(self, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -88,6 +91,7 @@ class Bundle:
             "completeness_error": abs(float(attr.sum()) - (score - base)) / max(1e-6, abs(score - base)),
             "top": rows,
             "probabilities": {CLASSES[i]: float(p) for i, p in enumerate(probs.tolist())},
+            "reliability": self.reliability.assess(x.numpy(), probs.numpy()) if self.reliability else None,
         }
 
 

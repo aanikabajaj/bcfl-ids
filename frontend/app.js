@@ -355,7 +355,20 @@
       await explainRecord(data.device, first.index);
     }
   }));
+  /* How far to trust a verdict. An explanation looks just as convincing when the verdict is wrong, so this is shown beside it. */
+  function trustNote(r) {
+    const box = make("div", "trust-note");
+    box.appendChild(make("span", r.warn ? "tag warn" : "tag ok", r.warn ? "Check this verdict" : "Usually right"));
+    const parts = [`Similar verdicts were right ${pct(r.right_share, 0)} of the time on reference records.`];
+    if (r.often_actually.length) parts.push(`When the model says this, the traffic is sometimes ${r.often_actually.map((o) => `${pretty(o.class)} (${pct(o.share, 0)})`).join(", ")}.`);
+    if (r.unfamiliar) parts.push("This record is unlike the training records of that class.");
+    box.appendChild(make("p", "muted small", parts.join(" ")));
+    return box;
+  }
+  let explained = null;  // the record on screen, so that ticking the box can redraw it
+  $("detTrust").addEventListener("change", guard(async () => { if (explained) await explainRecord(...explained); }));
   async function explainRecord(device, index) {
+    explained = [device, index];
     const data = await api("/api/detect/explain", { method: "POST", body: JSON.stringify({ device, index }) });
     const host = $("detExplain");
     host.textContent = "";
@@ -363,6 +376,7 @@
     head.appendChild(make("strong", "", pretty(data.predicted)));
     head.appendChild(make("span", "muted", `${pct(data.confidence, 1)} confidence. True traffic: ${pretty(data.true_class)}.`));
     host.appendChild(head);
+    if ($("detTrust").checked && data.reliability) host.appendChild(trustNote(data.reliability));
     const benign = data.predicted === "benign";
     host.appendChild(make("p", "muted small", benign
       ? `Judged normal. These features show how this record compares with normal traffic, measured against the closest attack family (${pretty(data.explained_against)}).`

@@ -105,6 +105,7 @@
       <label>Device<select id="detDevice"></select></label>
       <label>Traffic<select id="detFamily"></select></label>
       <label>Records<select id="detCount"><option>20</option><option selected>40</option><option>100</option></select></label>
+      <label class="check" title="Beside each explanation: how often similar verdicts were right"><input id="detTrust" type="checkbox">Show how far to trust a verdict</label>
       <button class="primary" type="submit">Replay traffic</button>
     </form>
     <p class="attack-desc">Replays recorded N-BaIoT test traffic through the trained detector. No live malware is involved, and these records were never used in training.</p>

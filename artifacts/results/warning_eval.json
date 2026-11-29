@@ -1,0 +1,71 @@
+{
+ "warn_below": 0.9,
+ "seeds": {
+  "1": {
+   "records": 1412554,
+   "wrong_share": 0.3061907721757894,
+   "warned_share": 0.5733019764200165,
+   "wrong_among_warned": 0.503863821589983,
+   "wrong_among_rest": 0.04060165844302793,
+   "wrong_verdicts_warned": 0.9434187801003905,
+   "right_verdicts_warned": 0.409962624088943,
+   "attack_vs_benign_wrong_warned": 0.762214983713355,
+   "auroc_record": 0.8393588177180978,
+   "auroc_confidence": 0.7822420026874262,
+   "stated_vs_actual_gap": 0.041317807192042984,
+   "confidence_vs_actual_gap": 0.13136294691042033,
+   "unfamiliar_share": 0.011931579252899359,
+   "noise_warned": 1.0,
+   "unseen_family": {
+    "records": 104664,
+    "warned": 0.9565562179928151,
+    "called_benign": 0.606416723992968,
+    "benign_calls_warned": 1.0
+   }
+  },
+  "2": {
+   "records": 1412554,
+   "wrong_share": 0.293202242179768,
+   "warned_share": 0.6256419223619062,
+   "wrong_among_warned": 0.45524371628724314,
+   "wrong_among_rest": 0.022392166429337314,
+   "wrong_verdicts_warned": 0.9714098762808936,
+   "right_verdicts_warned": 0.48220635222708563,
+   "attack_vs_benign_wrong_warned": 0.823321554770318,
+   "auroc_record": 0.8259848187278624,
+   "auroc_confidence": 0.7619323360332467,
+   "stated_vs_actual_gap": 0.05076469332698266,
+   "confidence_vs_actual_gap": 0.1453808028019185,
+   "unfamiliar_share": 0.01200237300662488,
+   "noise_warned": 1.0,
+   "unseen_family": {
+    "records": 104664,
+    "warned": 0.8542192157761981,
+    "called_benign": 0.5063058931437744,
+    "benign_calls_warned": 1.0
+   }
+  },
+  "3": {
+   "records": 1412554,
+   "wrong_share": 0.2989365362315352,
+   "warned_share": 0.5697155648562816,
+   "wrong_among_warned": 0.5118098201437955,
+   "wrong_among_rest": 0.017082922013820334,
+   "wrong_verdicts_warned": 0.9754111172157702,
+   "right_verdicts_warned": 0.39672520170859044,
+   "attack_vs_benign_wrong_warned": 0.9741750358680057,
+   "auroc_record": 0.8501351439203059,
+   "auroc_confidence": 0.7695820154703057,
+   "stated_vs_actual_gap": 0.05075874374714991,
+   "confidence_vs_actual_gap": 0.1292344102701993,
+   "unfamiliar_share": 0.010221202162890764,
+   "noise_warned": 1.0,
+   "unseen_family": {
+    "records": 104664,
+    "warned": 0.9842448215241153,
+    "called_benign": 0.6064071696094168,
+    "benign_calls_warned": 1.0
+   }
+  }
+ }
+}
