@@ -1,0 +1,98 @@
+"""One device, as its own program. It reads only its own rows, makes its own key, and signs only what it computed itself.
+
+Run by distributed.run. `--attack` makes this device malicious (only attacks a single device can carry out alone);
+`--misbehave` is for testing how the others cope.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import socket
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from bcfl_ids import attacks as atk
+from bcfl_ids.config import SimConfig
+from bcfl_ids.ledger import sha256_hex
+from bcfl_ids.model import Detector
+from bcfl_ids.scaler import client_stats, poison_stats, scale_from_bytes, stats_bytes
+from bcfl_ids.signing import KIND_STATS, KIND_UPDATE, DeviceKey
+from bcfl_ids.simulator import local_train, update_bytes
+
+from . import wire
+
+# random_weights shares one random generator between attackers in the simulator, and the crafted attacks need to see every
+# honest update, so neither can be done by a device on its own.
+DEVICE_ATTACKS = ("none", "label_flip", "sign_flip", "scaling", "targeted_evasion", "scaler_poison")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--device", type=int, required=True)
+    p.add_argument("--data", type=Path, required=True, help="a .npz holding x_train_<device> and y_train_<device>")
+    p.add_argument("--port", type=int, required=True, help="where its fog node, or the server, listens")
+    p.add_argument("--run-dir", type=Path, required=True)
+    p.add_argument("--attack", choices=DEVICE_ATTACKS, default="none")
+    p.add_argument("--misbehave", default="", help="bad-signature, or leave-after-<round>")
+    p.add_argument("--threads", type=int, default=1)
+    p.add_argument("--timeout", type=float, default=300)
+    args = p.parse_args()
+    torch.set_num_threads(args.threads)
+    me = args.device
+
+    with np.load(args.data) as data:  # only this device's arrays are read
+        x, y = np.asarray(data[f"x_train_{me}"]), np.asarray(data[f"y_train_{me}"]).astype(np.int64)
+    key = DeviceKey()  # made here; the private part never leaves this program
+    published = args.run_dir / "published"
+    published.mkdir(parents=True, exist_ok=True)
+    (published / f"{me}.json").write_text(json.dumps({"device": me, "address": key.address}))  # what an auditor trusts
+
+    sock = socket.create_connection(("127.0.0.1", args.port), timeout=args.timeout)
+    wire.send(sock, {"type": "hello", "device": me, "address": key.address, "rows": len(y)})
+    welcome, _ = wire.recv(sock)
+    domain, cfg = welcome["domain"], SimConfig(**welcome["config"])
+
+    stats = client_stats(x)
+    if args.attack == "scaler_poison":
+        stats = poison_stats(stats)
+    data_bytes = stats_bytes(stats)
+    wire.send(sock, {"type": "stats", "device": me, "signature": key.sign(domain, KIND_STATS, 0, me, sha256_hex(data_bytes)).hex()}, data_bytes)
+
+    _, scale_data = wire.recv(sock)
+    train_x = torch.from_numpy(scale_from_bytes(scale_data).apply(x))
+    train_y = torch.from_numpy(y)
+    if args.attack in atk.DATA_ATTACKS:
+        train_y = atk.poison_labels(train_y, args.attack)
+    torch.manual_seed(cfg.seed)
+    model = Detector()
+    signed_round = 0
+
+    while True:
+        header, payload = wire.recv(sock)
+        if header.get("type") != "round":
+            return
+        round_no = int(header["round"])
+        if round_no <= signed_round:  # never sign twice for one round, whatever the server asks
+            raise SystemExit(f"device {me}: asked again for round {round_no}")
+        w = torch.from_numpy(np.frombuffer(payload, dtype=np.float32).copy())
+        generator = torch.Generator().manual_seed(cfg.seed * 1000 + round_no * 10 + me)
+        update = local_train(model, w, train_x, train_y, cfg, generator)
+        if args.attack != "none":
+            update = atk.post_train_update(args.attack, update, w, torch.Generator().manual_seed(cfg.seed * 7919 + round_no))
+        data_bytes = update_bytes(update)
+        signature = key.sign(domain, KIND_UPDATE, round_no, me, sha256_hex(data_bytes))
+        signed_round = round_no
+        if args.misbehave == "bad-signature":
+            signature = DeviceKey().sign(domain, KIND_UPDATE, round_no, me, sha256_hex(data_bytes))
+        wire.send(sock, {"type": "update", "device": me, "round": round_no, "signature": signature.hex()}, data_bytes)
+        if args.misbehave == f"leave-after-{round_no}":
+            return
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except wire.Closed as exc:
+        raise SystemExit(f"device: {exc}") from exc

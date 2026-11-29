@@ -1,0 +1,24 @@
+# Devices, fog nodes and the server as separate programs
+
+```powershell
+python -m distributed.run --rounds 5
+python -m distributed.run --defence fog --attack sign_flip --attackers 1,4,7
+python -m distributed.run --chain http://127.0.0.1:8545 --ipfs   # start the chain and IPFS node first
+```
+
+Nine device programs, three fog programs for the fog defence, and one server talk over this computer's loopback network.
+Each device reads only its own rows, makes its own key and signs only what it computed. The server sees statistics,
+updates and signatures. Afterwards the run is audited from the ledger, the stored files and the addresses the devices
+published. `tests/test_distributed.py` checks that the records and models are the same as the in-process simulator's.
+
+## What this does not show
+
+- One computer, not separate machines. The links are plain TCP on the loopback address: nothing is encrypted, and a program
+  could connect first under a device's number (the audit then reports that the key is not that device's).
+- The published addresses are files in a folder on the same computer. In a deployment they must reach the auditor by a way
+  the server cannot write to.
+- Fog nodes hold no key and are assumed honest; the re-check catches verdicts that do not follow from the stored updates.
+- Only the proposed and fog defences, without the 8-range, shared-fog-reference or copy-check options.
+- Only attacks a device can carry out alone. The crafted attacks need every honest update, and random weights shares a
+  random generator between attackers.
+- The demonstration data by default (`--data` takes any file laid out like it). Not shown in the dashboard.

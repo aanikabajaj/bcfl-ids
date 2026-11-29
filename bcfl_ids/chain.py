@@ -42,6 +42,21 @@ class ChainLedger:
         self.gas_used = receipt.gasUsed
         self.tx_count = 1
 
+    @classmethod
+    def attach(cls, address: str, rpc_url: str = DEFAULT_RPC) -> "ChainLedger":
+        """Read (or continue) a contract that is already deployed, as an auditor in another program does."""
+        from web3 import HTTPProvider, Web3
+
+        self = cls.__new__(cls)
+        self.w3 = Web3(HTTPProvider(rpc_url, request_kwargs={"timeout": 30}))
+        if not self.w3.is_connected():
+            raise ConnectionError(f"No chain at {rpc_url}")
+        self.account = self.w3.eth.accounts[0]
+        self.address = address
+        self.contract = self.w3.eth.contract(address=address, abi=json.loads(ARTIFACT.read_text())["abi"])
+        self.gas_used = self.tx_count = 0
+        return self
+
     def _wait(self, tx_hash):
         return self.w3.eth.wait_for_transaction_receipt(tx_hash, timeout=30)
 
