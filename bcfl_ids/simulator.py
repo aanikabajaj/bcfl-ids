@@ -15,6 +15,7 @@ import torch
 from torch import nn
 
 from . import attacks as atk
+from .binning import client_edges, shared_edges
 from .config import DEFENCES, DEVICE_IDS, FOG_OF, NUM_CLASSES, REP_PROBATION, SimConfig
 from .defences import GateVerdict, apply_round, gate_round, is_included
 from .ledger import InMemoryLedger, canonical_hash, sha256_hex
@@ -139,9 +140,22 @@ def run_simulation(
     train_x = {c.device: torch.from_numpy(scale.apply(np.asarray(c.x_train))) for c in clients}
     train_y = {c.device: torch.from_numpy(np.asarray(c.y_train).astype(np.int64)) for c in clients}
 
+    edges = None
+    if cfg.bins:
+        if store is not None:
+            raise ValueError("the binned detector cannot be re-checked yet, so it is not combined with an update store")
+        contributed = []
+        for c in clients:
+            e = client_edges(train_x[c.device].numpy(), cfg.bins)
+            if cfg.attack == "scaler_poison" and c.device in attackers:
+                e = e * 1e4  # the liar about the scale lies about its quantiles too
+            contributed.append(e)
+        edges = torch.from_numpy(shared_edges(contributed))
+    chunk = 20_000 if cfg.bins else 200_000  # the binned input is many times wider
+
     torch.manual_seed(cfg.seed)
-    model = Detector()
-    w = initial_weights(cfg.seed)
+    model = Detector(edges)
+    w = initial_weights(cfg.seed, edges)
     sizes = torch.tensor([float(len(train_y[c.device])) for c in clients])
     history: list[dict] = []
     records: list[dict] = []
@@ -229,14 +243,14 @@ def run_simulation(
         row = {"round": round_no, "accepted": len(keep), "model_hash": model_hash, "clients": round_records, "attackers": attackers}
         if round_no % eval_every == 0 or round_no == cfg.rounds:
             load_flat(model, w)
-            metrics = summarise(evaluate_cube(model, clients, scale), attackers)
+            metrics = summarise(evaluate_cube(model, clients, scale, chunk), attackers)
             row["metrics"] = {k: metrics[k] for k in ("accuracy", "macro_f1", "mcc", "attack_recall", "benign_recall", "false_positive_rate", "target_family_evasion")}
         history.append(row)
         if on_round:
             on_round(row)
 
     load_flat(model, w)
-    final = summarise(evaluate_cube(model, clients, scale), attackers)
+    final = summarise(evaluate_cube(model, clients, scale, chunk), attackers)
     return {
         "config": {**cfg.to_dict(), "attacker_ids": attackers},
         "final": final,
@@ -247,6 +261,7 @@ def run_simulation(
         "attacker_reject_rate": attacker_rejects / attacker_rounds if attacker_rounds else None,
         "weights": w,
         "scale": scale,
+        "edges": edges,
         "sizes": {c.device: int(n) for c, n in zip(clients, sizes.tolist())},
         "elapsed_s": time.time() - started,
         "ledger_backend": ledger.backend,
