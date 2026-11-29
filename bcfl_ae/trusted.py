@@ -25,6 +25,7 @@ class TrustedCheck:
     max_ratio: float = 1.25
     attack_rows: torch.Tensor | None = None
     attack_drop: float | None = None       # e.g. 0.1: reject if the error on known attacks falls by more than 10%
+    min_gap: float | None = None           # e.g. 1.0: reject if (error ratio on known attacks) / (error ratio on normal rows) is below this
 
     def _err(self, model, w, x) -> float:
         load_flat(model, w.clone())
@@ -50,13 +51,16 @@ class TrustedCheck:
                 att_ratio = self._err(model, w + u, self.attack_rows) / max(base_att, 1e-12)
                 if self.attack_drop is not None and att_ratio < 1.0 - self.attack_drop:
                     ok = False
+                # An honest update makes normal traffic easier to reconstruct than attacks; one that learned the attacks does the reverse.
+                if self.min_gap is not None and att_ratio < self.min_gap * ratio:
+                    ok = False
             out.append({"ratio": ratio, "attack_ratio": att_ratio, "ok": ok})
         load_flat(model, w.clone())
         return out
 
 
 def build_trusted(clients, scale, per_device: int = 100, seed: int = 0, max_ratio: float = 1.25, use_attack: bool = False, attack_per_device: int = 30,
-                  attack_drop: float | None = None, donors: list[int] | None = None, own: bool = False) -> TrustedCheck:
+                  attack_drop: float | None = None, donors: list[int] | None = None, own: bool = False, min_gap: float | None = None) -> TrustedCheck:
     """Trusted normal rows: `per_device` validation rows from each donor device (default all). Attack rows (optional) come from the donors' known-attack sample."""
     rng = np.random.default_rng(seed)
     donors = donors if donors is not None else [c.device for c in clients]
@@ -70,4 +74,4 @@ def build_trusted(clients, scale, per_device: int = 100, seed: int = 0, max_rati
             xa.append(c.x_attack[rng.choice(len(c.x_attack), min(attack_per_device, len(c.x_attack)), replace=False)])
     rows = torch.from_numpy(scale.apply(np.concatenate(xs)))
     att = torch.from_numpy(scale.apply(np.concatenate(xa))) if xa else None
-    return TrustedCheck(rows, max_ratio, att, attack_drop, own_rows if own else None)
+    return TrustedCheck(rows, max_ratio, att, attack_drop, own_rows=own_rows if own else None, min_gap=min_gap)
