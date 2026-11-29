@@ -24,7 +24,7 @@ from live.federation import Coordinator, ModelRegistry
 from live.scoring import ModelBundle
 
 
-def main(port: int = 8097) -> dict:
+def main(port: int = 8097, verify: bool = False) -> dict:
     from live.flower_bus import FlowerBus
 
     lab_model = ARTIFACTS_DIR / "ae_lab"
@@ -36,6 +36,11 @@ def main(port: int = 8097) -> dict:
     out = {"ready": {str(d): a.ready() for d, a in agents.items()}}
     reg = Path(tempfile.mkdtemp(prefix="flower_reg_"))
     coord = Coordinator(bundle, ModelRegistry(reg), ae_config(defence="proposed", lr=1e-4))
+    started = None
+    if verify:  # signed updates and reports over Flower, then a re-check
+        from live.audit import start_verifying, verify_run
+
+        started = start_verifying(coord, agents, reg, ipfs=False)
     bus = FlowerBus(coord, agents, port=port, round_timeout=60.0)
     bus.start(connect_timeout=40.0)
     rounds = []
@@ -43,12 +48,15 @@ def main(port: int = 8097) -> dict:
         rec = bus.run_round(n)
         rounds.append({"round": rec["round"], "version": rec.get("version"), "participants": sorted(rec.get("participants", [])), "threshold": rec.get("threshold"), "accepted": rec.get("accepted")})
     out.update({"rounds": rounds, "registry_latest": coord.registry.latest()})
+    if started:
+        out["verify"] = verify_run(coord, started)
+        out["verify"]["signed_updates"] = sum(len(r["updates"]) for r in coord.audit.rounds)
     return out
 
 
 if __name__ == "__main__":
     try:
-        result = main()
+        result = main(verify="--verify" in sys.argv)
     except Exception as exc:  # noqa: BLE001
         result = {"error": f"{type(exc).__name__}: {exc}"}
     print("RESULT " + json.dumps(result), flush=True)

@@ -326,6 +326,13 @@ class EdgeAgent:
         if self.key is not None and update.device == self.device:
             update.signature = self.key.sign(domain, KIND_UPDATE, round_no, self.device, sha256_hex(update_bytes(update.delta)))
 
+    def sign_report(self, report: dict, domain: str, round_no: int) -> bytes | None:
+        """Sign this device's error statistics of a candidate model, which the threshold vote and the safety guard rest on."""
+        from bcfl_ids.ledger import canonical_hash
+        from bcfl_ids.signing import KIND_STATS
+
+        return self.key.sign(domain, KIND_STATS, round_no, self.device, canonical_hash(report)) if self.key is not None else None
+
     def make_update(self, global_w: torch.Tensor, cfg: SimConfig, round_no: int) -> ClientUpdate:
         with self.lock:
             rows = np.stack(list(self.train_rows)).astype(np.float32)

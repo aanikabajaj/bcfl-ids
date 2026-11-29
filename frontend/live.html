@@ -45,6 +45,7 @@
         <label>Poisoned agents <select id="atk"><option value="">none</option><option value="sign_flip">sign flip</option><option value="scaling">scaling x10</option><option value="random">random noise</option><option value="evade">evade (learn the attack as normal)</option></select></label>
         <label>how many <select id="natk"><option>1</option><option>2</option><option>3</option></select></label>
         <label><input id="extra" type="checkbox"> extra rules for quiet attackers</label>
+        <label title="Devices sign their updates; the rounds are replayed from stored files when the run ends"><input id="verify" type="checkbox"> sign and re-check rounds</label>
       </span>
       <button id="go" class="primary" type="button">Start</button>
       <span id="conn" class="note">connecting</span>
@@ -95,6 +96,7 @@
   <div class="panel" id="roundsPanel" hidden>
     <h2>Live federated rounds (lab mode): each round the agents fine-tune on their own normal traffic, the server gates and averages, and the new model is swapped in without stopping</h2>
     <p class="note">With safeguards on, federated rounds are off and the model does not change: in testing, no live round did better than not running it. "Rounds forced" runs them anyway, to show the update checks; accepted rounds can lower detection a lot. "Off" is unsafe and for comparison only.</p>
+    <p id="verifyResult" role="status" hidden></p>
     <div class="feed" id="rounds"><span class="note">Tick "live federated rounds" and start to see rounds here.</span></div>
   </div>
 </div>

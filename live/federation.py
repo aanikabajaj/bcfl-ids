@@ -161,7 +161,11 @@ class LiveFederation:
         stats, failed2 = ([], [])
         if cand is not None:
             answered, failed2 = self._gather([a for a, _ in got], lambda a: a.error_stats(cand), "statistics")
-            stats = [s for _, s in answered]
+            if self.coord.audit is None:
+                stats = [s for _, s in answered]
+            else:
+                domain, number = self.coord.audit.domain, self.coord.round_no
+                stats = self.coord.check_reports([(a.device, s, a.sign_report(s, domain, number)) for a, s in answered])
         rec = self.coord.finish_round(stats)
         rec["seconds"] = round(time.time() - t0, 2)
         rec["participants"] = [a.device for a, _ in got]
@@ -244,6 +248,17 @@ class Coordinator:
         self._published: dict[int, int] = {}    # registry version -> round, for the versions this coordinator published
         if registry.latest() is None:
             registry.publish(bundle, {"round": 0, "note": "initial model"})
+
+    def attach_audit(self, audit) -> None:
+        """Turn on signed updates and reports (live/audit.py). Signatures are bound to this ledger."""
+        audit.domain = self.ledger.domain
+        self.audit = audit
+
+    def check_reports(self, reports: list[tuple[int, dict, bytes | None]]) -> list[dict]:
+        """The error statistics to vote with. When verifying, only those signed by their device, and they are kept."""
+        if self.audit is None:
+            return [report for _, report, _ in reports]
+        return self.audit.reports(self.round_no, reports)
 
     def recorded_hash(self, round_no: int) -> tuple[str | None, str]:
         """The hash the ledger holds for the model of `round_no`, and where it was read. With the batched chain ledger the chain is read once
@@ -380,7 +395,10 @@ class Coordinator:
             self.audit.start_round(n, self, updates)
         for u in updates:
             if u.device not in self._registered:
-                self.ledger.register(u.device)
+                if self.audit is not None:
+                    self.ledger.register(u.device, self.audit.addresses[u.device])
+                else:
+                    self.ledger.register(u.device)
                 self._registered.add(u.device)
         stack = torch.stack([u.delta for u in updates])
         verdicts = score_updates(stack, self.cfg.cos_min, self.cfg.ratio_max) if len(updates) > 1 else [GateVerdict(1.0, 1.0, True, 100, "single client") for _ in updates]
@@ -428,7 +446,10 @@ class Coordinator:
                 rec["anchor_ratio"] = round(anchor_ratio[i], 4)
             rec["rank_share"] = round(shares[i], 4)
             h = canonical_hash(rec)
-            entry = self.ledger.submit(n, u.device, v.score, rec["update_hash"], h)
+            if self.audit is not None:
+                entry = self.ledger.submit(n, u.device, v.score, rec["update_hash"], h, u.signature)
+            else:
+                entry = self.ledger.submit(n, u.device, v.score, rec["update_hash"], h)
             records.append({**rec, "record_hash": h, "rep_before": entry["rep_before"], "rep_after": entry["rep_after"]})
             if included:
                 keep.append(i)
@@ -456,6 +477,8 @@ class Coordinator:
         if guard is not None:
             rec = {"round": n, "accepted": p["kept"], "version": None, "records": p["records"], "skipped": True, "retention_guard": guard}
             self.history.append(rec)
+            if self.audit is not None:
+                self.audit.outcome(n, None)
             if hasattr(self.ledger, "commit_pending"):
                 self.ledger.commit_pending(n)
             return rec
@@ -477,6 +500,7 @@ class Coordinator:
         self.ledger.anchor_model(n, weights_hash(cand))
         if self.audit is not None:
             self.audit.model_published(n, cand)
+            self.audit.outcome(n, float(threshold))
         self.bundle = ModelBundle(cand.numpy().copy(), self.bundle.mean, self.bundle.std, float(threshold), self.bundle.window, self.bundle.meta, self.bundle.features)
         version = self.registry.publish(self.bundle, {"round": n, "accepted": p["kept"], "rejected": [r["client"] for r in p["records"] if not r["included"]],
                                                      "reputation": {str(r["client"]): r["rep_after"] for r in p["records"]}})

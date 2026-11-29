@@ -95,12 +95,20 @@ Paper and report: see `docs/PAPER_RECONCILIATION.md`.
 
 `python -m live.lab_run --federate --allow-rounds --verify [--ipfs] [--chain-rpc http://127.0.0.1:8545]`
 
-Each device gets its own key and signs its update for one round of the run; the coordinator refuses an unsigned update.
-Updates and global models are stored under the hash that goes on the ledger (the private IPFS node with `--ipfs`, else a
-local folder). At the end every round is replayed from the ledger and the store with the coordinator's own gating code, and
-the result is printed under `verify`; `audit.json` in the registry folder holds the signatures and file hashes.
+On the live page: tick "sign and re-check rounds" (with "live federated rounds"); the result appears when the run ends or
+is stopped. The page keeps its ledger in memory; only the command line writes to a chain. `python -m live.flower_selfcheck
+--verify` does the same over Flower.
 
-Limits: the batched contract does not check signatures, the re-check does, so a bad signature is detected, not prevented by
-the chain. All keys are made inside one program. Not re-checked: the voted threshold, the retention guard, local
-re-baselining, and whether a device was left out of a round. Rounds sent over the Flower bus carry no signature and would be
-refused. The live web page does not offer this. With the safeguards on, rounds are skipped unless drift is seen.
+Each device gets its own key and signs its update, and its error statistics of the candidate model, for one round of the
+run. The coordinator refuses what is unsigned. Updates and global models are stored under the hash that goes on the ledger
+(the private IPFS node with `--ipfs`, else a local folder). With a chain, the batched contract also refuses an update that
+is not signed with the device's key; the chain must then be up when the run starts, and verdicts signed for a contract that
+is later replaced are set aside. At the end every round is replayed with the coordinator's own gating code, and the voted
+threshold and the retention guard are recomputed from the signed statistics. `audit.json` in the registry folder holds the
+signatures, statistics and file hashes.
+
+Limits: all keys are made inside one program. Not re-checked: local re-baselining (it does not pass through the
+coordinator) and whether a device was left out of a round. The threshold is not anchored on the ledger, so it is compared
+with what the run recorded. Reports are checked by the auditor, not by the contract. With the safeguards on, rounds are off
+unless `--allow-rounds`, and then run only when drift is seen. Gas figures measured before the signature check no longer
+apply to the batched contract.

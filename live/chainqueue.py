@@ -64,15 +64,26 @@ class BatchedChainLedger:
             self.worker.start()
 
     # ------------------------------------------------------------------ ledger interface (instant, local)
-    def register(self, client_id: int) -> None:
-        self.mirror.register(client_id)
+    @property
+    def domain(self) -> str:
+        """The contract address, which device signatures are bound to. Needs the chain to be up: it connects now."""
+        if self.contract is None:
+            self._connect()
+        self.mirror._domain = self.address
+        return self.address
+
+    def register(self, client_id: int, key: str | None = None) -> None:
+        self.mirror.register(client_id, key)
         with self._lock:
             self._new_clients.append(int(client_id))
 
-    def submit(self, round_no: int, client_id: int, score: int, update_hash: str, record_hash: str) -> dict:
-        entry = self.mirror.submit(round_no, client_id, score, update_hash, record_hash)
+    def submit(self, round_no: int, client_id: int, score: int, update_hash: str, record_hash: str, signature: bytes | None = None) -> dict:
+        entry = self.mirror.submit(round_no, client_id, score, update_hash, record_hash, signature)
+        row = {"round": int(round_no), "client": int(client_id), "score": int(score), "update_hash": update_hash, "record_hash": record_hash}
+        if signature:
+            row["signature"] = signature.hex()
         with self._lock:
-            self._rows.append({"round": int(round_no), "client": int(client_id), "score": int(score), "update_hash": update_hash, "record_hash": record_hash})
+            self._rows.append(row)
         return entry
 
     def anchor_model(self, round_no: int, model_hash: str) -> None:
@@ -96,6 +107,9 @@ class BatchedChainLedger:
                 return
             self._job_seq += 1
             job = {"id": f"{int(time.time() * 1000)}-{self._job_seq}", "round": int(round_no), "model": model_hash, "rows": self._rows, "new_clients": self._new_clients, "queued_at": time.time()}
+            if self.mirror.device_keys:   # signing devices: kept in the job so a restart can still register them
+                job["keys"] = {str(c): k for c, k in self.mirror.device_keys.items()}
+                job["domain"] = self.mirror._domain
             self._rows, self._new_clients = [], []
             (self.outbox / f"job_{job['id']}.json").write_text(json.dumps(job))   # on disk before anything is attempted
             self._jobs.append(job)
@@ -175,6 +189,8 @@ class BatchedChainLedger:
             self._connect()
         sent_at, gas, txs, last = time.time(), 0, 0, None
         rows = job["rows"]
+        if job.get("domain") and job["domain"] != self.address:
+            raise ChainConflict(f"round {job['round']} was signed for another contract than the one now on the chain")
         if self._already_committed(job):
             return {"job": job["id"], "round": job["round"], "rows": len(rows), "transactions": 0, "gas": 0, "block": None, "tx_hash": None,
                     "queue_to_confirmed_s": time.time() - job["queued_at"], "send_to_confirmed_s": 0.0, "attempts": job.get("attempts", 0) + 1}
@@ -183,12 +199,22 @@ class BatchedChainLedger:
         if fresh:
             new = [c for c in fresh if self.contract.functions.reputation(c).call() == 0]     # a lost receipt may have registered them
             if new:
-                last = self._send(self.contract.functions.registerClients(new)); gas += last["gas"]; txs += 1
+                keys = {**{int(c): k for c, k in job.get("keys", {}).items()}, **self.mirror.device_keys}
+                signing, plain = [c for c in new if c in keys], [c for c in new if c not in keys]
+                if plain:
+                    last = self._send(self.contract.functions.registerClients(plain)); gas += last["gas"]; txs += 1
+                if signing:
+                    last = self._send(self.contract.functions.registerDevices(signing, [keys[c] for c in signing])); gas += last["gas"]; txs += 1
             self._registered_on_chain.update(fresh)
         model = _b32(job["model"]) if job["model"] else b"\x00" * 32
-        last = self._send(self.contract.functions.commitRound(
-            job["round"], model, [r["round"] for r in rows], [r["client"] for r in rows], [r["score"] for r in rows],
-            [_b32(r["update_hash"]) for r in rows], [_b32(r["record_hash"]) for r in rows]))
+        if rows and all(r.get("signature") for r in rows):
+            call = self.contract.functions.commitSignedRound(
+                job["round"], model, [(r["round"], r["client"], r["score"], _b32(r["update_hash"]), _b32(r["record_hash"]), bytes.fromhex(r["signature"])) for r in rows])
+        else:
+            call = self.contract.functions.commitRound(
+                job["round"], model, [r["round"] for r in rows], [r["client"] for r in rows], [r["score"] for r in rows],
+                [_b32(r["update_hash"]) for r in rows], [_b32(r["record_hash"]) for r in rows])
+        last = self._send(call)
         gas += last["gas"]; txs += 1
         done = time.time()
         return {"job": job["id"], "round": job["round"], "rows": len(rows), "transactions": txs, "gas": gas, "block": last["block"], "tx_hash": last["tx_hash"],

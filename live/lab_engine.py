@@ -68,6 +68,9 @@ class LabEngine:
         self.rate = 0
         self.extra_rules = False
         self.mistakes = False
+        self.verify = False                  # signed updates and a re-check of the rounds (live/audit.py)
+        self.verify_result: dict | None = None
+        self.verifying: dict | None = None
         self.bundle: ModelBundle | None = None
         self._reset()
 
@@ -93,7 +96,9 @@ class LabEngine:
         self.recent: deque = deque()         # (stream time, tp, attack rows, fp, normal rows)
         self.slow = [0, 0]                   # slow attacker's rows: alerted, total
 
-    def configure(self, rate=None, devices=None, scenario=None, loop=None, speed=None, federate=None, round_seconds=None, attack=None, n_attackers=None, safeguards=None, extra_rules=None) -> None:
+    def configure(self, rate=None, devices=None, scenario=None, loop=None, speed=None, federate=None, round_seconds=None, attack=None, n_attackers=None, safeguards=None, extra_rules=None, verify=None) -> None:
+        if verify is not None and not self.running:
+            self.verify = bool(verify)
         if extra_rules is not None and not self.running:
             self.extra_rules = bool(extra_rules)
         if safeguards is not None and not self.running:
@@ -165,7 +170,7 @@ class LabEngine:
 
     def status(self) -> dict:
         lat = np.asarray(self.lat) if self.lat else np.zeros(1)
-        return {"running": self.running, "mode": "lab", "speed": self.speed, "federate": self.federate, "safeguards": self.safeguards, "rounds_held": self.rounds_held, "extra_rules": self.extra_rules, "operator": self.operator_state(),
+        return {"running": self.running, "mode": "lab", "verify": self.verify, "verify_result": self.verify_result, "speed": self.speed, "federate": self.federate, "safeguards": self.safeguards, "rounds_held": self.rounds_held, "extra_rules": self.extra_rules, "operator": self.operator_state(),
                 "recent": self.recent_rates(), "slow": {"alerted": self.slow[0], "total": self.slow[1]}, "round_seconds": self.round_seconds, "devices": self.devices,
                 "attack": self.attack, "compromised": self.compromised,
                 "scenario": self.scenario, "loop": False, "elapsed": round(self.elapsed, 2), "counters": self.counters, "model_version": self.version, "threshold": self.threshold,
@@ -200,6 +205,7 @@ class LabEngine:
             if self.scenario == "lab_change":      # the re-baseline needs each row's time and endpoint, and what was normal before the change
                 ag.track_endpoints, ag.known_seconds = True, window[0]
         fed = None
+        self.verify_result = self.verifying = None
         if self.federate and not open_ended:      # rounds would replace the devices' own re-trained models
             if REGISTRY_LIVE.exists():
                 shutil.rmtree(REGISTRY_LIVE)
@@ -207,6 +213,10 @@ class LabEngine:
             fed = LiveFederation(coord, self.agents, self.round_seconds, window[0] + self.round_seconds)
             if self.safeguards != "off":
                 apply_safeguards(coord, self.agents, fed, seed=0, force_rounds=self.safeguards == "forced")
+            if self.verify:
+                from .audit import start_verifying
+
+                self.verifying = start_verifying(coord, self.agents, REGISTRY_LIVE, ipfs=True)
         return sources, fed
 
     def _operator_step(self, sources: dict, t: float) -> None:
@@ -224,6 +234,7 @@ class LabEngine:
         lead = operator_demo.LEARN_SECONDS if self.extra_rules else 120.0 if self.scenario in OPEN_SCENARIOS else 60.0
         window = (lead, None) if self.scenario in OPEN_SCENARIOS else LAB_SCENARIOS[self.scenario][0]
         await self._emit({"type": "state", "running": True, "scenario": self.scenario, "mode": "lab"})
+        fed = None
         try:
             if lead > 120.0:
                 await self._emit({"type": "notice", "text": f"Preparing: the extra rules first learn from {lead / 60:.0f} minutes of traffic."})
@@ -341,5 +352,20 @@ class LabEngine:
             if fed:
                 await asyncio.get_running_loop().run_in_executor(None, fed.drain)
         finally:
+            if fed is not None and self.verifying is not None:  # also after Stop: re-check whatever rounds ran
+                await self._recheck(fed)
             self.running = False
             await self._emit({"type": "state", "running": False, "mode": "lab"})
+
+    async def _recheck(self, fed: LiveFederation) -> None:
+        from .audit import verify_run
+
+        def run() -> dict:
+            fed.drain()
+            return verify_run(fed.coord, self.verifying)
+
+        try:
+            self.verify_result = await asyncio.get_running_loop().run_in_executor(None, run)
+        except Exception as exc:  # the page should say so, not lose the run
+            self.verify_result = {"valid": False, "rounds_checked": 0, "problems": [{"round": 0, "client": None, "problem": f"{type(exc).__name__}: {exc}"}]}
+        await self._emit({"type": "verify", **self.verify_result})

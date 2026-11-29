@@ -61,7 +61,10 @@ class FlowerBus:
                     bus.results.put({"round": self.n, "error": "no agent is connected to the bus", "version": None, "records": [], "skipped": True})
                     return []
                 p = ndarrays_to_parameters([bus.coord.w.numpy()])
-                return [(c, FitIns(p, {"round": self.n})) for c in proxies]
+                config = {"round": self.n}
+                if bus.coord.audit is not None:  # what a device signs for: this run, and the number the ledger will record
+                    config |= {"domain": bus.coord.audit.domain, "sign_round": bus.coord.round_no + 1}
+                return [(c, FitIns(p, config)) for c in proxies]
 
             def aggregate_fit(self, server_round, results, failures):
                 from flwr.common import ndarrays_to_parameters, parameters_to_ndarrays
@@ -70,8 +73,11 @@ class FlowerBus:
                     if res.metrics.get("skipped"):
                         continue
                     d = int(res.metrics["device"])
-                    new = torch.from_numpy(np.asarray(parameters_to_ndarrays(res.parameters)[0], dtype=np.float32))
-                    updates.append(ClientUpdate(d, new - bus.coord.w, int(res.num_examples)))
+                    new = torch.from_numpy(np.asarray(parameters_to_ndarrays(res.parameters)[0], dtype=np.float32).copy())
+                    # A signing device sends the change itself: adding and subtracting the model would alter the signed bytes.
+                    signature = res.metrics.get("signature")
+                    delta = new if signature else new - bus.coord.w
+                    updates.append(ClientUpdate(d, delta, int(res.num_examples), bytes(signature) if signature else None))
                     self.proxies[d] = proxy
                 self.participants = [u.device for u in updates]
                 if not updates:
@@ -93,8 +99,8 @@ class FlowerBus:
                 return [(proxy, EvaluateIns(p, {"round": self.n})) for proxy in self.proxies.values()]
 
             def aggregate_evaluate(self, server_round, results, failures):
-                stats = [json.loads(res.metrics["stats"]) for _, res in results if res.metrics.get("stats")]
-                rec = bus.coord.finish_round(stats)
+                answered = [(int(res.metrics["device"]), json.loads(res.metrics["stats"]), res.metrics.get("signature")) for _, res in results if res.metrics.get("stats")]
+                rec = bus.coord.finish_round(bus.coord.check_reports(answered))
                 rec["participants"] = self.participants
                 rec["failed_agents"] = len(failures)
                 bus.results.put(rec)
@@ -145,11 +151,21 @@ class FlowerBus:
                     return parameters, 0, {"skipped": True, "device": device}
                 w = torch.from_numpy(np.asarray(parameters[0], dtype=np.float32))
                 u = agent.make_update(w, bus.coord.cfg, int(config["round"]))
+                if "domain" in config:
+                    agent.sign_update(u, str(config["domain"]), int(config["sign_round"]))
+                    if u.signature:
+                        return [u.delta.numpy()], u.n, {"device": device, "signature": u.signature}
                 return [(w + u.delta).numpy()], u.n, {"device": device}
 
             def evaluate(self, parameters, config):
-                s = bus.agents[device].error_stats(torch.from_numpy(np.asarray(parameters[0], dtype=np.float32)))
-                return 0.0, int(s["n"]), {"stats": json.dumps(s), "device": device}
+                agent = bus.agents[device]
+                s = agent.error_stats(torch.from_numpy(np.asarray(parameters[0], dtype=np.float32)))
+                metrics = {"stats": json.dumps(s), "device": device}
+                if bus.coord.audit is not None:
+                    signature = agent.sign_report(s, bus.coord.audit.domain, bus.coord.round_no)
+                    if signature:
+                        metrics["signature"] = signature
+                return 0.0, int(s["n"]), metrics
 
         try:
             fl.client.start_client(server_address=f"127.0.0.1:{self.port}", client=AgentClient().to_client())

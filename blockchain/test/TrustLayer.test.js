@@ -161,6 +161,22 @@ describe("TrustLayer", function () {
     await expect(contract.anchorEdges([1], [H1], H1)).to.be.revertedWithCustomError(contract, "EdgesAlreadyAnchored");
   });
 
+  it("takes a signing device's update in the batched contract only with its signature", async function () {
+    const batch = await (await ethers.getContractFactory("TrustLayerBatch")).deploy();
+    const device = ethers.Wallet.createRandom();
+    await batch.registerDevices([7], [device.address]);
+    const sign = async (who, round, id, hash) =>
+      who.signMessage(ethers.getBytes(ethers.solidityPackedKeccak256(["address", "uint8", "uint32", "uint32", "bytes32"], [await batch.getAddress(), 1, round, id, hash])));
+    await expect(batch.commitRound(1, H2, [1], [7], [90], [H1], [H2])).to.be.revertedWithCustomError(batch, "SignatureRequired");
+    const row = (signature, hash = H1) => ({ round: 1, client: 7, score: 90, updateHash: hash, recordHash: H2, signature });
+    const good = await sign(device, 1, 7, H1);
+    await expect(batch.commitSignedRound(1, H2, [row(good, H2)])).to.be.revertedWithCustomError(batch, "BadSignature");
+    await expect(batch.commitSignedRound(1, H2, [row(await sign(ethers.Wallet.createRandom(), 1, 7, H1))])).to.be.revertedWithCustomError(batch, "BadSignature");
+    await batch.commitSignedRound(1, H2, [row(good)]);
+    expect(await batch.reputation(7)).to.equal(72);
+    expect(await batch.modelHash(1)).to.equal(H2);
+  });
+
   it("emits ScoreRecorded", async function () {
     await expect(contract.submitScore(1, 1, 90, H1, H2)).to.emit(contract, "ScoreRecorded").withArgs(1, 1, 90, true, 72, H1, H2);
   });

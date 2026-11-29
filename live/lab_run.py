@@ -89,7 +89,10 @@ class Run:
                 if parts:
                     coord.set_attack_replay(np.concatenate(parts), getattr(a, "attack_min", 0.9))
             if getattr(a, "verify", False):
-                self._start_verifying(coord, Path(a.registry), bool(getattr(a, "ipfs", False)))
+                from .audit import start_verifying
+
+                self.verifying = start_verifying(coord, self.agents, Path(a.registry), bool(getattr(a, "ipfs", False)))
+                self.keys = self.verifying["keys"]
             self.fed = LiveFederation(coord, self.agents, a.round_seconds, self.t0 + a.round_seconds)
             self.fed.drift_min = getattr(a, "drift_min", 0.0) or None
         # ground-truth accounting: [class][not flagged / flagged] for raw flags and for the smoothed alert
@@ -117,42 +120,13 @@ class Run:
         import json as _json
         return np.asarray(_json.loads(Path(path).read_text()).get(str(d), []), dtype=np.int64)
 
-    def _start_verifying(self, coord, registry: Path, ipfs: bool) -> None:
-        """Give every device its own key, and keep signed updates and models so the rounds can be re-checked afterwards."""
-        from bcfl_ids.signing import DeviceKey
-        from bcfl_ids.storage import DEFAULT_IPFS_API, IpfsClient, UpdateStore
-
-        from .audit import RunAudit
-
-        self.keys = {d: DeviceKey() for d in self.agents}
-        for d, agent in self.agents.items():
-            agent.key = self.keys[d]
-        store = UpdateStore(registry / "store", IpfsClient(DEFAULT_IPFS_API) if ipfs else None)
-        coord.audit = RunAudit(store, {d: k.address for d, k in self.keys.items()})
-        self.start_bundle = coord.bundle
-
     def verify(self) -> dict | None:
-        """Replay the run's rounds from the ledger and the store. The chain is read when one is used."""
-        coord = self.fed.coord if self.fed else None
-        if coord is None or coord.audit is None:
+        """Replay the run's rounds from the ledger and the store (live/audit.py)."""
+        if self.fed is None or self.fed.coord.audit is None:
             return None
-        from .audit import recheck_live
+        from .audit import verify_run
 
-        coord.audit.save(Path(self.a.registry) / "audit.json")
-        if self.ledger is not None and getattr(self.ledger, "contract", None) is not None:
-            self.ledger.flush(60)
-            entries = self.ledger.entries
-            read = lambda n: ("0x" + h) if (h := self.ledger.contract.functions.modelHash(n).call().hex().removeprefix("0x")).strip("0") else None
-            source = "the chain"
-        else:
-            ledger = getattr(coord.ledger, "mirror", coord.ledger)   # the batched ledger keeps a local copy for when the chain is down
-            entries = ledger.entries
-            published = {m["round"]: m["model_hash"] for m in ledger.models}
-            read, source = published.get, "the server's own ledger (no chain)"
-        rows = {"anchor": coord.anchor, "anchor_by_device": coord.anchor_by_device, "attack_rows": coord.attack_rows}
-        result = recheck_live(coord.audit.manifest(), entries, read, coord.audit.store, coord.audit.addresses, self.start_bundle, rows)
-        return {**result, "ledger_read_from": source, "ipfs_files": coord.audit.store.ipfs_files, "local_files": coord.audit.store.local_files}
-
+        return verify_run(self.fed.coord, self.verifying)
     def _make_agent(self, d: int):
         agent = self._build_agent(d)
         if getattr(self, "keys", None) and d in self.keys:

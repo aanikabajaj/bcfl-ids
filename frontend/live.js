@@ -97,6 +97,15 @@
     feed.prepend(div); while (feed.children.length > 20) feed.lastChild.remove();
   }
 
+  function onVerify(m) {
+    const p = $("verifyResult"); p.hidden = false;
+    // textContent, not innerHTML: problem texts can quote error messages
+    const first = (m.problems || []).slice(0, 3).map((x) => `round ${x.round}${x.client ? `, ${state.names[x.client] || x.client}` : ""}: ${x.problem}`).join("; ");
+    p.textContent = m.valid
+      ? `Re-check passed: ${m.rounds_checked} rounds replayed from ${m.files_checked} stored files (${m.ipfs_files} on IPFS), verdicts, models and thresholds agree. Ledger read from ${m.ledger_read_from}.`
+      : m.rounds_checked ? `Re-check FAILED: ${first}` : `Nothing to re-check: no round ran. With safeguards on, rounds are off; choose "rounds forced".`;
+  }
+
   function onRoundFailed(m) {
     const feed = $("rounds"); if (feed.querySelector(".note")) feed.innerHTML = "";
     const div = document.createElement("div"); div.className = "alert"; div.innerHTML = `<b>A round failed; the previous model stays live</b><small>${m.error}</small>`;
@@ -210,6 +219,7 @@
       else if (m.type === "delay") onDelay(m);
       else if (m.type === "round") onRound(m);
       else if (m.type === "round_failed") onRoundFailed(m);
+      else if (m.type === "verify") onVerify(m);
       else if (m.type === "state") setControls(m.running);
       else if (m.type === "notice") $("notice").textContent = m.text;
       else if (m.type === "operator") showOperator(m);
@@ -233,6 +243,7 @@
     $("delays").querySelector("tbody").innerHTML = ""; $("alerts").innerHTML = '<span class="note">No alerts yet.</span>';
     $("rounds").innerHTML = '<span class="note">Tick "live federated rounds" and start to see rounds here.</span>';
     $("fam").querySelector("tbody").innerHTML = "";
+    $("verifyResult").hidden = true;
     $("opStatus").textContent = "Starting..."; $("recent").textContent = "-"; $("slowShare").textContent = "-"; $("slowSub").textContent = ""; $("notice").textContent = "";
     const cv = $("chart"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
   }
@@ -250,6 +261,7 @@
         body.speed = Number($("speed").value); body.federate = $("fed").checked || $("atk").value !== ""; body.round_seconds = 60;
         body.attack = $("atk").value; body.n_attackers = Number($("natk").value); body.safeguards = $("guard").value;
         body.extra_rules = $("extra").checked;
+        body.verify = $("verify").checked;
         if ($("atk").value !== "") $("fed").checked = true;
       }
       else body.rate = Number($("rate").value);
