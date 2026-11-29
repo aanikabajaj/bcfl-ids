@@ -32,19 +32,19 @@ def _alike(rows: torch.Tensor) -> list[float]:
     return cos.max(1).values.tolist()
 
 
-def run_one(clients, attack: str, seed: int) -> dict:
+def run_one(clients, attack: str, seed: int, bins: int = 0) -> dict:
     disguised = attack == "adaptive_disguised"
-    cfg = SimConfig(attack="adaptive_gate" if disguised else attack, n_attackers=0 if attack == "none" else 3, defence="proposed", seed=seed)
+    cfg = SimConfig(attack="adaptive_gate" if disguised else attack, n_attackers=0 if attack == "none" else 3, defence="proposed", seed=seed, bins=bins)
     attackers = sim.choose_attackers(cfg)
     original, summed = sim.gate_round, {}
 
-    def gate_round(stack, devices, defence, cos_min, ratio_max):
+    def gate_round(stack, devices, defence, cos_min, ratio_max, *rest):
         if disguised:  # in place: this same stack is what gets aggregated
             for i, d in enumerate(devices):
                 if d in attackers:
                     noise = torch.randn(stack.shape[1], generator=torch.Generator().manual_seed(seed * 100 + d))
                     stack[i] = stack[i] + DISGUISE * stack[i].norm() * noise / noise.norm()
-        verdicts = original(stack, devices, defence, cos_min, ratio_max)
+        verdicts = original(stack, devices, defence, cos_min, ratio_max, *rest)
         departure = stack - stack.median(0).values
         for i, d in enumerate(devices):
             summed[d] = summed.get(d, 0) + departure[i]

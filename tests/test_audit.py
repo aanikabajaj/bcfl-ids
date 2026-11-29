@@ -253,3 +253,9 @@ def test_the_ledger_refuses_what_the_device_did_not_sign():
     ledger.submit(1, 1, 90, mine, mine, good)
     with pytest.raises(ValueError):
         ledger.anchor_scale({1: mine}, other, {1: good})                # an update signature is not a statistics signature
+
+def test_the_copy_check_experiment_still_wraps_the_gate(clients):
+    from experiments.copycheck_eval import run_one
+
+    result = run_one(clients, "adaptive_gate", 1)
+    assert result["label"] == "adaptive_gate" and result["attacker_reject_rate"] is not None

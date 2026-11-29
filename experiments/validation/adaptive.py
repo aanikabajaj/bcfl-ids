@@ -76,8 +76,8 @@ if variant.startswith("vote"):
 
     gate = sim.gate_round
 
-    def gate_round(stack, devices, defence, cos_min, ratio_max):
-        verdicts = gate(stack, devices, defence, cos_min, ratio_max)
+    def gate_round(stack, devices, defence, cos_min, ratio_max, *rest):
+        verdicts = gate(stack, devices, defence, cos_min, ratio_max, *rest)
         med = votes(stack, devices)
         return [v if r <= limit else GateVerdict(v.cosine, v.norm_ratio, False, min(v.score, 40), f"devices' own data says harmful ({r:.2f})") for v, r in zip(verdicts, med)]
 

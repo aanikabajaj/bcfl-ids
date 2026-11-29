@@ -37,7 +37,7 @@ def alike(rows):
     return c.max(1).values
 
 
-def gate_round(stack, devices, defence, cos_min, ratio_max):
+def gate_round(stack, devices, defence, cos_min, ratio_max, *rest):
     rounds[0] += 1
     if mode in ("fresh", "fixed"):  # in place: this same stack is what gets aggregated
         for i, d in enumerate(devices):
@@ -45,7 +45,7 @@ def gate_round(stack, devices, defence, cos_min, ratio_max):
                 g = torch.Generator().manual_seed(seed * 100 + d + (1000 * rounds[0] if mode == "fresh" else 0))
                 n = torch.randn(stack.shape[1], generator=g)
                 stack[i] = stack[i] + NOISE * stack[i].norm() * n / n.norm()
-    verdicts = gate(stack, devices, defence, cos_min, ratio_max)
+    verdicts = gate(stack, devices, defence, cos_min, ratio_max, *rest)
     if variant != "clone":
         return verdicts
     departure = stack - stack.median(0).values
