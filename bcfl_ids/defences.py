@@ -40,14 +40,15 @@ def quality_score(cos: float, ratio: float, cos_min: float, ratio_max: float) ->
     return int(round((SCORE_PASS - 1) * (1.0 - miss))), False, "; ".join(reasons)
 
 
-def score_updates(updates: torch.Tensor, cos_min: float, ratio_max: float) -> list[GateVerdict]:
-    """Check each update's direction against the median update, and its size against the median size."""
-    median = updates.median(dim=0).values
+def score_updates(updates: torch.Tensor, cos_min: float, ratio_max: float, reference: tuple[torch.Tensor, torch.Tensor] | None = None) -> list[GateVerdict]:
+    """Check each update's direction against the median update, and its size against the median size.
+    `reference` = (direction, typical size) replaces the two medians of these updates."""
+    median = updates.median(dim=0).values if reference is None else reference[0]
     norms = updates.norm(dim=1).clamp_min(1e-12)
     cosines = (updates @ median) / (norms * median.norm().clamp_min(1e-12))
     # Relative to the typical update size. Using the norm of the median vector instead lets
     # colluding attackers shrink that vector, which makes honest updates look too large.
-    ratios = norms / norms.median().clamp_min(1e-12)
+    ratios = norms / (norms.median() if reference is None else reference[1]).clamp_min(1e-12)
     verdicts = []
     for cos, ratio in zip(cosines.tolist(), ratios.tolist()):
         score, passed, reason = quality_score(cos, ratio, cos_min, ratio_max)
@@ -55,13 +56,22 @@ def score_updates(updates: torch.Tensor, cos_min: float, ratio_max: float) -> li
     return verdicts
 
 
-def gate_round(updates: torch.Tensor, devices: list[int], defence: Defence, cos_min: float, ratio_max: float) -> list[GateVerdict]:
+def fog_reference(updates: torch.Tensor, groups: list[list[int]]) -> tuple[torch.Tensor, torch.Tensor]:
+    """The middle of the fog groups' typical updates and sizes. With three groups, one whose majority is malicious
+    cannot move it outside what the other two report."""
+    directions = torch.stack([updates[g].median(dim=0).values for g in groups])
+    sizes = torch.stack([updates[g].norm(dim=1).median() for g in groups])
+    return directions.median(dim=0).values, sizes.median()
+
+
+def gate_round(updates: torch.Tensor, devices: list[int], defence: Defence, cos_min: float, ratio_max: float, fog_share: bool = False) -> list[GateVerdict]:
     """One round's verdicts, in device order. The simulator and the auditor both decide with this."""
     if defence.fog:
         verdicts: dict[int, GateVerdict] = {}
-        for fog in sorted({FOG_OF[d] for d in devices}):
-            members = [i for i, d in enumerate(devices) if FOG_OF[d] == fog]
-            verdicts.update(zip(members, score_updates(updates[members], cos_min, ratio_max)))
+        groups = [[i for i, d in enumerate(devices) if FOG_OF[d] == fog] for fog in sorted({FOG_OF[d] for d in devices})]
+        reference = fog_reference(updates, groups) if fog_share else None
+        for members in groups:
+            verdicts.update(zip(members, score_updates(updates[members], cos_min, ratio_max, reference)))
         ordered = [verdicts[i] for i in range(len(devices))]
     else:
         ordered = score_updates(updates, cos_min, ratio_max)

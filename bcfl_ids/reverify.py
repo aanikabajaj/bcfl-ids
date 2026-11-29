@@ -127,7 +127,7 @@ def recheck_run(config: dict, entries: list[dict], models: list[dict], sizes: di
 
         if len(updates) == len(devices) and devices:
             stack = torch.stack(updates)
-            verdicts = gate_round(stack, devices, defence, config["cos_min"], config["ratio_max"])
+            verdicts = gate_round(stack, devices, defence, config["cos_min"], config["ratio_max"], config.get("fog_share", False))
             differ = 0
             keep = []
             for i, (entry, verdict) in enumerate(zip(round_entries, verdicts)):

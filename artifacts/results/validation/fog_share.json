@@ -1,0 +1,362 @@
+[
+ {
+  "attack": "none",
+  "mode": "central",
+  "seed": 101,
+  "macro_f1": 0.761330487776475,
+  "benign_recall": 0.9958854213508409,
+  "honest_rejected": 0.0,
+  "attackers_rejected": null
+ },
+ {
+  "attack": "none",
+  "mode": "central",
+  "seed": 102,
+  "macro_f1": 0.6916826874094781,
+  "benign_recall": 0.9964250382228618,
+  "honest_rejected": 0.0,
+  "attackers_rejected": null
+ },
+ {
+  "attack": "none",
+  "mode": "fog",
+  "seed": 101,
+  "macro_f1": 0.761330487776475,
+  "benign_recall": 0.9958854213508409,
+  "honest_rejected": 0.0,
+  "attackers_rejected": null
+ },
+ {
+  "attack": "none",
+  "mode": "fog",
+  "seed": 102,
+  "macro_f1": 0.6916826874094781,
+  "benign_recall": 0.9964250382228618,
+  "honest_rejected": 0.0,
+  "attackers_rejected": null
+ },
+ {
+  "attack": "none",
+  "mode": "fog_share",
+  "seed": 101,
+  "macro_f1": 0.761330487776475,
+  "benign_recall": 0.9958854213508409,
+  "honest_rejected": 0.0,
+  "attackers_rejected": null
+ },
+ {
+  "attack": "none",
+  "mode": "fog_share",
+  "seed": 102,
+  "macro_f1": 0.6916826874094781,
+  "benign_recall": 0.9964250382228618,
+  "honest_rejected": 0.0,
+  "attackers_rejected": null
+ },
+ {
+  "attack": "none",
+  "mode": "fog_check",
+  "seed": 101,
+  "macro_f1": 0.761330487776475,
+  "benign_recall": 0.9958854213508409,
+  "honest_rejected": 0.0,
+  "attackers_rejected": null
+ },
+ {
+  "attack": "none",
+  "mode": "fog_check",
+  "seed": 102,
+  "macro_f1": 0.6916826874094781,
+  "benign_recall": 0.9964250382228618,
+  "honest_rejected": 0.0,
+  "attackers_rejected": null
+ },
+ {
+  "attack": "sign_flip",
+  "mode": "central",
+  "seed": 101,
+  "macro_f1": 0.684404280686553,
+  "benign_recall": 0.9972487521125654,
+  "honest_rejected": 0.0,
+  "attackers_rejected": 1.0
+ },
+ {
+  "attack": "sign_flip",
+  "mode": "central",
+  "seed": 102,
+  "macro_f1": 0.6704463637927492,
+  "benign_recall": 0.9966198954525802,
+  "honest_rejected": 0.0,
+  "attackers_rejected": 1.0
+ },
+ {
+  "attack": "sign_flip",
+  "mode": "fog",
+  "seed": 101,
+  "macro_f1": 0.7119841924151245,
+  "benign_recall": 0.9954407892151083,
+  "honest_rejected": 0.16666666666666666,
+  "attackers_rejected": 0.3333333333333333
+ },
+ {
+  "attack": "sign_flip",
+  "mode": "fog",
+  "seed": 102,
+  "macro_f1": 0.6664889518276866,
+  "benign_recall": 0.995283575050112,
+  "honest_rejected": 0.16666666666666666,
+  "attackers_rejected": 0.3333333333333333
+ },
+ {
+  "attack": "sign_flip",
+  "mode": "fog_share",
+  "seed": 101,
+  "macro_f1": 0.684404280686553,
+  "benign_recall": 0.9972487521125654,
+  "honest_rejected": 0.0,
+  "attackers_rejected": 1.0
+ },
+ {
+  "attack": "sign_flip",
+  "mode": "fog_share",
+  "seed": 102,
+  "macro_f1": 0.6704463637927492,
+  "benign_recall": 0.9966198954525802,
+  "honest_rejected": 0.0,
+  "attackers_rejected": 1.0
+ },
+ {
+  "attack": "sign_flip",
+  "mode": "fog_check",
+  "seed": 101,
+  "macro_f1": 0.669604322963339,
+  "benign_recall": 0.9968164131588256,
+  "honest_rejected": 0.05,
+  "attackers_rejected": 0.8
+ },
+ {
+  "attack": "sign_flip",
+  "mode": "fog_check",
+  "seed": 102,
+  "macro_f1": 0.6714838496985822,
+  "benign_recall": 0.9965019848288331,
+  "honest_rejected": 0.03333333333333333,
+  "attackers_rejected": 0.8666666666666667
+ },
+ {
+  "attack": "label_flip",
+  "mode": "central",
+  "seed": 101,
+  "macro_f1": 0.6100665929246768,
+  "benign_recall": 0.9985457689737846,
+  "honest_rejected": 0.0,
+  "attackers_rejected": 0.0
+ },
+ {
+  "attack": "label_flip",
+  "mode": "central",
+  "seed": 102,
+  "macro_f1": 0.6691714251932533,
+  "benign_recall": 0.9291750186691821,
+  "honest_rejected": 0.0,
+  "attackers_rejected": 0.0
+ },
+ {
+  "attack": "label_flip",
+  "mode": "fog",
+  "seed": 101,
+  "macro_f1": 0.6362624797627827,
+  "benign_recall": 0.9972094485713163,
+  "honest_rejected": 0.15,
+  "attackers_rejected": 0.11666666666666667
+ },
+ {
+  "attack": "label_flip",
+  "mode": "fog",
+  "seed": 102,
+  "macro_f1": 0.6686613253870667,
+  "benign_recall": 0.9895845615689973,
+  "honest_rejected": 0.14166666666666666,
+  "attackers_rejected": 0.1
+ },
+ {
+  "attack": "label_flip",
+  "mode": "fog_share",
+  "seed": 101,
+  "macro_f1": 0.6169042034432989,
+  "benign_recall": 0.949219824706206,
+  "honest_rejected": 0.008333333333333333,
+  "attackers_rejected": 0.1
+ },
+ {
+  "attack": "label_flip",
+  "mode": "fog_share",
+  "seed": 102,
+  "macro_f1": 0.6377403426095042,
+  "benign_recall": 0.9463113626537751,
+  "honest_rejected": 0.0,
+  "attackers_rejected": 0.11666666666666667
+ },
+ {
+  "attack": "label_flip",
+  "mode": "fog_check",
+  "seed": 101,
+  "macro_f1": 0.6362624797627827,
+  "benign_recall": 0.9972094485713163,
+  "honest_rejected": 0.15,
+  "attackers_rejected": 0.11666666666666667
+ },
+ {
+  "attack": "label_flip",
+  "mode": "fog_check",
+  "seed": 102,
+  "macro_f1": 0.6556025444872291,
+  "benign_recall": 0.9935935227764021,
+  "honest_rejected": 0.125,
+  "attackers_rejected": 0.13333333333333333
+ },
+ {
+  "attack": "fang_trim",
+  "mode": "central",
+  "seed": 101,
+  "macro_f1": 0.6634636505341515,
+  "benign_recall": 0.9896631686514955,
+  "honest_rejected": 0.0,
+  "attackers_rejected": 0.0
+ },
+ {
+  "attack": "fang_trim",
+  "mode": "central",
+  "seed": 102,
+  "macro_f1": 0.6560042478792444,
+  "benign_recall": 0.9917069527964469,
+  "honest_rejected": 0.0,
+  "attackers_rejected": 0.0
+ },
+ {
+  "attack": "fang_trim",
+  "mode": "fog",
+  "seed": 101,
+  "macro_f1": 0.6591528324719524,
+  "benign_recall": 0.9951656644263648,
+  "honest_rejected": 0.16666666666666666,
+  "attackers_rejected": 0.31666666666666665
+ },
+ {
+  "attack": "fang_trim",
+  "mode": "fog",
+  "seed": 102,
+  "macro_f1": 0.6387513603449159,
+  "benign_recall": 0.990567150100224,
+  "honest_rejected": 0.16666666666666666,
+  "attackers_rejected": 0.31666666666666665
+ },
+ {
+  "attack": "fang_trim",
+  "mode": "fog_share",
+  "seed": 101,
+  "macro_f1": 0.62690818606572,
+  "benign_recall": 0.6440671304484534,
+  "honest_rejected": 0.20833333333333334,
+  "attackers_rejected": 0.1
+ },
+ {
+  "attack": "fang_trim",
+  "mode": "fog_share",
+  "seed": 102,
+  "macro_f1": 0.6097949313665549,
+  "benign_recall": 0.604842196281885,
+  "honest_rejected": 0.2,
+  "attackers_rejected": 0.15
+ },
+ {
+  "attack": "fang_trim",
+  "mode": "fog_check",
+  "seed": 101,
+  "macro_f1": 0.676004881320824,
+  "benign_recall": 0.9939472546476438,
+  "honest_rejected": 0.2,
+  "attackers_rejected": 0.4
+ },
+ {
+  "attack": "fang_trim",
+  "mode": "fog_check",
+  "seed": 102,
+  "macro_f1": 0.6391895004989093,
+  "benign_recall": 0.9897024721927445,
+  "honest_rejected": 0.175,
+  "attackers_rejected": 0.43333333333333335
+ },
+ {
+  "attack": "adaptive_gate",
+  "mode": "central",
+  "seed": 101,
+  "macro_f1": 0.6362716141494961,
+  "benign_recall": 0.991746256337696,
+  "honest_rejected": 0.0,
+  "attackers_rejected": 0.0
+ },
+ {
+  "attack": "adaptive_gate",
+  "mode": "central",
+  "seed": 102,
+  "macro_f1": 0.6564551795445195,
+  "benign_recall": 0.9085406595134221,
+  "honest_rejected": 0.0,
+  "attackers_rejected": 0.0
+ },
+ {
+  "attack": "adaptive_gate",
+  "mode": "fog",
+  "seed": 101,
+  "macro_f1": 0.6453170206480249,
+  "benign_recall": 0.9970915379475691,
+  "honest_rejected": 0.15833333333333333,
+  "attackers_rejected": 0.23333333333333334
+ },
+ {
+  "attack": "adaptive_gate",
+  "mode": "fog",
+  "seed": 102,
+  "macro_f1": 0.644672916691307,
+  "benign_recall": 0.9523641080061314,
+  "honest_rejected": 0.15833333333333333,
+  "attackers_rejected": 0.23333333333333334
+ },
+ {
+  "attack": "adaptive_gate",
+  "mode": "fog_share",
+  "seed": 101,
+  "macro_f1": 0.6241651177022625,
+  "benign_recall": 0.8894391384663758,
+  "honest_rejected": 0.016666666666666666,
+  "attackers_rejected": 0.0
+ },
+ {
+  "attack": "adaptive_gate",
+  "mode": "fog_share",
+  "seed": 102,
+  "macro_f1": 0.4663069909921269,
+  "benign_recall": 0.9969343237825729,
+  "honest_rejected": 0.008333333333333333,
+  "attackers_rejected": 0.05
+ },
+ {
+  "attack": "adaptive_gate",
+  "mode": "fog_check",
+  "seed": 101,
+  "macro_f1": 0.6466287675524882,
+  "benign_recall": 0.9975238769013088,
+  "honest_rejected": 0.15,
+  "attackers_rejected": 0.2833333333333333
+ },
+ {
+  "attack": "adaptive_gate",
+  "mode": "fog_check",
+  "seed": 102,
+  "macro_f1": 0.6631414356687373,
+  "benign_recall": 0.9936328263176513,
+  "honest_rejected": 0.14166666666666666,
+  "attackers_rejected": 0.26666666666666666
+ }
+]

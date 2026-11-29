@@ -12,6 +12,7 @@ Everything here uses only the training and validation parts of N-BaIoT. The test
 | `adaptive.py` | Stricter direction, median, or a device vote against the adaptive attacker? | `adaptive.jsonl` |
 | `honest_similarity.py` | How alike are honest devices' updates? | printed only |
 | `copy_check.py` | Does a copy check hold against disguised attackers? | `copy_check.jsonl` |
+| `fog_share.py` | Can a cross-group check save fog when two attackers share a node? (not reliably) | `fog_share.json` |
 
 `python -m experiments.validation.run_all <name>` repeats the last four sets; new results go to `runtime/validation/`.
 

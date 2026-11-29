@@ -79,6 +79,25 @@ def test_fog_gate_compares_each_device_only_with_its_own_group():
     assert [v.cosine for v in fog[:3]] == [v.cosine for v in score_updates(updates[:3], 0.1, 2.0)]
 
 
+def test_shared_fog_reference_holds_when_one_group_is_captured():
+    torch.manual_seed(0)
+    base = torch.randn(50)
+    updates = torch.stack([base + 0.05 * torch.randn(50) for _ in range(9)])
+    updates[3:5] = -base  # Two of fog B's three devices are malicious and agree with each other.
+    devices = list(C.DEVICE_IDS)
+    alone = gate_round(updates, devices, C.DEFENCES["fog"], 0.1, 2.0)
+    shared = gate_round(updates, devices, C.DEFENCES["fog"], 0.1, 2.0, fog_share=True)
+    assert [v.passed for v in alone[3:6]] == [True, True, False]  # The pair sets fog B's median; the honest device is rejected.
+    assert [v.passed for v in shared] == [True] * 3 + [False, False, True] + [True] * 3
+    central = gate_round(updates, devices, C.DEFENCES["proposed"], 0.1, 2.0)
+    assert gate_round(updates, devices, C.DEFENCES["proposed"], 0.1, 2.0, fog_share=True) == central  # no effect without fog
+
+
+def test_shared_fog_run_rechecks_clean(clients, tmp_path):
+    result, ledger, store = run(clients, tmp_path, defence="fog", fog_share=True, attack="sign_flip", n_attackers=3, attacker_ids=[1, 2, 4])
+    assert check(result, ledger, store)["valid"]
+
+
 def test_fog_records_name_the_node(clients, tmp_path):
     result, _, _ = run(clients, tmp_path, defence="fog")
     assert {r["client"]: r["fog"] for r in result["records"]} == C.FOG_OF

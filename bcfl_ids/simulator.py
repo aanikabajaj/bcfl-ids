@@ -190,7 +190,7 @@ def run_simulation(
 
         stack = torch.stack([updates[c.device] for c in clients])
         devices = [c.device for c in clients]
-        verdicts = gate_round(stack, devices, defence, cfg.cos_min, cfg.ratio_max)
+        verdicts = gate_round(stack, devices, defence, cfg.cos_min, cfg.ratio_max, cfg.fog_share)
         if cfg.dishonest_server:
             verdicts = falsify(verdicts, devices, attackers)
 

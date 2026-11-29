@@ -126,6 +126,7 @@ class SimConfig:
     ratio_max: float = 2.0  # update size / median update size; honest updates stay below 1.35 on validation data
     attacker_ids: list[int] = field(default_factory=list)  # chosen from the seed when empty
     dishonest_server: bool = False  # demo: the server records attackers' failed updates as clean ones
+    fog_share: bool = False  # fog gates compare with the middle of all groups' typical updates, not their own group's
     bins: int = 0  # above 0, each feature is also split into this many pieces at shared quantiles (see binning.py)
 
     def to_dict(self) -> dict:
