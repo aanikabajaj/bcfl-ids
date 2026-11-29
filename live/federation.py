@@ -152,6 +152,9 @@ class LiveFederation:
                 return {"round": n, "skipped": f"no drift: median share of normal rows flagged {np.median(rates):.3f} < {self.drift_min:g}", "version": None, "records": [], "drift_rate": float(np.median(rates))}
         got, failed = self._gather(ready, lambda a: a.make_update(self.coord.w, self.coord.cfg, n), "update")
         updates = [u for _, u in got]
+        if self.coord.audit is not None:   # each device signs for the round number the ledger will record
+            for a, u in got:
+                a.sign_update(u, self.coord.audit.domain, self.coord.round_no + 1)
         if not updates:
             return {"round": n, "skipped": "no agent could contribute" if ready else "no agent had enough benign rows", "version": None, "records": [], "failed_agents": failed}
         cand = self.coord.begin_round(updates)
@@ -232,6 +235,7 @@ class Coordinator:
         self.attack_min = 0.9
         self.attack_gap: float | None = None     # with an anchor: reject when (error ratio on attack rows) - (ratio on normal rows) < -attack_gap; replaces attack_min
         self.rank_min: float | None = None       # reject an update whose first-layer energy is spread over many directions (random noise), see rank_share
+        self.audit = None   # live.audit.RunAudit: signed updates, the store and the manifest for a re-check (off by default)
         self.w =torch.from_numpy(np.asarray(bundle.weights, dtype=np.float32)).clone()
         self.round_no = 0
         self.history: list[dict] = []
@@ -368,6 +372,12 @@ class Coordinator:
         """Gate and aggregate. Returns the candidate weights, or None when nothing could be accepted."""
         self.round_no += 1
         n = self.round_no
+        if self.audit is not None:
+            updates = self.audit.accept(n, updates)
+            if not updates:
+                self._pending = {"round": n, "records": [], "kept": 0, "candidate": None}
+                return None
+            self.audit.start_round(n, self, updates)
         for u in updates:
             if u.device not in self._registered:
                 self.ledger.register(u.device)
@@ -465,6 +475,8 @@ class Coordinator:
             threshold = self.initial_threshold
         self.w = cand
         self.ledger.anchor_model(n, weights_hash(cand))
+        if self.audit is not None:
+            self.audit.model_published(n, cand)
         self.bundle = ModelBundle(cand.numpy().copy(), self.bundle.mean, self.bundle.std, float(threshold), self.bundle.window, self.bundle.meta, self.bundle.features)
         version = self.registry.publish(self.bundle, {"round": n, "accepted": p["kept"], "rejected": [r["client"] for r in p["records"] if not r["included"]],
                                                      "reputation": {str(r["client"]): r["rep_after"] for r in p["records"]}})

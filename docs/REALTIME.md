@@ -90,3 +90,17 @@ Paper and report: see `docs/PAPER_RECONCILIATION.md`.
 - Threshold poisoning and trimming for the pooled rule: `--threshold-trim-sites`, see the last section of `docs/THRESHOLD_RULES.md`.
 
 - Confirmation delay per attack (not per row): `docs/CONFIRMATION_DELAY.md`.
+
+## Verifying live rounds (`--verify`, off by default)
+
+`python -m live.lab_run --federate --allow-rounds --verify [--ipfs] [--chain-rpc http://127.0.0.1:8545]`
+
+Each device gets its own key and signs its update for one round of the run; the coordinator refuses an unsigned update.
+Updates and global models are stored under the hash that goes on the ledger (the private IPFS node with `--ipfs`, else a
+local folder). At the end every round is replayed from the ledger and the store with the coordinator's own gating code, and
+the result is printed under `verify`; `audit.json` in the registry folder holds the signatures and file hashes.
+
+Limits: the batched contract does not check signatures, the re-check does, so a bad signature is detected, not prevented by
+the chain. All keys are made inside one program. Not re-checked: the voted threshold, the retention guard, local
+re-baselining, and whether a device was left out of a round. Rounds sent over the Flower bus carry no signature and would be
+refused. The live web page does not offer this. With the safeguards on, rounds are skipped unless drift is seen.

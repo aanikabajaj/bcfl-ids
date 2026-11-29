@@ -1,4 +1,4 @@
-﻿"""The edge agent: everything one IoT gateway runs. Packets in, per-packet verdicts out, plus local training.
+"""The edge agent: everything one IoT gateway runs. Packets in, per-packet verdicts out, plus local training.
 
     packets -> FeatureExtractor -> signed-log -> Scorer (autoencoder error) -> threshold -> StreamVote -> alert
 
@@ -37,6 +37,7 @@ class ClientUpdate:
     device: int
     delta: torch.Tensor
     n: int
+    signature: bytes | None = None  # the device's, only when the run is verified (live/audit.py)
 
 
 class EdgeAgent:
@@ -313,6 +314,17 @@ class EdgeAgent:
         if self.own_model:
             return False
         return len(self.train_rows) >= (min_rows or self.min_rows) and len(self.val_rows) >= min(50, max(10, (min_rows or self.min_rows) // 10))
+
+    key = None  # this device's signing key (bcfl_ids.signing.DeviceKey), only when the run is verified
+
+    def sign_update(self, update: ClientUpdate, domain: str, round_no: int) -> None:
+        """Sign the hash of this device's own update, for one round of one run."""
+        from bcfl_ids.ledger import sha256_hex
+        from bcfl_ids.signing import KIND_UPDATE
+        from bcfl_ids.simulator import update_bytes
+
+        if self.key is not None and update.device == self.device:
+            update.signature = self.key.sign(domain, KIND_UPDATE, round_no, self.device, sha256_hex(update_bytes(update.delta)))
 
     def make_update(self, global_w: torch.Tensor, cfg: SimConfig, round_no: int) -> ClientUpdate:
         with self.lock:
