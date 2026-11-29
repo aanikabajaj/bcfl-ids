@@ -28,6 +28,7 @@ class InMemoryLedger:
         self.models: list[dict] = []
         self._recorded: set[tuple[int, int]] = set()
         self.scale: dict | None = None  # {"scale_hash", "stats": {client: hash}}, once anchored
+        self.edges: dict | None = None  # {"edges_hash", "parts": {client: hash}}, only for a binned detector
         self.device_keys: dict[int, str] = {}  # client -> address, for clients that sign what they send
         self._domain: str | None = None
 
@@ -87,6 +88,15 @@ class InMemoryLedger:
         for client_id, content_hash in stats.items():
             self._check_signature(client_id, (signatures or {}).get(client_id), 2, 0, content_hash)  # 2: signing.KIND_STATS
         self.scale = {"scale_hash": scale_hash, "stats": dict(stats)}
+
+    def anchor_edges(self, parts: dict[int, str], edges_hash: str, signatures: dict[int, bytes] | None = None) -> None:
+        if self.edges is not None:
+            raise ValueError("the bin edges are already anchored")
+        if not parts or any(c not in self.rep for c in parts):
+            raise ValueError("bin edges must come from registered clients")
+        for client_id, content_hash in parts.items():
+            self._check_signature(client_id, (signatures or {}).get(client_id), 3, 0, content_hash)  # 3: signing.KIND_EDGES
+        self.edges = {"edges_hash": edges_hash, "parts": dict(parts)}
 
     def reputation(self, client_id: int) -> int:
         return self.rep[client_id]

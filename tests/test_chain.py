@@ -124,3 +124,15 @@ def test_full_training_run_on_real_contract(node, clients):
     bad = next(r for r in records if not r["gate_passed"])
     bad.update(gate_passed=True, reason="within limits")
     assert not audit(records, entries)["valid"]
+
+
+def test_signed_binned_run_rechecks_on_the_contract(node, clients, tmp_path):
+    from bcfl_ids.reverify import recheck_run
+    from bcfl_ids.storage import UpdateStore
+
+    chain, store = ChainLedger(node), UpdateStore(tmp_path)
+    assert chain.edges is None
+    result = run_simulation(clients, C.SimConfig(bins=4, rounds=2, batch_size=32), ledger=chain, store=store, sign=True)
+    assert set(chain.edges["parts"]) == set(C.DEVICE_IDS)
+    outcome = recheck_run(result["config"], chain.entries, chain.models, result["sizes"], store, chain.scale, chain.device_keys, result["device_keys"], chain.edges)
+    assert outcome["valid"] and outcome["edges"] == "matches" and outcome["signatures"] == "enforced", outcome["problems"]

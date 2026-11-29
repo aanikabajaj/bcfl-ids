@@ -94,6 +94,19 @@ class ChainLedger:
             return None
         return {"scale_hash": "0x" + digest.hex().removeprefix("0x"), "stats": {c: "0x" + h.hex().removeprefix("0x") for c, h in zip(ids, hashes)}}
 
+    def anchor_edges(self, parts: dict[int, str], edges_hash: str, signatures: dict[int, bytes] | None = None) -> None:
+        ids = list(parts)
+        args = (ids, [bytes.fromhex(parts[c][2:]) for c in ids], bytes.fromhex(edges_hash[2:]))
+        functions = self.contract.functions
+        self._send(functions.anchorSignedEdges(*args, [signatures[c] for c in ids]) if signatures else functions.anchorEdges(*args))
+
+    @property
+    def edges(self) -> dict | None:
+        digest, ids, hashes = self.contract.functions.edgesRecord().call()
+        if not any(digest):
+            return None
+        return {"edges_hash": "0x" + digest.hex().removeprefix("0x"), "parts": {c: "0x" + h.hex().removeprefix("0x") for c, h in zip(ids, hashes)}}
+
     def reputation(self, client_id: int) -> int:
         return self.contract.functions.reputation(client_id).call()
 

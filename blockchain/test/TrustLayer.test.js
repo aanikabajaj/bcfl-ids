@@ -143,6 +143,24 @@ describe("TrustLayer", function () {
     expect(await contract.scaleHash()).to.equal(H2);
   });
 
+  it("anchors the bin edges once, from registered clients only, signed where the device signs", async function () {
+    await expect(contract.connect(client).anchorEdges([1], [H1], H2)).to.be.revertedWithCustomError(contract, "NotOracle");
+    await expect(contract.anchorEdges([9], [H1], H2)).to.be.revertedWithCustomError(contract, "NotRegistered");
+    await expect(contract.anchorEdges([1, 1], [H1, H1], H2)).to.be.revertedWithCustomError(contract, "BadEdges");
+    const device = ethers.Wallet.createRandom();
+    await contract.registerDevice(2, device.address);
+    await expect(contract.anchorEdges([2], [H1], H2)).to.be.revertedWithCustomError(contract, "SignatureRequired");
+    const digest = ethers.solidityPackedKeccak256(["address", "uint8", "uint32", "uint32", "bytes32"], [await contract.getAddress(), 3, 0, 2, H1]);
+    const good = await device.signMessage(ethers.getBytes(digest));
+    await expect(contract.anchorSignedEdges([2], [H2], H2, [good])).to.be.revertedWithCustomError(contract, "BadSignature");
+    await contract.anchorSignedEdges([2], [H1], H2, [good]);
+    const [hash, ids, hashes] = await contract.edgesRecord();
+    expect(hash).to.equal(H2);
+    expect(ids.map(Number)).to.deep.equal([2]);
+    expect(hashes[0]).to.equal(H1);
+    await expect(contract.anchorEdges([1], [H1], H1)).to.be.revertedWithCustomError(contract, "EdgesAlreadyAnchored");
+  });
+
   it("emits ScoreRecorded", async function () {
     await expect(contract.submitScore(1, 1, 90, H1, H2)).to.emit(contract, "ScoreRecorded").withArgs(1, 1, 90, true, 72, H1, H2);
   });

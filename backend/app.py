@@ -327,8 +327,8 @@ def audit_overview(run_id: str) -> dict:
 @app.post("/api/audit/{run_id}/recheck")
 def audit_recheck(run_id: str) -> dict:
     run = _finished_run(run_id)
-    entries, models, scale, keys = _read_ledger(lambda: (run.ledger.entries, run.ledger.models, run.ledger.scale, run.ledger.device_keys))
-    result = recheck_run(run.config, entries, models, run.sizes, manager.store, scale, keys, run.device_keys)
+    entries, models, scale, keys, edges = _read_ledger(lambda: (run.ledger.entries, run.ledger.models, run.ledger.scale, run.ledger.device_keys, run.ledger.edges))
+    result = recheck_run(run.config, entries, models, run.sizes, manager.store, scale, keys, run.device_keys, edges)
     return {**result, "chain_records_check": manager.audit_run(run)["valid"]}
 
 

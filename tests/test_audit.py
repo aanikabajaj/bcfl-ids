@@ -184,6 +184,32 @@ def test_real_ipfs_gives_the_address_derived_from_the_chain_hash(ipfs_node, tmp_
     assert client.cat(cid_for(update)) == update
 
 
+def test_real_ipfs_keeps_the_larger_binned_model_under_its_hash(ipfs_node, tmp_path):
+    store = UpdateStore(tmp_path / "unused", IpfsClient(ipfs_node))
+    for parameters in (141_579, 259_339):  # 8 and 16 bins: over IPFS's default 256 KiB block
+        data = torch.randn(parameters).numpy().astype(np.float32).tobytes()
+        assert store.put(data)["where"] == "ipfs"
+        assert store.read(cid_for(data)) == (data, "ipfs")
+
+
+def test_a_file_the_node_cannot_hold_does_not_hide_the_ones_it_has(tmp_path):
+    held = {}
+
+    class Node:
+        def add(self, data):
+            cid = cid_for(data) if len(data) < 100 else "bafkreisomethingelse"
+            held[cid] = data
+            return cid
+
+        def cat(self, cid):
+            return held[cid]
+
+    store = UpdateStore(tmp_path, Node())
+    assert store.put(b"small")["where"] == "ipfs"
+    assert store.put(b"x" * 500)["where"] == "local"  # the node gave another address
+    assert store.get(cid_for(b"small")) == b"small"
+
+
 def test_full_run_rechecks_from_a_real_ipfs_node(clients, ipfs_node, tmp_path):
     store = UpdateStore(tmp_path / "unused", IpfsClient(ipfs_node))
     ledger = InMemoryLedger()
@@ -259,3 +285,36 @@ def test_the_copy_check_experiment_still_wraps_the_gate(clients):
 
     result = run_one(clients, "adaptive_gate", 1)
     assert result["label"] == "adaptive_gate" and result["attacker_reject_rate"] is not None
+
+
+def _check_binned(result, ledger, store, edges="ledger", **kw):
+    return recheck_run(result["config"], ledger.entries, ledger.models, result["sizes"], store, ledger.scale, edges=ledger.edges if edges == "ledger" else edges, **kw)
+
+
+def test_binned_run_rechecks_clean_and_catches_wrong_or_missing_edges(clients, tmp_path):
+    from bcfl_ids.binning import edges_bytes, edges_from_bytes
+
+    result, ledger, store = run(clients, tmp_path, bins=4)
+    outcome = _check_binned(result, ledger, store)
+    assert outcome["valid"] and outcome["edges"] == "matches", outcome["problems"]
+
+    missing = _check_binned(result, ledger, store, edges=None)
+    assert not missing["valid"] and missing["edges"] == "missing"
+
+    # a server that anchors edges other than what the devices' quantiles give
+    moved = edges_from_bytes(store.get(cid_from_hash(ledger.edges["edges_hash"])), 4) + 0.5
+    store.put(edges_bytes(moved))
+    forged = {"edges_hash": sha256_hex(edges_bytes(moved)), "parts": ledger.edges["parts"]}
+    outcome = _check_binned(result, ledger, store, edges=forged)
+    assert not outcome["valid"] and outcome["edges"] == "differs"
+
+
+def test_binned_run_with_a_lying_server_fails_the_recheck(clients, tmp_path):
+    result, ledger, store = run(clients, tmp_path, bins=4, attack="sign_flip", n_attackers=3, dishonest_server=True)
+    outcome = _check_binned(result, ledger, store)
+    assert not outcome["valid"] and outcome["edges"] == "matches" and outcome["decisions_differ"] > 0
+
+
+def test_unbinned_runs_anchor_no_edges(clients, tmp_path):
+    result, ledger, store = run(clients, tmp_path)
+    assert ledger.edges is None and check(result, ledger, store)["edges"] is None

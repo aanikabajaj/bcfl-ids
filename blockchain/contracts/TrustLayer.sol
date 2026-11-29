@@ -39,6 +39,12 @@ contract TrustLayer {
     uint8 public constant KIND_STATS = 2;
     mapping(uint32 => mapping(uint32 => bool)) public recorded; // round => client => verdict already stored
 
+    // Bin edges, only for a detector that splits each feature into ranges; anchored once, like the scale.
+    uint8 public constant KIND_EDGES = 3;
+    bytes32 public edgesHash;
+    mapping(uint32 => bytes32) public edgesPartHash; // client => hash of the quantiles it contributed
+    uint32[] private edgeClients;
+
     event ClientRegistered(uint32 indexed client);
     event ScoreRecorded(uint32 indexed round, uint32 indexed client, uint8 score, bool accepted, uint8 repAfter, bytes32 updateHash, bytes32 recordHash);
     event ModelAnchored(uint32 indexed round, bytes32 modelHash);
@@ -54,6 +60,8 @@ contract TrustLayer {
     error BadKey();
     error SignatureRequired();
     error BadSignature();
+    error EdgesAlreadyAnchored();
+    error BadEdges();
 
     modifier onlyOracle() {
         if (msg.sender != oracle) revert NotOracle();
@@ -165,6 +173,41 @@ contract TrustLayer {
         hashes = new bytes32[](scaleClients.length);
         for (uint256 i = 0; i < scaleClients.length; i++) hashes[i] = statsHash[scaleClients[i]];
         return (scaleHash, scaleClients, hashes);
+    }
+
+    /// @notice Pin the shared bin edges and each device's contribution to them, once.
+    function anchorEdges(uint32[] calldata ids, bytes32[] calldata hashes, bytes32 hash) external onlyOracle {
+        for (uint256 i = 0; i < ids.length; i++) {
+            if (deviceKey[ids[i]] != address(0)) revert SignatureRequired();
+        }
+        _anchorEdges(ids, hashes, hash);
+    }
+
+    /// @notice The same, with each device's signature over its own contribution.
+    function anchorSignedEdges(uint32[] calldata ids, bytes32[] calldata hashes, bytes32 hash, bytes[] calldata signatures) external onlyOracle {
+        if (ids.length != hashes.length || ids.length != signatures.length) revert BadEdges();
+        for (uint256 i = 0; i < ids.length; i++) {
+            _verify(KIND_EDGES, 0, ids[i], hashes[i], signatures[i]);
+        }
+        _anchorEdges(ids, hashes, hash);
+    }
+
+    function _anchorEdges(uint32[] calldata ids, bytes32[] calldata hashes, bytes32 hash) internal {
+        if (edgesHash != bytes32(0)) revert EdgesAlreadyAnchored();
+        if (ids.length == 0 || ids.length != hashes.length || hash == bytes32(0)) revert BadEdges();
+        for (uint256 i = 0; i < ids.length; i++) {
+            if (reputation[ids[i]] == 0) revert NotRegistered();
+            if (edgesPartHash[ids[i]] != bytes32(0) || hashes[i] == bytes32(0)) revert BadEdges();
+            edgesPartHash[ids[i]] = hashes[i];
+            edgeClients.push(ids[i]);
+        }
+        edgesHash = hash;
+    }
+
+    function edgesRecord() external view returns (bytes32 hash, uint32[] memory ids, bytes32[] memory hashes) {
+        hashes = new bytes32[](edgeClients.length);
+        for (uint256 i = 0; i < edgeClients.length; i++) hashes[i] = edgesPartHash[edgeClients[i]];
+        return (edgesHash, edgeClients, hashes);
     }
 
     function onProbation(uint32 client) external view returns (bool) {

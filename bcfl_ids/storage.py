@@ -1,8 +1,8 @@
 """Content-addressed store for model updates and global models.
 
 Files go to a private IPFS node when one is running, and to a local folder otherwise. Both use the
-same address. Each file is under IPFS's 256 KiB block size and is added as one raw block, so its IPFS
-address is just the SHA-256 already on the chain, re-encoded. That is why the contract does not change.
+same address. Each file is added as one raw block (up to 1 MiB, the most a block may be), so its IPFS
+address is just the SHA-256 already on the chain, re-encoded. A larger file is kept in the local folder.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from pathlib import Path
 DEFAULT_IPFS_API = "http://127.0.0.1:5901"
 _CID_PREFIX = bytes([0x01, 0x55, 0x12, 0x20])  # CIDv1, raw codec, sha2-256, 32 bytes
 _RETRY_AFTER = 15.0  # seconds to wait before trying a node that has just failed
+MAX_BLOCK = 1 << 20  # IPFS splits a larger file, and its address is then no longer the file's SHA-256
 
 
 class StoreError(Exception):
@@ -69,7 +70,7 @@ class IpfsClient:
     def add(self, data: bytes) -> str:
         boundary = "bcfl-ids-update-file"
         body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="update"\r\nContent-Type: application/octet-stream\r\n\r\n').encode() + data + f"\r\n--{boundary}--\r\n".encode()
-        reply = self._post("add?cid-version=1&raw-leaves=true&pin=false&quieter=true", body, {"Content-Type": f"multipart/form-data; boundary={boundary}"})
+        reply = self._post(f"add?cid-version=1&raw-leaves=true&pin=false&quieter=true&chunker=size-{MAX_BLOCK}", body, {"Content-Type": f"multipart/form-data; boundary={boundary}"})
         return json.loads(reply)["Hash"]
 
     def cat(self, cid: str) -> bytes:
@@ -95,13 +96,13 @@ class UpdateStore:
 
     def put(self, data: bytes) -> dict:
         cid = cid_for(data)
-        if self._ipfs_usable():
+        if len(data) <= MAX_BLOCK and self._ipfs_usable():
             try:
-                if self.ipfs.add(data) != cid:
-                    raise StoreError("the IPFS node returned an unexpected address")
-                self.ipfs_files += 1
-                return {"cid": cid, "where": "ipfs", "size": len(data)}
-            except (OSError, ValueError, KeyError, StoreError):
+                if self.ipfs.add(data) == cid:
+                    self.ipfs_files += 1
+                    return {"cid": cid, "where": "ipfs", "size": len(data)}
+                # The node answers, so it is not paused: that would hide the files it already holds from the next reads.
+            except (OSError, ValueError, KeyError):
                 self._ipfs_failed()
         self.local_dir.mkdir(parents=True, exist_ok=True)
         path = self.local_dir / cid

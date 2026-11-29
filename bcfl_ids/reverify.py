@@ -3,14 +3,16 @@
 Comparing records with the chain only shows that nothing changed after the event. A server that lied
 when it wrote to the chain passes that test. This fetches every update by its on-chain hash, reruns the
 gate and the aggregation, and compares the outcome with what the chain says happened. It also recomputes
-the shared feature scale from the statistics each device contributed.
+the shared feature scale from the statistics each device contributed, and, for a binned detector, the shared
+bin edges from the quantiles each device contributed.
 """
 from __future__ import annotations
 
 import numpy as np
 import torch
 
-from .config import DEFENCES, SCORE_PASS
+from .binning import edges_from_bytes, shared_edges
+from .config import DEFENCES, NUM_FEATURES, SCORE_PASS
 from .defences import apply_round, gate_round, is_included
 from .model import initial_weights
 from .scaler import aggregate_pooled, aggregate_robust, scale_from_bytes, stats_from_bytes
@@ -56,6 +58,32 @@ def recheck_scale(config: dict, anchored: dict | None, devices: set[int], store)
     return ("matches" if same and not problems else "differs"), files, problems
 
 
+def recheck_edges(config: dict, anchored: dict | None, devices: set[int], store) -> tuple[str, int, list[tuple[int | None, str]]]:
+    """Are the anchored bin edges what the devices' quantiles give? Returns (state, files read, [(client, problem)])."""
+    if anchored is None:
+        return "missing", 0, [(None, "no bin edges on the chain")]
+    problems: list[tuple[int | None, str]] = [(d, "no bin edges on the chain from this device, so the shared edges leave it out") for d in sorted(devices - set(anchored["parts"]))]
+    files = 0
+    loaded = []
+    for client, digest in [*sorted(anchored["parts"].items()), (None, anchored["edges_hash"])]:
+        try:
+            loaded.append(edges_from_bytes(store.get(cid_from_hash(digest)), config["bins"]))
+            files += 1
+        except FileMismatch:
+            problems.append((client, "the stored bin edges do not match their on-chain hash"))
+        except FileMissing:
+            problems.append((client, "the stored bin edges are missing"))
+        except ValueError:
+            problems.append((client, "the stored bin edges do not have the shape this run uses"))
+    if len(loaded) != len(anchored["parts"]) + 1:
+        return "not checked", files, problems
+    published = loaded.pop()
+    same = all(e.shape == published.shape for e in loaded) and published.shape == (NUM_FEATURES, config["bins"] + 1) and np.allclose(shared_edges(loaded), published, rtol=1e-6, atol=1e-7)
+    if not same:
+        problems.append((None, "the bin edges on the chain are not what the devices' quantiles give"))
+    return ("matches" if same and not problems else "differs"), files, problems
+
+
 def recheck_signing(entries: list[dict], device_keys: dict, expected_keys: dict | None) -> tuple[str, list[tuple[int, int, str]]]:
     """Does the ledger hold each device's own key, and a verdict from every device in every round? The ledger itself checks each
     signature against the key it holds, so what is left to check is that the key is the device's and that nobody was left out.
@@ -72,7 +100,7 @@ def recheck_signing(entries: list[dict], device_keys: dict, expected_keys: dict 
 
 
 def recheck_run(config: dict, entries: list[dict], models: list[dict], sizes: dict, store, scale: dict | None,
-                device_keys: dict | None = None, expected_keys: dict | None = None) -> dict:
+                device_keys: dict | None = None, expected_keys: dict | None = None, edges: dict | None = None) -> dict:
     defence = DEFENCES[config["defence"]]
     by_round: dict[int, list[dict]] = {}
     for entry in entries:
@@ -95,7 +123,16 @@ def recheck_run(config: dict, entries: list[dict], models: list[dict], sizes: di
     for round_no, client, text in signing_problems:
         problem(round_no, client, text)
 
-    previous = initial_weights(config["seed"])
+    bins = config.get("bins", 0)
+    edges_state = None
+    if bins:
+        edges_state, edge_files, edge_problems = recheck_edges(config, edges, {e["client"] for e in entries}, store)
+        files_checked += edge_files
+        for client, text in edge_problems:
+            problem(0, client, text)
+
+    # Only the shape of the edges decides how many weights there are, so the replay does not depend on their values.
+    previous = initial_weights(config["seed"], torch.zeros(NUM_FEATURES, bins + 1) if bins else None)
     for round_no in sorted(by_round):
         round_entries = by_round[round_no]
         devices = [e["client"] for e in round_entries]
@@ -152,5 +189,5 @@ def recheck_run(config: dict, entries: list[dict], models: list[dict], sizes: di
             previous = model  # So one bad round does not make every later round look wrong.
     return {
         "valid": not problems and bool(rows), "rounds_checked": len(rows), "files_checked": files_checked,
-        "decisions_differ": sum(r["decisions_differ"] or 0 for r in rows), "scale": scale_state, "signatures": signing_state, "problems": problems, "rounds": rows,
+        "decisions_differ": sum(r["decisions_differ"] or 0 for r in rows), "scale": scale_state, "edges": edges_state, "signatures": signing_state, "problems": problems, "rounds": rows,
     }

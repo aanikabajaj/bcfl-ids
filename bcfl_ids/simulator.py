@@ -15,13 +15,13 @@ import torch
 from torch import nn
 
 from . import attacks as atk
-from .binning import client_edges, shared_edges
+from .binning import client_edges, edges_bytes, shared_edges
 from .config import DEFENCES, DEVICE_IDS, FOG_OF, NUM_CLASSES, REP_PROBATION, SimConfig
 from .defences import GateVerdict, apply_round, gate_round, is_included
 from .ledger import InMemoryLedger, canonical_hash, sha256_hex
 from .metrics import summarise
 from .model import Detector, initial_weights, load_flat, to_flat
-from .signing import KIND_STATS, KIND_UPDATE, DeviceKey
+from .signing import KIND_EDGES, KIND_STATS, KIND_UPDATE, DeviceKey
 from .scaler import ClientStats, Scale, aggregate_pooled, aggregate_robust, client_stats, poison_stats, scale_bytes, stats_bytes
 
 
@@ -142,15 +142,25 @@ def run_simulation(
 
     edges = None
     if cfg.bins:
-        if store is not None:
-            raise ValueError("the binned detector cannot be re-checked yet, so it is not combined with an update store")
         contributed = []
         for c in clients:
             e = client_edges(train_x[c.device].numpy(), cfg.bins)
             if cfg.attack == "scaler_poison" and c.device in attackers:
                 e = e * 1e4  # the liar about the scale lies about its quantiles too
             contributed.append(e)
-        edges = torch.from_numpy(shared_edges(contributed))
+        shared = shared_edges(contributed)
+        edges = torch.from_numpy(shared)
+        # Stored and anchored before the first round, like the scale, so the re-check can recompute the edges.
+        parts = {c.device: edges_bytes(e) for c, e in zip(clients, contributed)}
+        if store is not None:
+            for data in (*parts.values(), edges_bytes(shared)):
+                store.put(data)
+        part_hashes = {d: sha256_hex(data) for d, data in parts.items()}
+        if sign:
+            signatures = {d: keys[d].sign(ledger.domain, KIND_EDGES, 0, d, h) for d, h in part_hashes.items()}
+            ledger.anchor_edges(part_hashes, sha256_hex(edges_bytes(shared)), signatures)
+        else:
+            ledger.anchor_edges(part_hashes, sha256_hex(edges_bytes(shared)))
     chunk = 20_000 if cfg.bins else 200_000  # the binned input is many times wider
 
     torch.manual_seed(cfg.seed)
