@@ -1,27 +1,33 @@
 # Dissertation-I report checked against this folder
 
-Checked on 26 November 2026 against the report PDF ("Updated final"), the saved results in `artifacts/results/` and the code. Page numbers are the numbers printed on the report's pages. Nothing in the PDF was changed.
+Checked on 26 and 27 November 2026 against the report PDF ("Updated final"), the saved results in `artifacts/results/` and the code. Page numbers are the numbers printed on the report's pages. Nothing in the PDF was changed.
 
-## 1. Settle first: parts of the report that this folder cannot back
+## 1. The IPFS, fog and re-check sections are backed
 
-**Update, 27 November 2026:** the IPFS, fog and re-check code was found on the GitHub branch `feature/verifiable-audit` and merged on the local branch `fog-ipfs`, with the four scripts of Appendix A and their saved results. The table below describes the folder before that merge. The report's numbers in these sections have not yet been compared with the merged results.
+An earlier version of this section said this folder could not back them. The code was then found on the team's GitHub branch `feature/verifiable-audit` and merged here. On 27 November 2026 the report was compared with that branch.
 
-No file here (nor in `C:\Dev\bcfl-soak`) contains any IPFS or fog code. The report's own screenshots (Figures 10.5 to 10.7) show a "Fog and IPFS" tab and a "Server lies on the chain" option, so a version with these features appears to exist somewhere else, probably the team's GitHub repository. **Get that version and check it before relying on this section.**
-
-| Report | What is missing or different here |
+| Report | Result |
 |---|---|
-| IPFS update store (abstract, objective 6, 9.9, Table 9.4) | No code |
-| Fog nodes and their results (9.9, 10.8, Tables 10.9 and 10.10) | No code, no saved results; no run in `grid.jsonl` has a fog setting |
-| Re-check from stored files, and the lying-server demonstration (9.9, 10.9) | No code |
-| Reliability and clock-value findings (10.11: calibration error, noise input, unseen families, clock feature) | No script and no saved results |
-| Appendix A: `experiments.fog_eval`, `fog_crowded`, `reliability_check`, `timestamp_check` | These four scripts are absent |
-| 22 API routes (5.3, 9.11) | 17 |
-| Seven dashboard views (9.11) | Six (no "Fog and IPFS" view) |
-| 188 Python tests (5.2, 5.3, 9.11) | Not reproducible here: the folder now has 303, including later work |
-| 40 Python files, about 5,000 lines; 1,479 lines of front end (9.11) | Fewer in the corresponding folders here |
-| Git and GitHub (5.3, 6.2, 13) | This folder has no remote; not checked |
+| Table 10.9 (fog against central gate) | Every figure matches `artifacts/results/fog_eval.json`; each fog node did hold exactly one attacker |
+| Table 10.10 (attackers sharing a node) | Every figure matches `fog_crowded.json`; the caption is wrong (section 2, item 7) |
+| 10.11 reliability and clock-value figures | Match `reliability.json` and `timestamp_check.json`, except one sentence (section 2, item 8) |
+| 10.9 audit demonstrations | Rerun on the branch's code (seed 1): 110 transactions; 11,275,217 gas against 11,275,289 reported; honest re-check clean over 100 files; lying server passes the record check and fails the re-check with 40 problems, 3 differing decisions a round, a score of 90 on chain against 26 recomputed. The client named differs (2 here, 3 in the report); the report states no seed |
+| Counts in 9.11 | On the branch: 188 Python tests collected, 17 contract tests, 22 API routes, 40 Python files with 5,004 lines, 1,479 lines of front end |
+| Appendix A | The four fog and reliability scripts exist |
 
-Also not checked: the gas figure and the audit demonstrations in 10.9.
+**The four experiments were re-run** on 27 November 2026, on the branch's code with the full dataset on this Windows computer. The saved results in `artifacts/results/` were left as they are.
+
+| Re-run | Outcome |
+|---|---|
+| `fog_crowded` (Table 10.10) | All 179 numbers identical. This script fixes the thread count |
+| `fog_eval` (Table 10.9) | Macro F1 moves by at most 0.015 and attackers rejected by about 2 points. The one honest rejection (0.28%, central, Fang) became 0%. The conclusions hold. The worst device's benign recall moves much more (central label flip 0.785 to 0.930): fog still has fewer false alarms there, by a smaller margin |
+| `reliability_check`, deployed model (calibration, noise, explanation tests, planted truth) | Same figures, except planted truth 95.6% against 95.7% |
+| `reliability_check`, retrained models | Unseen Mirai udpplain called benign 58.8% (reported 60.6%); of those, **67.5% at confidence 0.9 or more, where the report says "almost all"**. Held-out device benign recall 98.5% to 99.97% (reported from 98.0%). Per-record seed agreement 0.80 and 0.75 (0.77 and 0.73) |
+| `timestamp_check` | Clock effects on the deployed model identical. Retraining: macro F1 0.666 as built, 0.675 clock fixed, 0.655 columns removed (0.663, 0.670, 0.653); still within noise of each other |
+
+Retrained figures differ from run to run, most likely because these scripts do not fix the thread count, which the report already says changes results. For 10.11, soften "almost all at a confidence of 0.9 or more" to "most", or give it as one run's figure.
+
+**The code has moved on since the report.** The report is right about the version it describes, but the current folder now also rejects a repeated round and client, anchors and re-checks the feature statistics, and has devices sign their updates in dashboard runs. So the limits stated in 9.8, 9.9 and 10.9, the transaction and gas figures, and the test counts no longer describe the current code. Say which version the report describes, or update it in Dissertation-II.
 
 ## 2. Errors to correct
 
@@ -31,6 +37,8 @@ Also not checked: the gas figure and the audit demonstrations in 10.9.
 4. **Table of contents and lists of tables and figures.** The page numbers are out of date from chapter 6 on (for example chapter 9 is listed on 17 and is on 19; chapter 10 on 26, is on 29; chapter 11 on 41, is on 44). Update the fields before exporting.
 5. **Page 10 is blank** apart from its number.
 6. **Declaration.** "has not been previously formed the basis" should be "has not previously formed the basis".
+7. **Table 10.10 caption.** It says "one run per setting", but the figures are means of three seeds. Suggested: "(mean of 3 seeds)".
+8. **Section 10.11, explanations of wrong verdicts.** "98.8% of the evidence is removed in both cases" is not what was saved: deleting the top ten features removes **91.9%** of the evidence for right verdicts and **98.8%** for wrong ones. Suggested: "(deleting the top ten features removes 91.9% of the evidence for right verdicts and 98.8% for wrong ones)". The point of the sentence still holds.
 
 ## 3. Smaller points
 
@@ -49,4 +57,4 @@ Also matching the saved files or code: Table 10.4 and the held-out-device range;
 
 The report describes the supervised classifier. The benign-only autoencoder, the real-time lab and the drift, endpoint-check and slow-attacker results came later and appear nowhere in it, so none of its numbers needs changing because of them. They are material for Dissertation-II (`docs/DRIFT_ADAPTATION.md`, `docs/SLOW_ATTACKER.md`, `docs/RESULTS_AE.md`, `docs/RESULTS_LAB.md`).
 
-`docs/PAPER_RECONCILIATION.md` is an earlier list made without the PDF. It calls IPFS, fog nodes and the re-check "not implemented"; read that as "not in this folder" (section 1).
+`docs/PAPER_RECONCILIATION.md` is an earlier list made without the PDF. It calls IPFS, fog nodes and the re-check "not implemented"; they have since been merged (section 1).
