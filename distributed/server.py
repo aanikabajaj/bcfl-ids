@@ -38,9 +38,10 @@ def main() -> None:
     p.add_argument("--batch-size", type=int, default=128)
     p.add_argument("--chain", default="", help="RPC address of a local chain; without it the ledger is kept in memory")
     p.add_argument("--ipfs", action="store_true")
-    p.add_argument("--zk", action="store_true", help="devices prove that every chunk of their update is within a size bound (needs bcfl_ids/zk.py's tools)")
+    p.add_argument("--zk", action="store_true", help="devices prove that their update is within a size bound (needs bcfl_ids/zk.py's tools; see --zk-mode)")
     p.add_argument("--zk-chain", action="store_true", help="with --zk and --chain: the proofs are also verified by a contract")
-    p.add_argument("--zk-ratio", type=float, default=4.0, help="a chunk's squared length may be this many times the median device's")
+    p.add_argument("--zk-ratio", type=float, default=4.0, help="a proof's bound is this many times the median device's squared length (4 is the gate's norm ratio of 2, squared)")
+    p.add_argument("--zk-mode", choices=sorted(zk.LAYOUTS), default="single", help="single: one proof per update (needs a 326 MB key); chunks: proofs of 4,000 numbers each")
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--timeout", type=float, default=300)
     args = p.parse_args()
@@ -48,7 +49,7 @@ def main() -> None:
     cfg = SimConfig(defence=args.defence, rounds=args.rounds, seed=args.seed, batch_size=args.batch_size)
     if args.zk and args.defence == "fog":
         raise SystemExit("server: the zero-knowledge step is only built for devices that talk to the server directly")
-    if args.zk and not zk.available():
+    if args.zk and not zk.available(zk.LAYOUTS[args.zk_mode]):
         raise SystemExit("server: the zero-knowledge tools are not built (zk/scripts/build.ps1)")
     defence = DEFENCES[cfg.defence]
 
@@ -95,8 +96,8 @@ def main() -> None:
             except wire.Closed:
                 del links[name]
 
-    registry = zk.NormProofRegistry(ledger) if args.zk and args.zk_chain else None
-    tell_all({"type": "welcome", "domain": ledger.domain, "config": cfg.to_dict(), "zk": bool(args.zk)})
+    registry = zk.NormProofRegistry(ledger, zk.LAYOUTS[args.zk_mode]) if args.zk and args.zk_chain else None
+    tell_all({"type": "welcome", "domain": ledger.domain, "config": cfg.to_dict(), "zk": args.zk_mode if args.zk else False})
 
     stats_data, signatures = {}, {}
     if defence.fog:
@@ -155,7 +156,7 @@ def main() -> None:
         verdicts = [fog_verdicts[d] for d in present] if defence.fog else gate_round(stack, present, defence, cfg.cos_min, cfg.ratio_max)
         proofs: dict[int, dict] = {}
         if args.zk:
-            proofs, totals = zkphase.run(links, present, stack.numpy(), round_no, args.zk_ratio, store, registry)
+            proofs, totals = zkphase.run(links, present, stack.numpy(), round_no, args.zk_ratio, store, registry, zk.LAYOUTS[args.zk_mode])
             zk_rounds.append({"round": round_no, **totals})
             print(f"server: round {round_no}: {totals['devices_proved']} of {totals['devices_present']} updates proved within the bounds", flush=True)
 
@@ -192,7 +193,7 @@ def main() -> None:
         # Kept for the in-memory ledger only. With a chain, the auditor reads the contract itself.
         "ledger": None if chain else {"entries": ledger.entries, "models": ledger.models, "scale": ledger.scale, "device_keys": ledger.device_keys},
         "ipfs": store.status(),
-        "zk": {"rounds": zk_rounds, "registry": registry.address if registry else None, "gas": registry.gas if registry else 0} if args.zk else None,
+        "zk": {"rounds": zk_rounds, "registry": registry.address if registry else None, "gas": registry.gas if registry else 0, "layout": args.zk_mode} if args.zk else None,
     }
     (args.run_dir / "outcome.json").write_text(json.dumps(outcome))
     (args.run_dir / "final_weights.bin").write_bytes(update_bytes(w))

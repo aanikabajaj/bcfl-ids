@@ -12,6 +12,7 @@ from bcfl_ids.ledger import canonical_hash
 from bcfl_ids.storage import UpdateStore, cid_from_hash
 
 pytestmark = pytest.mark.skipif(not zk.available(), reason="zero-knowledge tools not built")
+single = pytest.mark.skipif(not zk.available(zk.SINGLE), reason="the single-proof circuit is not built (zk/scripts/build.ps1)")
 
 
 def test_quantising_pads_and_clips_and_the_bounds_follow_the_median():
@@ -38,6 +39,31 @@ def test_a_proof_verifies_carries_the_commitment_of_the_update_and_refuses_a_lon
     assert zk.verify([forged]) == [False]
 
 
+def test_the_single_layout_covers_the_whole_update_in_one_list():
+    short = zk.quantise(np.full(100, 2.0), step=1.0, layout=zk.SINGLE)
+    assert len(short) == 1 and len(short[0]) == zk.UPDATE_SIZE and short[0][:100] == [2] * 100 and short[0][100:] == [0] * (zk.UPDATE_SIZE - 100)
+    with pytest.raises(ValueError):
+        zk.quantise(np.zeros(zk.UPDATE_SIZE + 1), step=1.0, layout=zk.SINGLE)
+    rows = np.stack([np.full(zk.UPDATE_SIZE, 1.0), np.full(zk.UPDATE_SIZE, 2.0), np.full(zk.UPDATE_SIZE, 3.0)])
+    assert zk.chunk_bounds(rows, 1.0, 4.0, zk.SINGLE) == [4 * 4 * zk.UPDATE_SIZE]   # four times the median update's squared length
+    from bcfl_ids.model import Detector
+    assert sum(p.numel() for p in Detector().parameters()) == zk.UPDATE_SIZE, "the circuit was built for another model size"
+
+
+@single
+def test_one_proof_covers_the_whole_update_and_ties_to_its_commitment():
+    update = np.random.default_rng(2).normal(0, 0.003, zk.UPDATE_SIZE)
+    step = zk.choose_step(update[None, :])
+    chunks = zk.quantise(update, step, zk.SINGLE)
+    energy = zk.energies(update, step, zk.SINGLE)[0]
+    proof = zk.prove(chunks, [energy + 1], zk.SINGLE)[0]
+    assert proof["ok"] and zk.verify([proof], zk.SINGLE) == [True]
+    assert proof["publicSignals"] == [zk.commit(chunks, zk.SINGLE)[0], str(energy + 1)]
+    assert zk.prove(chunks, [energy - 1], zk.SINGLE)[0]["ok"] is False                 # one below the squared length cannot be proved
+    assert zk.verify([{"proof": proof["proof"], "publicSignals": [proof["publicSignals"][0], str(energy + 2)]}], zk.SINGLE) == [False]
+    assert zk.verify([proof], zk.CHUNKED) == [False]                                    # not a proof under the chunk layout's key
+
+
 def test_the_zk_field_is_hashed_into_a_record_only_when_present():
     record = {"round": 1, "client": 2, "cosine": 0.5, "norm_ratio": 1.0, "score": 80, "gate_passed": True, "on_probation": False, "included": True,
               "reason": "ok", "update_hash": "0x" + "ab" * 32}
@@ -48,7 +74,8 @@ def test_the_zk_field_is_hashed_into_a_record_only_when_present():
     assert not audit([with_zk], entries)["valid"]  # the field changes the hash, so it cannot be added afterwards
 
 
-def test_a_federated_run_proves_updates_and_an_outsider_catches_tampering(tmp_path):
+@pytest.mark.parametrize("mode", [pytest.param("single", marks=single), "chunks"])
+def test_a_federated_run_proves_updates_and_an_outsider_catches_tampering(tmp_path, mode):
     from distributed.run import audit_run, audit_zk, launch
 
     arrays = {}
@@ -58,13 +85,14 @@ def test_a_federated_run_proves_updates_and_an_outsider_catches_tampering(tmp_pa
                    f"x_test_{d}": rng.normal(size=(20, 115)).astype(np.float32), f"y_test_{d}": rng.integers(0, 11, 20).astype(np.uint8)}
     data = tmp_path / "devices.npz"
     np.savez(data, **arrays)
-    outcome = launch(tmp_path / "run", data, rounds=1, batch_size=32, attack="sign_flip", attackers=(1,), misbehave={2: "bad-proof"}, zk=True, timeout=900)
+    outcome = launch(tmp_path / "run", data, rounds=1, batch_size=32, attack="sign_flip", attackers=(1,), misbehave={2: "bad-proof"}, zk=True, zk_mode=mode, timeout=1500)
     z = outcome["records"]
     status = {r["client"]: r["zk"]["proved"] for r in z}
     assert not status[1] and not status[2], "the sign-flip attacker and the device claiming another bound must not be proved"
     assert all(v for d, v in status.items() if d not in (1, 2)), status
     checked = audit_run(tmp_path / "run", outcome)
     assert checked["valid"] and checked["zk"]["updates_proved"] == 7 and checked["zk"]["chunks_verified"] == 7 * len(next(r for r in z if r["zk"]["proved"])["zk"]["chunks"])
+    assert len(next(r for r in z if r["zk"]["proved"])["zk"]["chunks"]) == (1 if mode == "single" else 6)
 
     store = UpdateStore(tmp_path / "run" / "store")
     proved = next(r for r in z if r["zk"]["proved"])

@@ -1,14 +1,19 @@
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
-const proof = require("./fixtures/norm_proof.json");
 
-// The proof in the fixture belongs to the verification key inside contracts/NormVerifier.sol (see zk/scripts/make_fixture.py).
-describe("NormProofRegistry", function () {
+// Each fixture proof belongs to the verification key inside its verifier contract (see zk/scripts/make_fixture.py). The registry is
+// the same for both: the chunk layout (NormVerifier) and the single proof for the whole update (SingleNormVerifier).
+const layouts = [
+  { name: "chunk proofs", verifier: "Groth16Verifier", proof: require("./fixtures/norm_proof.json") },
+  { name: "the single proof for a whole update", verifier: "SingleNormVerifier", proof: require("./fixtures/norm_proof_single.json") },
+];
+
+for (const { name, verifier: verifierName, proof } of layouts) describe(`NormProofRegistry with ${name}`, function () {
   let registry, other;
 
   beforeEach(async function () {
     [, other] = await ethers.getSigners();
-    const verifier = await (await ethers.getContractFactory("Groth16Verifier")).deploy();
+    const verifier = await (await ethers.getContractFactory(verifierName)).deploy();
     registry = await (await ethers.getContractFactory("NormProofRegistry")).deploy(await verifier.getAddress());
   });
 
@@ -42,7 +47,7 @@ describe("NormProofRegistry", function () {
 
   it("costs about what one Groth16 check costs", async function () {
     const receipt = await (await send(1, 4)).wait();
-    console.log("      gas for one chunk proof:", receipt.gasUsed.toString());
+    console.log(`      gas for one proof (${name}):`, receipt.gasUsed.toString());
     expect(receipt.gasUsed).to.be.lessThan(400000n);
   });
 });

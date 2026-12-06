@@ -43,7 +43,7 @@ def _wait_for(path: Path, proc: subprocess.Popen, seconds: float = 120) -> int:
 
 
 def launch(run_dir: Path, data: Path, defence="proposed", rounds=5, seed=1, batch_size=128, attack="none", attackers=(), chain="", ipfs=False,
-           misbehave: dict[int, str] | None = None, threads=1, timeout=300, zk=False, zk_chain=False, zk_ratio=4.0, zk_slots=2) -> dict:
+           misbehave: dict[int, str] | None = None, threads=1, timeout=300, zk=False, zk_chain=False, zk_ratio=4.0, zk_slots=2, zk_mode="single") -> dict:
     run_dir.mkdir(parents=True, exist_ok=True)
     for old in (*run_dir.glob("*.port"), *run_dir.glob("published/*.json"), *run_dir.glob("outcome.json")):
         old.unlink()
@@ -59,7 +59,7 @@ def launch(run_dir: Path, data: Path, defence="proposed", rounds=5, seed=1, batc
     try:
         server = start("server", "server", "--defence", defence, "--rounds", str(rounds), "--seed", str(seed), "--batch-size", str(batch_size),
                        *(["--chain", chain] if chain else []), *(["--ipfs"] if ipfs else []),
-                       *(["--zk", "--zk-ratio", str(zk_ratio)] if zk else []), *(["--zk-chain"] if zk and zk_chain else []))
+                       *(["--zk", "--zk-ratio", str(zk_ratio), "--zk-mode", zk_mode] if zk else []), *(["--zk-chain"] if zk and zk_chain else []))
         port = _wait_for(run_dir / "server.port", server)
         ports = {d: port for d in DEVICE_IDS}
         if defence == "fog":
@@ -111,6 +111,7 @@ def audit_zk(run_dir: Path, outcome: dict, store, ledger) -> dict:
     from bcfl_ids import zk
     from bcfl_ids.storage import cid_from_hash
 
+    layout = zk.LAYOUTS[outcome["zk"].get("layout", "chunks")]
     registry = zk.NormProofRegistry.attach(ledger, outcome["zk"]["registry"]) if ledger is not None and outcome["zk"]["registry"] else None
     problems, proofs, checked, unproven = [], [], [], []
     for rec in outcome["records"]:
@@ -122,7 +123,7 @@ def audit_zk(run_dir: Path, outcome: dict, store, ledger) -> dict:
             data = json.loads(store.get(cid_from_hash(chunk["proof"])))
             proofs.append(data)
             checked.append((rec, j, chunk, data))
-    verdicts = zk.verify(proofs)
+    verdicts = zk.verify(proofs, layout)
     by_update: dict = {}
     for (rec, j, chunk, data), ok in zip(checked, verdicts):
         where = {"round": rec["round"], "client": rec["client"]}
@@ -135,8 +136,8 @@ def audit_zk(run_dir: Path, outcome: dict, store, ledger) -> dict:
     owed = []
     for (rec, chunks) in by_update.values():
         update = np.frombuffer(store.get(cid_from_hash(rec["update_hash"])), dtype=np.float32)
-        owed += [((rec["round"], rec["client"], j), c) for j, c in enumerate(zk.quantise(update, rec["zk"]["step"]))]
-    again = dict(zip([k for k, _ in owed], zk.commit([c for _, c in owed]))) if owed else {}
+        owed += [((rec["round"], rec["client"], j), c) for j, c in enumerate(zk.quantise(update, rec["zk"]["step"], layout))]
+    again = dict(zip([k for k, _ in owed], zk.commit([c for _, c in owed], layout))) if owed else {}
     for (rec, chunks) in by_update.values():
         for j, chunk in enumerate(chunks):
             if again[(rec["round"], rec["client"], j)] != chunk["commitment"]:
@@ -176,11 +177,12 @@ def main() -> None:
     p.add_argument("--zk", action="store_true", help="devices prove their updates' size in zero knowledge (needs zk/scripts/build.ps1)")
     p.add_argument("--zk-chain", action="store_true", help="with --zk and --chain: a contract verifies the proofs too")
     p.add_argument("--zk-ratio", type=float, default=4.0)
+    p.add_argument("--zk-mode", choices=("single", "chunks"), default="single", help="one proof per update, or proofs of 4,000 numbers each")
     args = p.parse_args()
     attackers = [int(a) for a in args.attackers.split(",") if a]
     started = time.time()
     outcome = launch(args.run_dir, args.data, args.defence, args.rounds, args.seed, attack=args.attack, attackers=attackers, chain=args.chain, ipfs=args.ipfs,
-                      zk=args.zk, zk_chain=args.zk_chain, zk_ratio=args.zk_ratio, timeout=1800 if args.zk else 300)
+                      zk=args.zk, zk_chain=args.zk_chain, zk_ratio=args.zk_ratio, zk_mode=args.zk_mode, timeout=1800 if args.zk else 300)
     checked = audit_run(args.run_dir, outcome)
     final = score(args.run_dir, outcome, args.data, attackers)
     (args.run_dir / "audit.json").write_text(json.dumps(checked))

@@ -28,8 +28,8 @@ from . import wire
 DEVICE_ATTACKS = ("none", "label_flip", "sign_flip", "scaling", "targeted_evasion", "scaler_poison")
 
 
-def prove_for_server(sock, update, round_no: int, me: int, args) -> None:
-    """Prove, for every chunk of the update just sent, that it is within the bound the server announces."""
+def prove_for_server(sock, update, round_no: int, me: int, args, layout_name: str = "chunks") -> None:
+    """Prove, for the update just sent (whole, or chunk by chunk, as the server's welcome said), that it is within the bound it announces."""
     from bcfl_ids import zk
 
     from .slots import slot
@@ -37,9 +37,10 @@ def prove_for_server(sock, update, round_no: int, me: int, args) -> None:
     header, _ = wire.recv(sock)
     if header.get("type") != "zkbounds" or header.get("round") != round_no:
         raise SystemExit(f"device {me}: expected the bounds for round {round_no}")
-    chunks = zk.quantise(update, float(header["step"]))   # the step is the server's: a device cannot pick one that shrinks its numbers
+    layout = zk.LAYOUTS[layout_name]
+    chunks = zk.quantise(update, float(header["step"]), layout)   # the step is the server's: a device cannot pick one that shrinks its numbers
     with slot(args.run_dir, args.zk_slots):
-        results = zk.prove(chunks, [int(b) for b in header["bounds"]])
+        results = zk.prove(chunks, [int(b) for b in header["bounds"]], layout)
     if args.misbehave == "bad-proof":   # claims a bound it was not proved for
         for r in results:
             if r.get("ok"):
@@ -108,7 +109,7 @@ def main() -> None:
             signature = DeviceKey().sign(domain, KIND_UPDATE, round_no, me, sha256_hex(data_bytes))
         wire.send(sock, {"type": "update", "device": me, "round": round_no, "signature": signature.hex()}, data_bytes)
         if welcome.get("zk"):
-            prove_for_server(sock, update.numpy(), round_no, me, args)
+            prove_for_server(sock, update.numpy(), round_no, me, args, welcome["zk"] if isinstance(welcome["zk"], str) else "chunks")
         if args.misbehave == f"leave-after-{round_no}":
             return
 
