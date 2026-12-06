@@ -11,6 +11,8 @@ DEFAULT_RPC = "http://127.0.0.1:8545"
 
 # The fields that are hashed into record_hash. Reputation is excluded: the chain computes it.
 RECORD_FIELDS = ("round", "client", "fog", "cosine", "norm_ratio", "score", "gate_passed", "on_probation", "included", "reason", "update_hash")
+OPTIONAL_FIELDS = ("fog", "zk")   # records written before these existed, or without them, do not have them
+HASHED_FIELDS = RECORD_FIELDS + ("zk",)   # "zk" (size proofs) is hashed only when a record carries it
 
 
 def chain_available(rpc_url: str = DEFAULT_RPC) -> bool:
@@ -164,7 +166,7 @@ def audit(records: list[dict], entries: list[dict]) -> dict:
         key = (rec["round"], rec["client"])
         entry = on_ledger.get(key)
         # Records written before fog nodes existed, and the autoencoder's, have no "fog" field. If one that had it loses it, the hash changes.
-        computed = canonical_hash({f: rec[f] for f in RECORD_FIELDS if f != "fog" or f in rec})
+        computed = canonical_hash({f: rec[f] for f in HASHED_FIELDS if f not in OPTIONAL_FIELDS or f in rec})
         if entry is None:
             mismatches.append({"round": key[0], "client": key[1], "problem": "no entry on the ledger"})
         elif computed != entry["record_hash"]:

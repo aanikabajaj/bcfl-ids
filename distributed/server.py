@@ -24,7 +24,9 @@ from bcfl_ids.signing import KIND_UPDATE, signed_by
 from bcfl_ids.simulator import update_bytes, weights_hash
 from bcfl_ids.storage import DEFAULT_IPFS_API, IpfsClient, UpdateStore
 
-from . import wire
+from bcfl_ids import zk
+
+from . import wire, zkphase
 
 
 def main() -> None:
@@ -36,11 +38,18 @@ def main() -> None:
     p.add_argument("--batch-size", type=int, default=128)
     p.add_argument("--chain", default="", help="RPC address of a local chain; without it the ledger is kept in memory")
     p.add_argument("--ipfs", action="store_true")
+    p.add_argument("--zk", action="store_true", help="devices prove that every chunk of their update is within a size bound (needs bcfl_ids/zk.py's tools)")
+    p.add_argument("--zk-chain", action="store_true", help="with --zk and --chain: the proofs are also verified by a contract")
+    p.add_argument("--zk-ratio", type=float, default=4.0, help="a chunk's squared length may be this many times the median device's")
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--timeout", type=float, default=300)
     args = p.parse_args()
     torch.set_num_threads(args.threads)
     cfg = SimConfig(defence=args.defence, rounds=args.rounds, seed=args.seed, batch_size=args.batch_size)
+    if args.zk and args.defence == "fog":
+        raise SystemExit("server: the zero-knowledge step is only built for devices that talk to the server directly")
+    if args.zk and not zk.available():
+        raise SystemExit("server: the zero-knowledge tools are not built (zk/scripts/build.ps1)")
     defence = DEFENCES[cfg.defence]
 
     listener = socket.create_server(("127.0.0.1", 0))
@@ -86,7 +95,8 @@ def main() -> None:
             except wire.Closed:
                 del links[name]
 
-    tell_all({"type": "welcome", "domain": ledger.domain, "config": cfg.to_dict()})
+    registry = zk.NormProofRegistry(ledger) if args.zk and args.zk_chain else None
+    tell_all({"type": "welcome", "domain": ledger.domain, "config": cfg.to_dict(), "zk": bool(args.zk)})
 
     stats_data, signatures = {}, {}
     if defence.fog:
@@ -108,6 +118,7 @@ def main() -> None:
     w = initial_weights(cfg.seed)
     records: list[dict] = []
     left_out: list[dict] = []
+    zk_rounds: list[dict] = []
     for round_no in range(1, cfg.rounds + 1):
         tell_all({"type": "round", "round": round_no}, update_bytes(w))
         updates: dict[int, bytes] = {}
@@ -142,6 +153,11 @@ def main() -> None:
             raise SystemExit("server: no update arrived")
         stack = torch.stack([torch.from_numpy(np.frombuffer(updates[d], dtype=np.float32).copy()) for d in present])
         verdicts = [fog_verdicts[d] for d in present] if defence.fog else gate_round(stack, present, defence, cfg.cos_min, cfg.ratio_max)
+        proofs: dict[int, dict] = {}
+        if args.zk:
+            proofs, totals = zkphase.run(links, present, stack.numpy(), round_no, args.zk_ratio, store, registry)
+            zk_rounds.append({"round": round_no, **totals})
+            print(f"server: round {round_no}: {totals['devices_proved']} of {totals['devices_present']} updates proved within the bounds", flush=True)
 
         keep = []
         for i, d in enumerate(present):
@@ -155,6 +171,8 @@ def main() -> None:
                 "reason": v.reason if not on_probation or not v.passed else "passed the gate, but on probation",
                 "update_hash": weights_hash(stack[i]),
             }
+            if args.zk:
+                record["zk"] = proofs[d]
             record_hash = canonical_hash(record)
             store.put(updates[d])
             entry = ledger.submit(round_no, d, v.score, record["update_hash"], record_hash, signed[d])
@@ -174,6 +192,7 @@ def main() -> None:
         # Kept for the in-memory ledger only. With a chain, the auditor reads the contract itself.
         "ledger": None if chain else {"entries": ledger.entries, "models": ledger.models, "scale": ledger.scale, "device_keys": ledger.device_keys},
         "ipfs": store.status(),
+        "zk": {"rounds": zk_rounds, "registry": registry.address if registry else None, "gas": registry.gas if registry else 0} if args.zk else None,
     }
     (args.run_dir / "outcome.json").write_text(json.dumps(outcome))
     (args.run_dir / "final_weights.bin").write_bytes(update_bytes(w))

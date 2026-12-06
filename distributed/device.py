@@ -28,6 +28,25 @@ from . import wire
 DEVICE_ATTACKS = ("none", "label_flip", "sign_flip", "scaling", "targeted_evasion", "scaler_poison")
 
 
+def prove_for_server(sock, update, round_no: int, me: int, args) -> None:
+    """Prove, for every chunk of the update just sent, that it is within the bound the server announces."""
+    from bcfl_ids import zk
+
+    from .slots import slot
+
+    header, _ = wire.recv(sock)
+    if header.get("type") != "zkbounds" or header.get("round") != round_no:
+        raise SystemExit(f"device {me}: expected the bounds for round {round_no}")
+    chunks = zk.quantise(update, float(header["step"]))   # the step is the server's: a device cannot pick one that shrinks its numbers
+    with slot(args.run_dir, args.zk_slots):
+        results = zk.prove(chunks, [int(b) for b in header["bounds"]])
+    if args.misbehave == "bad-proof":   # claims a bound it was not proved for
+        for r in results:
+            if r.get("ok"):
+                r["publicSignals"][1] = str(int(r["publicSignals"][1]) * 3)
+    wire.send(sock, {"type": "zkproof", "device": me, "round": round_no, "proofs": results})
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--device", type=int, required=True)
@@ -35,7 +54,8 @@ def main() -> None:
     p.add_argument("--port", type=int, required=True, help="where its fog node, or the server, listens")
     p.add_argument("--run-dir", type=Path, required=True)
     p.add_argument("--attack", choices=DEVICE_ATTACKS, default="none")
-    p.add_argument("--misbehave", default="", help="bad-signature, or leave-after-<round>")
+    p.add_argument("--misbehave", default="", help="bad-signature, bad-proof, or leave-after-<round>")
+    p.add_argument("--zk-slots", type=int, default=2, help="how many devices may prove at once on this computer (each proof needs about 2 GB)")
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--timeout", type=float, default=300)
     args = p.parse_args()
@@ -87,6 +107,8 @@ def main() -> None:
         if args.misbehave == "bad-signature":
             signature = DeviceKey().sign(domain, KIND_UPDATE, round_no, me, sha256_hex(data_bytes))
         wire.send(sock, {"type": "update", "device": me, "round": round_no, "signature": signature.hex()}, data_bytes)
+        if welcome.get("zk"):
+            prove_for_server(sock, update.numpy(), round_no, me, args)
         if args.misbehave == f"leave-after-{round_no}":
             return
 
