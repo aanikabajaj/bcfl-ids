@@ -7,7 +7,8 @@ const snarkjs = require("snarkjs");
 
 async function one(job, item) {
   if (job.cmd === "prove") {
-    const { proof, publicSignals } = await snarkjs.groth16.fullProve({ q: item.q, bound2: item.bound2 }, job.wasm, job.zkey);
+    const input = item.inputs || { q: item.q, bound2: item.bound2 };   // inputs: any other circuit, e.g. norm_align (q and m)
+    const { proof, publicSignals } = await snarkjs.groth16.fullProve(input, job.wasm, job.zkey);
     return { ok: true, proof, publicSignals };
   }
   if (job.cmd === "commit") {

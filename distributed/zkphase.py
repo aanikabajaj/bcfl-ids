@@ -73,3 +73,90 @@ def run(links: dict, present: list[int], updates: np.ndarray, round_no: int, rat
         if registry is not None:
             registry.record(round_no, d, proofs)
     return fields, {"step": step, "bounds": bounds, "devices_proved": proved_total, "devices_present": len(present)}
+
+
+def cosine_fraction(cos_min: float) -> tuple[int, int]:
+    """The gate's cosine threshold as a fraction, so the contract can compare with integers (0.1 is 1/10)."""
+    from fractions import Fraction
+
+    fraction = Fraction(cos_min).limit_denominator(1000)
+    return fraction.numerator, fraction.denominator
+
+
+def run_align(links: dict, present: list[int], updates: np.ndarray, round_no: int, ratio: float, cos_min: float, store, registry=None) -> tuple[dict[int, dict], dict]:
+    """The aligned layout (norm_align.circom): the proofs show what each device's update is, against the round's reference (the
+    coordinate median of the updates, as the gate uses). Size and direction are then decided from the public numbers with integers, by
+    the server and, with a registry, by the contract. A device that fails a rule can still prove; it cannot hide that it fails."""
+    layout = zk.ALIGN
+    step = zk.choose_step(updates)
+    ref_chunks = zk.quantise(zk.reference(updates), step, layout)
+    ref_commits = zk.commit(ref_chunks, layout)
+    bound = zk.align_bound(updates, step, ratio)
+    cos_num, cos_den = cosine_fraction(cos_min)
+    if registry is not None:
+        registry.set_reference(round_no, ref_commits, bound, cos_num, cos_den)
+    announce = {"type": "zkbounds", "round": round_no, "step": step, "layout": layout.name, "bound": str(bound), "cos": [cos_num, cos_den], "chunks": len(ref_chunks)}
+    payload = np.asarray(ref_chunks, dtype=np.int16).tobytes()
+    for d in present:
+        if d in links:
+            try:
+                wire.send(links[d], announce, payload)
+            except wire.Closed:
+                links.pop(d).close()
+    received: dict[int, list[dict] | None] = {}
+    for d in present:
+        received[d] = None
+        if d not in links:
+            continue
+        try:
+            header, _ = wire.recv(links[d])
+            if header.get("type") == "zkproof" and header.get("round") == round_no and isinstance(header.get("proofs"), list) and len(header["proofs"]) == len(ref_chunks):
+                received[d] = header["proofs"]
+        except (wire.Closed, TypeError):
+            links.pop(d).close()
+
+    flat = [(d, j, p) for d, proofs in received.items() if proofs for j, p in enumerate(proofs) if isinstance(p, dict) and p.get("ok") and "proof" in p and "publicSignals" in p]
+    verdicts = dict(zip([(d, j) for d, j, _ in flat], zk.verify([p for _, _, p in flat], layout))) if flat else {}
+    q_chunks = {d: zk.quantise(updates[present.index(d)], step, layout) for d in received if received[d]}
+    owed = [(d, j) for d in q_chunks for j in range(len(ref_chunks))]
+    commitments = dict(zip(owed, zk.commit([q_chunks[d][j] for d, j in owed], layout))) if owed else {}
+    expected = {d: zk.align_numbers(q_chunks[d], ref_chunks) for d in q_chunks}
+
+    fields: dict[int, dict] = {}
+    proved_total = within_total = 0
+    for d in present:
+        proofs = received[d]
+        if not proofs:
+            fields[d] = {"proved": False, "reason": "no proofs arrived", "step": step, "layout": layout.name}
+            continue
+        good = True
+        for j in range(len(ref_chunks)):
+            p = proofs[j]
+            if not (isinstance(p, dict) and p.get("ok") and verdicts.get((d, j), False)):
+                good = False
+                break
+            seen = zk.decode_align(p["publicSignals"])
+            want = (commitments[(d, j)], ref_commits[j], expected[d]["energy"][j], expected[d]["ref_energy"][j], expected[d]["dot"][j])
+            if (seen["commitment"], seen["ref_commitment"], seen["energy"], seen["ref_energy"], seen["dot"]) != (want[0], want[1], want[2], want[3], want[4]):
+                good = False
+                break
+        if not good:
+            fields[d] = {"proved": False, "reason": "a proof did not check out against the update and the reference", "step": step, "layout": layout.name}
+            continue
+        hashes = []
+        for p in proofs:
+            data = proof_bytes(p)
+            store.put(data)
+            hashes.append(sha256_hex(data))
+        numbers = expected[d]
+        energy, ref_energy, dot = sum(numbers["energy"]), sum(numbers["ref_energy"]), sum(numbers["dot"])
+        size_ok, direction_ok = zk.align_verdict(energy, ref_energy, dot, bound, cos_num, cos_den)
+        fields[d] = {"layout": layout.name, "proved": True, "step": step, "bound2": str(bound), "cos": [cos_num, cos_den], "energy": energy, "ref_energy": ref_energy,
+                     "dot": dot, "size_ok": size_ok, "direction_ok": direction_ok,
+                     "chunks": [{"commitment": commitments[(d, j)], "ref_commitment": ref_commits[j], "proof": hashes[j]} for j in range(len(ref_chunks))]}
+        proved_total += 1
+        within_total += int(size_ok and direction_ok)
+        if registry is not None:
+            registry.record(round_no, d, proofs)
+    return fields, {"step": step, "bound": bound, "cos": [cos_num, cos_den], "ratio": ratio, "devices_proved": proved_total, "devices_within": within_total,
+                    "devices_present": len(present), "reference": ref_commits}

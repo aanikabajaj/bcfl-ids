@@ -13,6 +13,7 @@ from bcfl_ids.storage import UpdateStore, cid_from_hash
 
 pytestmark = pytest.mark.skipif(not zk.available(), reason="zero-knowledge tools not built")
 single = pytest.mark.skipif(not zk.available(zk.SINGLE), reason="the single-proof circuit is not built (zk/scripts/build.ps1)")
+aligned = pytest.mark.skipif(not zk.available(zk.ALIGN), reason="the direction-and-size circuit is not built (zk/scripts/build.ps1)")
 
 
 def test_quantising_pads_and_clips_and_the_bounds_follow_the_median():
@@ -45,7 +46,8 @@ def test_the_single_layout_covers_the_whole_update_in_one_list():
     with pytest.raises(ValueError):
         zk.quantise(np.zeros(zk.UPDATE_SIZE + 1), step=1.0, layout=zk.SINGLE)
     rows = np.stack([np.full(zk.UPDATE_SIZE, 1.0), np.full(zk.UPDATE_SIZE, 2.0), np.full(zk.UPDATE_SIZE, 3.0)])
-    assert zk.chunk_bounds(rows, 1.0, 4.0, zk.SINGLE) == [4 * 4 * zk.UPDATE_SIZE]   # four times the median update's squared length
+    median_norm_squared = 4 * zk.UPDATE_SIZE   # the median update's squared length (the gate compares lengths with the median length)
+    assert zk.chunk_bounds(rows, 1.0, 4.0, zk.SINGLE) == [int(np.ceil(4.0 * median_norm_squared * zk.ROUNDING_ROOM))]
     from bcfl_ids.model import Detector
     assert sum(p.numel() for p in Detector().parameters()) == zk.UPDATE_SIZE, "the circuit was built for another model size"
 
@@ -110,3 +112,63 @@ def test_a_federated_run_proves_updates_and_an_outsider_catches_tampering(tmp_pa
     path.write_bytes(json.dumps({"proof": {}, "publicSignals": []}).encode())
     with pytest.raises(Exception):
         audit_zk(tmp_path / "run", outcome, store, None)
+
+
+@aligned
+def test_an_aligned_proof_states_what_the_update_is_and_the_rules_follow_from_it():
+    rng = np.random.default_rng(5)
+    updates = rng.normal(0, 0.003, (5, 4000))
+    updates[:, :200] += 0.004   # a shared direction
+    step = zk.choose_step(updates)
+    ref = zk.quantise(zk.reference(updates), step, zk.ALIGN)
+    q = zk.quantise(updates[0], step, zk.ALIGN)
+    proof = zk.prove_align(q, ref)[0]
+    assert proof["ok"] and zk.verify([proof], zk.ALIGN) == [True]
+    seen = zk.decode_align(proof["publicSignals"])
+    numbers = zk.align_numbers(q, ref)
+    assert (seen["commitment"], seen["ref_commitment"]) == (zk.commit(q, zk.ALIGN)[0], zk.commit(ref, zk.ALIGN)[0])
+    assert (seen["energy"], seen["ref_energy"], seen["dot"]) == (numbers["energy"][0], numbers["ref_energy"][0], numbers["dot"][0])
+    bound = zk.align_bound(updates, step, 4.0)
+    assert zk.align_verdict(seen["energy"], seen["ref_energy"], seen["dot"], bound, 1, 10) == (True, True)
+    flipped = zk.prove_align(zk.quantise(-updates[0], step, zk.ALIGN), ref)[0]   # an update that keeps its size, reversed
+    s = zk.decode_align(flipped["publicSignals"])
+    assert flipped["ok"] and s["dot"] < 0 and zk.align_verdict(s["energy"], s["ref_energy"], s["dot"], bound, 1, 10) == (True, False)
+    forged = {"proof": proof["proof"], "publicSignals": [proof["publicSignals"][0], proof["publicSignals"][1], str(seen["energy"] // 3), proof["publicSignals"][3], proof["publicSignals"][4]]}
+    assert zk.verify([forged], zk.ALIGN) == [False]
+    assert zk.align_verdict(1, 1, 0, 10, 1, 10) == (True, False) and zk.align_verdict(0, 5, 3, 10, 1, 10) == (True, False)   # no direction without a dot product or a length
+
+
+@aligned
+def test_an_aligned_federated_run_shows_the_attacker_fails_the_rules_and_the_audit_catches_tampering(tmp_path):
+    from distributed.run import audit_run, audit_zk, launch
+
+    arrays = {}
+    rng = np.random.default_rng(3)
+    for d in range(1, 10):
+        arrays |= {f"x_train_{d}": rng.normal(size=(60, 115)).astype(np.float32), f"y_train_{d}": rng.integers(0, 11, 60).astype(np.uint8),
+                   f"x_test_{d}": rng.normal(size=(20, 115)).astype(np.float32), f"y_test_{d}": rng.integers(0, 11, 20).astype(np.uint8)}
+    data = tmp_path / "devices.npz"
+    np.savez(data, **arrays)
+    outcome = launch(tmp_path / "run", data, rounds=1, batch_size=32, attack="sign_flip", attackers=(1,), misbehave={2: "bad-proof"}, zk=True, zk_mode="align", timeout=1500)
+    records = {r["client"]: r for r in outcome["records"]}
+    assert not records[2]["zk"]["proved"], "a device that claims another size than it holds must not be proved"
+    assert all(r["zk"]["proved"] for d, r in records.items() if d != 2), "every other device can prove what it holds, the attacker too"
+    for d, r in records.items():   # the proof's own verdicts follow the gate's: its cosine against the same median, its size against the median size
+        if d != 2 and abs(r["cosine"] - 0.1) > 0.03:
+            assert r["zk"]["direction_ok"] == (r["cosine"] >= 0.1), (d, r["cosine"], r["zk"]["direction_ok"])
+    clear = [d for d, r in records.items() if d != 2 and abs(r["cosine"] - 0.1) > 0.03 and abs(r["norm_ratio"] - 2.0) > 0.05]   # not right at a threshold
+    for d in clear:   # both rules together: the proof says the update is within them exactly when the gate lets it through
+        assert (records[d]["zk"]["size_ok"] and records[d]["zk"]["direction_ok"]) == records[d]["gate_passed"], (d, records[d]["cosine"], records[d]["norm_ratio"])
+    checked = audit_run(tmp_path / "run", outcome)
+    outside = {u["client"] for u in checked["zk"]["outside_rules"]}
+    assert checked["valid"] and checked["zk"]["updates_proved"] == 8
+    assert outside >= {d for d in clear if not records[d]["gate_passed"]} and not (outside & {d for d in clear if records[d]["gate_passed"]})
+
+    store = UpdateStore(tmp_path / "run" / "store")
+    changed = copy.deepcopy(outcome)
+    target = next(r for r in changed["records"] if r["client"] == 3)
+    target["zk"]["energy"] = target["zk"]["energy"] // 2   # a record that claims a smaller size than the update on the ledger has
+    assert any("not those of the update" in p["problem"] for p in audit_zk(tmp_path / "run", changed, store, None)["problems"])
+    changed = copy.deepcopy(outcome)
+    changed["zk"]["rounds"][0]["bound"] = changed["zk"]["rounds"][0]["bound"] * 4   # a bound that is not the gate's rule on the stored updates
+    assert any("gate's rule" in p["problem"] for p in audit_zk(tmp_path / "run", changed, store, None)["problems"])

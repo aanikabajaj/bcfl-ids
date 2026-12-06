@@ -43,7 +43,7 @@ def _wait_for(path: Path, proc: subprocess.Popen, seconds: float = 120) -> int:
 
 
 def launch(run_dir: Path, data: Path, defence="proposed", rounds=5, seed=1, batch_size=128, attack="none", attackers=(), chain="", ipfs=False,
-           misbehave: dict[int, str] | None = None, threads=1, timeout=300, zk=False, zk_chain=False, zk_ratio=4.0, zk_slots=2, zk_mode="single") -> dict:
+           misbehave: dict[int, str] | None = None, threads=1, timeout=300, zk=False, zk_chain=False, zk_ratio=None, zk_slots=2, zk_mode="single") -> dict:
     run_dir.mkdir(parents=True, exist_ok=True)
     for old in (*run_dir.glob("*.port"), *run_dir.glob("published/*.json"), *run_dir.glob("outcome.json")):
         old.unlink()
@@ -59,7 +59,7 @@ def launch(run_dir: Path, data: Path, defence="proposed", rounds=5, seed=1, batc
     try:
         server = start("server", "server", "--defence", defence, "--rounds", str(rounds), "--seed", str(seed), "--batch-size", str(batch_size),
                        *(["--chain", chain] if chain else []), *(["--ipfs"] if ipfs else []),
-                       *(["--zk", "--zk-ratio", str(zk_ratio), "--zk-mode", zk_mode] if zk else []), *(["--zk-chain"] if zk and zk_chain else []))
+                       *(["--zk", "--zk-mode", zk_mode, *(["--zk-ratio", str(zk_ratio)] if zk_ratio is not None else [])] if zk else []), *(["--zk-chain"] if zk and zk_chain else []))
         port = _wait_for(run_dir / "server.port", server)
         ports = {d: port for d in DEVICE_IDS}
         if defence == "fog":
@@ -111,6 +111,8 @@ def audit_zk(run_dir: Path, outcome: dict, store, ledger) -> dict:
     from bcfl_ids import zk
     from bcfl_ids.storage import cid_from_hash
 
+    if outcome["zk"].get("layout") == "align":
+        return audit_align(outcome, store, ledger)
     layout = zk.LAYOUTS[outcome["zk"].get("layout", "chunks")]
     registry = zk.NormProofRegistry.attach(ledger, outcome["zk"]["registry"]) if ledger is not None and outcome["zk"]["registry"] else None
     problems, proofs, checked, unproven = [], [], [], []
@@ -151,6 +153,70 @@ def audit_zk(run_dir: Path, outcome: dict, store, ledger) -> dict:
             "registry_gas": outcome["zk"]["gas"], "problems": problems}
 
 
+def audit_align(outcome: dict, store, ledger) -> dict:
+    """The aligned layout, from outside: the proofs verify; the numbers in them are those of the update on the ledger against the round's
+    reference, which is recomputed from the stored updates; the size and direction verdicts follow from the numbers; the contract agrees."""
+    import numpy as np
+
+    from bcfl_ids import zk
+    from bcfl_ids.storage import cid_from_hash
+
+    layout = zk.ALIGN
+    registry = zk.AlignRegistry.attach(ledger, outcome["zk"]["registry"]) if ledger is not None and outcome["zk"]["registry"] else None
+    rounds = {r["round"]: r for r in outcome["zk"]["rounds"]}
+    by_round: dict = {}
+    for rec in outcome["records"]:
+        by_round.setdefault(rec["round"], []).append(rec)
+    problems, unproven, outside, verified, proved = [], [], [], 0, 0
+    for rnd, recs in sorted(by_round.items()):
+        info = rounds[rnd]
+        step = info["step"]
+        updates = {rec["client"]: np.frombuffer(store.get(cid_from_hash(rec["update_hash"])), dtype=np.float32) for rec in recs}
+        stack = np.stack([updates[rec["client"]] for rec in recs])
+        ref_chunks = zk.quantise(zk.reference(stack), step, layout)
+        ref_commits = zk.commit(ref_chunks, layout)
+        if ref_commits != info["reference"]:
+            problems.append({"round": rnd, "client": 0, "problem": "the round's reference is not the median of the stored updates"})
+        if zk.align_bound(stack, step, info["ratio"]) != info["bound"]:
+            problems.append({"round": rnd, "client": 0, "problem": "the round's size bound is not the gate's rule applied to the stored updates"})
+        bound, (cos_num, cos_den) = info["bound"], info["cos"]
+        if registry is not None and registry.reference_of(rnd) != {"commitments": ref_commits, "bound2": bound, "cos": (cos_num, cos_den)}:
+            problems.append({"round": rnd, "client": 0, "problem": "the registry holds another reference or bound than the stored updates give"})
+        for rec in recs:
+            where = {"round": rnd, "client": rec["client"]}
+            field = rec.get("zk")
+            if not field or not field.get("proved"):
+                unproven.append({**where, "reason": (field or {}).get("reason", "no zk field")})
+                continue
+            proofs = [json.loads(store.get(cid_from_hash(c["proof"]))) for c in field["chunks"]]
+            verdicts = zk.verify(proofs, layout)
+            q_chunks = zk.quantise(updates[rec["client"]], step, layout)
+            commits = zk.commit(q_chunks, layout)
+            numbers = zk.align_numbers(q_chunks, ref_chunks)
+            proved += 1
+            for j, (chunk, data, ok) in enumerate(zip(field["chunks"], proofs, verdicts)):
+                verified += 1
+                if not ok:
+                    problems.append({**where, "problem": f"proof of chunk {j} does not verify"})
+                seen = zk.decode_align(data["publicSignals"])
+                if (seen["commitment"], seen["ref_commitment"], seen["energy"], seen["ref_energy"], seen["dot"]) != (commits[j], ref_commits[j], numbers["energy"][j], numbers["ref_energy"][j], numbers["dot"][j]):
+                    problems.append({**where, "problem": f"proof of chunk {j} is not about the update on the ledger and the round's reference"})
+                if chunk["commitment"] != commits[j] or chunk["ref_commitment"] != ref_commits[j]:
+                    problems.append({**where, "problem": f"the record's commitments for chunk {j} are not those of the update on the ledger"})
+            energy, ref_energy, dot = sum(numbers["energy"]), sum(numbers["ref_energy"]), sum(numbers["dot"])
+            size_ok, direction_ok = zk.align_verdict(energy, ref_energy, dot, bound, cos_num, cos_den)
+            if (field["energy"], field["ref_energy"], field["dot"], field["size_ok"], field["direction_ok"]) != (energy, ref_energy, dot, size_ok, direction_ok):
+                problems.append({**where, "problem": "the record's numbers or verdicts are not those of the update on the ledger"})
+            if not (size_ok and direction_ok):
+                outside.append({**where, "size_ok": size_ok, "direction_ok": direction_ok, "cosine": round(dot / max(1e-12, (energy * ref_energy) ** 0.5), 3)})
+            if registry is not None:
+                held = registry.result_of(rnd, rec["client"])
+                if (held["commitments"], held["energy"], held["ref_energy"], held["dot"], held["size_ok"], held["direction_ok"]) != (commits, energy, ref_energy, dot, size_ok, direction_ok):
+                    problems.append({**where, "problem": "the registry contract holds other numbers or verdicts than the update on the ledger gives"})
+    return {"chunks_verified": verified, "updates_proved": proved, "unproven": unproven, "outside_rules": outside, "registry": outcome["zk"]["registry"],
+            "registry_gas": outcome["zk"]["gas"], "problems": problems}
+
+
 def score(run_dir: Path, outcome: dict, data: Path, attackers=()) -> dict:
     """Evaluate the final model on the test rows. Neither the server nor a device ever holds all of these."""
     scale_hash = (outcome["ledger"] or {}).get("scale", {}).get("scale_hash") if not outcome["chain"] else ChainLedger.attach(outcome["chain"]["address"], outcome["chain"]["rpc"]).scale["scale_hash"]
@@ -176,8 +242,8 @@ def main() -> None:
     p.add_argument("--ipfs", action="store_true")
     p.add_argument("--zk", action="store_true", help="devices prove their updates' size in zero knowledge (needs zk/scripts/build.ps1)")
     p.add_argument("--zk-chain", action="store_true", help="with --zk and --chain: a contract verifies the proofs too")
-    p.add_argument("--zk-ratio", type=float, default=4.0)
-    p.add_argument("--zk-mode", choices=("single", "chunks"), default="single", help="one proof per update, or proofs of 4,000 numbers each")
+    p.add_argument("--zk-ratio", type=float, default=None, help="default: the gate's norm ratio, squared")
+    p.add_argument("--zk-mode", choices=("single", "chunks", "align"), default="single", help="single: one size proof per update; chunks: size proofs of 4,000 numbers each; align: chunk proofs of size AND direction against the round's reference")
     args = p.parse_args()
     attackers = [int(a) for a in args.attackers.split(",") if a]
     started = time.time()
@@ -193,6 +259,8 @@ def main() -> None:
     if checked.get("zk"):
         z = checked["zk"]
         print(f"zero knowledge: {z['chunks_verified']} chunk proofs verified, {z['updates_proved']} updates proved, {len(z['unproven'])} unproven {[(u['round'], u['client']) for u in z['unproven']]}, registry gas {z['registry_gas']:,}")
+        if "outside_rules" in z:
+            print(f"  outside the gate's rules (proved, but the numbers show it): {[(u['round'], u['client'], 'size' if not u['size_ok'] else 'direction') for u in z['outside_rules']]}")
     for problem in checked["problems"][:5]:
         print("  problem:", problem)
 

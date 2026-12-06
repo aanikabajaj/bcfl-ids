@@ -34,17 +34,24 @@ def prove_for_server(sock, update, round_no: int, me: int, args, layout_name: st
 
     from .slots import slot
 
-    header, _ = wire.recv(sock)
+    header, reference = wire.recv(sock)
     if header.get("type") != "zkbounds" or header.get("round") != round_no:
         raise SystemExit(f"device {me}: expected the bounds for round {round_no}")
     layout = zk.LAYOUTS[layout_name]
     chunks = zk.quantise(update, float(header["step"]), layout)   # the step is the server's: a device cannot pick one that shrinks its numbers
     with slot(args.run_dir, args.zk_slots):
-        results = zk.prove(chunks, [int(b) for b in header["bounds"]], layout)
-    if args.misbehave == "bad-proof":   # claims a bound it was not proved for
+        if layout.aligned:   # the server's reference (coordinate median of the updates) as 16-bit integers, in chunks
+            m_chunks = np.frombuffer(reference, dtype=np.int16).reshape(int(header["chunks"]), zk.CHUNK).astype(np.int64).tolist()
+            results = zk.prove_align(chunks, m_chunks, layout)
+        else:
+            results = zk.prove(chunks, [int(b) for b in header["bounds"]], layout)
+    if args.misbehave == "bad-proof":   # claims another bound, or (aligned) a smaller size, than it was proved for
         for r in results:
             if r.get("ok"):
-                r["publicSignals"][1] = str(int(r["publicSignals"][1]) * 3)
+                if layout.aligned:
+                    r["publicSignals"][2] = str(int(r["publicSignals"][2]) // 3)
+                else:
+                    r["publicSignals"][1] = str(int(r["publicSignals"][1]) * 3)
     wire.send(sock, {"type": "zkproof", "device": me, "round": round_no, "proofs": results})
 
 

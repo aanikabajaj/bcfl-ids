@@ -40,8 +40,8 @@ def main() -> None:
     p.add_argument("--ipfs", action="store_true")
     p.add_argument("--zk", action="store_true", help="devices prove that their update is within a size bound (needs bcfl_ids/zk.py's tools; see --zk-mode)")
     p.add_argument("--zk-chain", action="store_true", help="with --zk and --chain: the proofs are also verified by a contract")
-    p.add_argument("--zk-ratio", type=float, default=4.0, help="a proof's bound is this many times the median device's squared length (4 is the gate's norm ratio of 2, squared)")
-    p.add_argument("--zk-mode", choices=sorted(zk.LAYOUTS), default="single", help="single: one proof per update (needs a 326 MB key); chunks: proofs of 4,000 numbers each")
+    p.add_argument("--zk-ratio", type=float, default=None, help="a proof's bound is this many times the median device's squared length; default: the gate's own norm ratio, squared (so a device the gate accepts on size is also proved)")
+    p.add_argument("--zk-mode", choices=sorted(zk.LAYOUTS), default="single", help="single: one size proof per update (326 MB key); chunks: size proofs of 4,000 numbers each; align: chunk proofs of size and direction against the round's reference")
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--timeout", type=float, default=300)
     args = p.parse_args()
@@ -96,7 +96,7 @@ def main() -> None:
             except wire.Closed:
                 del links[name]
 
-    registry = zk.NormProofRegistry(ledger, zk.LAYOUTS[args.zk_mode]) if args.zk and args.zk_chain else None
+    registry = (zk.AlignRegistry if zk.LAYOUTS[args.zk_mode].aligned else zk.NormProofRegistry)(ledger, zk.LAYOUTS[args.zk_mode]) if args.zk and args.zk_chain else None
     tell_all({"type": "welcome", "domain": ledger.domain, "config": cfg.to_dict(), "zk": args.zk_mode if args.zk else False})
 
     stats_data, signatures = {}, {}
@@ -156,7 +156,11 @@ def main() -> None:
         verdicts = [fog_verdicts[d] for d in present] if defence.fog else gate_round(stack, present, defence, cfg.cos_min, cfg.ratio_max)
         proofs: dict[int, dict] = {}
         if args.zk:
-            proofs, totals = zkphase.run(links, present, stack.numpy(), round_no, args.zk_ratio, store, registry, zk.LAYOUTS[args.zk_mode])
+            zk_ratio = args.zk_ratio if args.zk_ratio is not None else cfg.ratio_max ** 2
+            if zk.LAYOUTS[args.zk_mode].aligned:
+                proofs, totals = zkphase.run_align(links, present, stack.numpy(), round_no, zk_ratio, cfg.cos_min, store, registry)
+            else:
+                proofs, totals = zkphase.run(links, present, stack.numpy(), round_no, zk_ratio, store, registry, zk.LAYOUTS[args.zk_mode])
             zk_rounds.append({"round": round_no, **totals})
             print(f"server: round {round_no}: {totals['devices_proved']} of {totals['devices_present']} updates proved within the bounds", flush=True)
 
