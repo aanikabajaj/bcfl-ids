@@ -16,16 +16,27 @@ so the sum of squares cannot wrap around the field. `zk/circuits/norm_bound.circ
 | 1,000 | 29,597 | 1.9 s | 1.1 GB | 0.6 s | 805 bytes | 13 MB |
 | 4,000 | 113,993 | 3.8 s | 2.0 GB | 0.8 s | 807 bytes | 52 MB |
 | **23,819, six chunks of up to 4,000** | 6 circuits | **20 s for all six, including witnesses and verification** | **2.0 GB** | 0.4 to 0.5 s each | 4,838 bytes in all | 52 MB |
-| 23,819, one proof | 675,971 | not obtained | | | | |
+| **23,819, one proof (the whole update)** | 675,971 | **17.3 s** (witness 0.8 s) | **1.8 GB** | 0.5 s | 803 bytes | 326 MB |
 
-The single full-size proof needs a setup file of size 2^20. Building it took about 37 minutes. The next step, making the proving key,
-ran for **4 h 34 min on one core with no result** and was stopped. It is not known whether it would have finished. Chunking avoids it.
+The single full-size proof needs a setup file of size 2^20. Building it takes about 37 minutes, and the step that makes it usable
+("prepare phase 2") takes **1 h 50 min** on this laptop (all cores). The key for the full circuit then takes 90 s plus 65 s for the
+contribution.
 
+**Correction.** An earlier version of this document said the full proof could not be obtained because the key step ran 4.5 hours with
+no result. The cause was not the size of the circuit. The 2^20 setup file was **incomplete**: its "prepare phase 2" step had been
+interrupted, leaving a file of full size without its last sections (13 to 15), and snarkjs hangs on such a file instead of
+reporting an error (even a 1,000-number circuit hung on it, against 10 s with a good file). It was rebuilt, and
+zk/scripts/check_ptau.cjs now refuses an incomplete file in uild.ps1 and un_size.ps1. Chunking (six proofs of up to 4,000
+numbers) is therefore not needed for feasibility; it is still what the federation integration below uses, because its key is
+small (52 MB against 326 MB) and the proofs run in parallel.
 ## Checks that it rejects cheating
 
 Witness generation is refused for: an update longer than the bound, a number outside 16 bits (40000 and -40000), and a huge value
 meant to wrap around the field. A valid proof stops verifying if the claimed bound is changed or if another update's commitment is
 substituted (one chunk's proof against another chunk's commitment).
+Checked again on the full 23,819-number circuit: witness generation is refused for a bound one below the squared length, for 40000, for 2^100,
+for half the field and for -40000 written as a field element; an exact bound is accepted; the proof stops verifying with the bound or the
+commitment changed.
 
 ## What this does and does not give
 

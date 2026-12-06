@@ -28,6 +28,7 @@ if (-not (Test-Path $ptau)) {
     Step "ptau: contribute" $node "$heap $snark powersoftau contribute zk\build\pot$Power`_0.ptau zk\build\pot$Power`_1.ptau --name=local-test -e=`"$(Get-Random) local feasibility test only`""
     Step "ptau: prepare phase 2" $node "$heap $snark powersoftau prepare phase2 zk\build\pot$Power`_1.ptau $ptau"
 }
+node zk\scripts\check_ptau.cjs $ptau; if ($LASTEXITCODE -ne 0) { throw "$ptau is incomplete (an interrupted 'prepare phase2'). Delete it and run again; setup would hang on it." }
 Step "setup" $node "$heap $snark groth16 setup $d\main.r1cs $ptau $d\key0.zkey"
 Step "setup: contribute" $node "$heap $snark zkey contribute $d\key0.zkey $d\key.zkey --name=local-test -e=`"$(Get-Random) local feasibility test only`""
 Step "export verification key" $node "$heap $snark zkey export verificationkey $d\key.zkey $d\vkey.json"
