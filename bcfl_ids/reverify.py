@@ -100,7 +100,10 @@ def recheck_signing(entries: list[dict], device_keys: dict, expected_keys: dict 
 
 
 def recheck_run(config: dict, entries: list[dict], models: list[dict], sizes: dict, store, scale: dict | None,
-                device_keys: dict | None = None, expected_keys: dict | None = None, edges: dict | None = None) -> dict:
+                device_keys: dict | None = None, expected_keys: dict | None = None, edges: dict | None = None,
+                also_excluded: set | None = None) -> dict:
+    """`also_excluded`: (round, client) pairs left out of the aggregation for a reason outside the gate (the zero-knowledge enforcement of
+    distributed/server.py), which the caller derives from audited records. Default: none, as before."""
     defence = DEFENCES[config["defence"]]
     by_round: dict[int, list[dict]] = {}
     for entry in entries:
@@ -168,7 +171,7 @@ def recheck_run(config: dict, entries: list[dict], models: list[dict], sizes: di
             differ = 0
             keep = []
             for i, (entry, verdict) in enumerate(zip(round_entries, verdicts)):
-                if is_included(verdict, defence, entry["rep_before"]):
+                if is_included(verdict, defence, entry["rep_before"]) and (round_no, entry["client"]) not in (also_excluded or ()):
                     keep.append(i)
                 recorded_pass = entry["score"] >= SCORE_PASS
                 if entry["score"] != verdict.score or recorded_pass != verdict.passed:

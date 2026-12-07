@@ -134,6 +134,24 @@ def prove_align(q_chunks: list[list[int]], m_chunks: list[list[int]], layout: La
                  "items": [{"inputs": {"q": [str(v) for v in q], "m": [str(v) for v in m]}} for q, m in zip(q_chunks, m_chunks)]})
 
 
+ENFORCE_MODES = ("off", "proof", "rules")
+
+
+def admits(mode: str, field: dict | None) -> tuple[bool, str]:
+    """Whether an update may be aggregated under an enforcement mode, from the zero-knowledge field of its record, and why not.
+    off: always. proof: only with a valid proof (for the size layouts a proof exists only within the bound). rules: also, for the aligned
+    layout, only if the numbers in the proof meet the size and the direction rule."""
+    if mode == "off":
+        return True, ""
+    if not field or not field.get("proved"):
+        return False, "no valid zero-knowledge proof"
+    if mode == "rules":
+        broken = [name for name, key in (("size", "size_ok"), ("direction", "direction_ok")) if field.get(key) is False]
+        if broken:
+            return False, "outside the " + " and ".join(broken) + " rule"
+    return True, ""
+
+
 def _run(job: dict, timeout: float = 900) -> list[dict]:
     with tempfile.TemporaryDirectory() as tmp:
         job["out"] = str(Path(tmp) / "out.json")
@@ -271,4 +289,11 @@ def zero_knowledge_field(step: float, bounds: list[int], commitments: list[str],
     return field
 
 
-__all__ = ["available", "choose_step", "quantise", "energies", "chunk_bounds", "commit", "prove", "verify", "calldata", "NormProofRegistry", "zero_knowledge_field", "CHUNK", "K", "Layout", "CHUNKED", "SINGLE", "LAYOUTS", "UPDATE_SIZE", "ROUNDING_ROOM", "ALIGN", "AlignRegistry", "reference", "align_bound", "align_numbers", "decode_align", "align_verdict", "prove_align", "chunk_offset"]
+def submission_hash(results: list[dict]) -> str:
+    """The hash a device signs for the proofs it hands in for one round (with KIND_PROOF), whatever they say, including 'could not prove'."""
+    from .ledger import sha256_hex
+
+    return sha256_hex(json.dumps(results, sort_keys=True, separators=(",", ":")).encode())
+
+
+__all__ = ["submission_hash", "available", "choose_step", "quantise", "energies", "chunk_bounds", "commit", "prove", "verify", "calldata", "NormProofRegistry", "zero_knowledge_field", "CHUNK", "K", "Layout", "CHUNKED", "SINGLE", "LAYOUTS", "UPDATE_SIZE", "ROUNDING_ROOM", "ALIGN", "AlignRegistry", "reference", "align_bound", "align_numbers", "decode_align", "align_verdict", "prove_align", "chunk_offset", "ENFORCE_MODES", "admits"]

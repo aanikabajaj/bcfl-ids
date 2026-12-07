@@ -172,3 +172,94 @@ def test_an_aligned_federated_run_shows_the_attacker_fails_the_rules_and_the_aud
     changed = copy.deepcopy(outcome)
     changed["zk"]["rounds"][0]["bound"] = changed["zk"]["rounds"][0]["bound"] * 4   # a bound that is not the gate's rule on the stored updates
     assert any("gate's rule" in p["problem"] for p in audit_zk(tmp_path / "run", changed, store, None)["problems"])
+
+
+def test_enforcement_modes_decide_from_the_record_alone():
+    none, bad = None, {"proved": False, "reason": "x"}
+    ok_size = {"proved": True, "step": 1.0, "chunks": []}   # the size layouts: a proof exists only within the bound
+    inside = {"proved": True, "size_ok": True, "direction_ok": True}
+    wrong_way = {"proved": True, "size_ok": True, "direction_ok": False}
+    too_long = {"proved": True, "size_ok": False, "direction_ok": True}
+    both = {"proved": True, "size_ok": False, "direction_ok": False}
+    for field in (none, bad, ok_size, inside, wrong_way, too_long, both):
+        assert zk.admits("off", field) == (True, "")                       # the default changes nothing
+    assert [zk.admits("proof", f)[0] for f in (none, bad, ok_size, inside, wrong_way)] == [False, False, True, True, True]
+    assert [zk.admits("rules", f)[0] for f in (none, bad, ok_size, inside, wrong_way, too_long, both)] == [False, False, True, True, False, False, False]
+    assert zk.admits("rules", both)[1] == "outside the size and direction rule" and zk.admits("rules", wrong_way)[1] == "outside the direction rule"
+
+
+def _synthetic(tmp_path):
+    arrays = {}
+    rng = np.random.default_rng(3)
+    for d in range(1, 10):
+        arrays |= {f"x_train_{d}": rng.normal(size=(60, 115)).astype(np.float32), f"y_train_{d}": rng.integers(0, 11, 60).astype(np.uint8),
+                   f"x_test_{d}": rng.normal(size=(20, 115)).astype(np.float32), f"y_test_{d}": rng.integers(0, 11, 20).astype(np.uint8)}
+    data = tmp_path / "devices.npz"
+    np.savez(data, **arrays)
+    return data
+
+
+def test_a_server_that_claims_a_device_sent_no_proof_is_caught_by_the_devices_own_signed_copy(tmp_path):
+    from distributed.run import audit_run, launch
+
+    data = _synthetic(tmp_path)
+    outcome = launch(tmp_path / "run", data, rounds=1, batch_size=32, misbehave={2: "bad-proof"}, zk=True, zk_mode="chunks", zk_enforce="proof", zk_lie_about=(3,), timeout=1500)
+    records = {r["client"]: r for r in outcome["records"]}
+    assert records[3]["zk"]["reason"] == "no proofs arrived" and not records[3]["included"]   # the server's claim, and what it cost device 3
+    checked = audit_run(tmp_path / "run", outcome)
+    flagged = [p for p in checked["problems"] if "published a signed submission" in p["problem"]]
+    assert [p["client"] for p in flagged] == [3] and not checked["valid"]   # device 2 forged its proof, so its own copy does not clear it
+    assert checked["zk"]["published"]["valid_but_not_in_record"] == 1
+    for d in (1, 4):   # honest devices whose proofs the server recorded: signed submissions are recorded and there is nothing to dispute
+        assert records[d]["zk"]["submission"]["signature"]
+    # a submission the device did not sign is not counted: swap the signature in device 3's published copy
+    path = tmp_path / "run" / "published" / "proofs" / "1_3.json"
+    copy_ = json.loads(path.read_text())
+    copy_["signature"] = json.loads((tmp_path / "run" / "published" / "proofs" / "1_4.json").read_text())["signature"]
+    path.write_text(json.dumps(copy_))
+    assert audit_run(tmp_path / "run", outcome)["zk"]["published"]["valid_but_not_in_record"] == 0
+
+
+@aligned
+def test_the_proof_rules_alone_keep_the_attacker_out_when_the_server_runs_no_gate(tmp_path):
+    from distributed.run import audit_run, launch
+
+    data = _synthetic(tmp_path)
+    outcome = launch(tmp_path / "run", data, defence="fedavg", rounds=1, batch_size=32, attack="sign_flip", attackers=(1,), zk=True, zk_mode="align", zk_enforce="rules", timeout=1500)
+    records = {r["client"]: r for r in outcome["records"]}
+    assert all(r["gate_passed"] for r in records.values())   # no gate: the server's own check refuses nobody
+    for d, r in records.items():
+        assert r["included"] == (r["zk"]["size_ok"] and r["zk"]["direction_ok"]), d
+    assert not all(r["included"] for r in records.values())   # the proofs do leave someone out
+    checked = audit_run(tmp_path / "run", outcome)
+    assert checked["valid"] and checked["rounds"][0]["model"] == "matches"
+
+
+@aligned
+def test_an_enforced_run_leaves_out_what_the_proofs_do_not_admit_and_the_audit_follows_it(tmp_path):
+    from distributed.run import audit_run, launch
+
+    arrays = {}
+    rng = np.random.default_rng(3)
+    for d in range(1, 10):
+        arrays |= {f"x_train_{d}": rng.normal(size=(60, 115)).astype(np.float32), f"y_train_{d}": rng.integers(0, 11, 60).astype(np.uint8),
+                   f"x_test_{d}": rng.normal(size=(20, 115)).astype(np.float32), f"y_test_{d}": rng.integers(0, 11, 20).astype(np.uint8)}
+    data = tmp_path / "devices.npz"
+    np.savez(data, **arrays)
+    outcome = launch(tmp_path / "run", data, rounds=1, batch_size=32, attack="sign_flip", attackers=(1,), misbehave={2: "bad-proof"}, zk=True, zk_mode="align", zk_enforce="rules", timeout=1500)
+    records = {r["client"]: r for r in outcome["records"]}
+    assert not records[2]["included"] and "no valid zero-knowledge proof" in records[2]["reason"]   # the device that forged its size is left out
+    for d, r in records.items():
+        if d != 2:   # the others are left out exactly when the proved numbers break a rule, or the gate had already refused them
+            within = r["zk"]["size_ok"] and r["zk"]["direction_ok"]
+            assert r["included"] == (within and r["gate_passed"]), (d, within, r["gate_passed"])
+    checked = audit_run(tmp_path / "run", outcome)
+    assert checked["valid"] and checked["zk"]["enforce"] == "rules" and (1, 2) in checked["zk"]["excluded"]
+    assert checked["rounds"][0]["model"] == "matches"      # the audit rebuilt the aggregation with the same devices left out
+
+    off = copy.deepcopy(outcome)
+    off["zk"]["enforce"] = "off"                           # an audit that is not told about the enforcement does not get the recorded model
+    assert audit_run(tmp_path / "run", off)["rounds"][0]["model"] == "differs"
+    lying = copy.deepcopy(outcome)
+    next(r for r in lying["records"] if r["client"] == 2)["included"] = True   # a record that says the unproved device was aggregated
+    assert any("aggregated although" in p["problem"] for p in audit_run(tmp_path / "run", lying)["problems"])

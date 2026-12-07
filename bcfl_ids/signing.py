@@ -16,6 +16,7 @@ from web3 import Web3
 KIND_UPDATE = 1  # a model update, signed for one round
 KIND_STATS = 2  # feature statistics, signed once, round 0
 KIND_EDGES = 3  # quantiles for the binned detector, signed once, round 0
+KIND_PROOF = 4  # the zero-knowledge proofs a device made for its update in one round (only the zero-knowledge step uses it)
 
 
 def random_domain() -> str:

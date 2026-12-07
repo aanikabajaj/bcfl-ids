@@ -32,21 +32,25 @@ from . import wire, zkphase
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--run-dir", type=Path, required=True)
-    p.add_argument("--defence", choices=("proposed", "fog"), default="proposed")
+    p.add_argument("--defence", choices=sorted(DEFENCES), default="proposed", help="fog needs fog nodes (distributed.fog); the others talk to the devices directly, and fedavg/median/trimmed/multikrum have no gate")
     p.add_argument("--rounds", type=int, default=5)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--batch-size", type=int, default=128)
     p.add_argument("--chain", default="", help="RPC address of a local chain; without it the ledger is kept in memory")
     p.add_argument("--ipfs", action="store_true")
     p.add_argument("--zk", action="store_true", help="devices prove that their update is within a size bound (needs bcfl_ids/zk.py's tools; see --zk-mode)")
+    p.add_argument("--zk-enforce", choices=zk.ENFORCE_MODES, default="off", help="with --zk: proof = an update with no valid proof is left out of the aggregation; rules = also one whose proved numbers break the size or direction rule (align mode); default off: proofs are evidence only")
     p.add_argument("--zk-chain", action="store_true", help="with --zk and --chain: the proofs are also verified by a contract")
     p.add_argument("--zk-ratio", type=float, default=None, help="a proof's bound is this many times the median device's squared length; default: the gate's own norm ratio, squared (so a device the gate accepts on size is also proved)")
     p.add_argument("--zk-mode", choices=sorted(zk.LAYOUTS), default="single", help="single: one size proof per update (326 MB key); chunks: size proofs of 4,000 numbers each; align: chunk proofs of size and direction against the round's reference")
+    p.add_argument("--zk-lie-about", default="", help="for tests only: the server claims that these devices (comma-separated) handed in no proofs")
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--timeout", type=float, default=300)
     args = p.parse_args()
     torch.set_num_threads(args.threads)
     cfg = SimConfig(defence=args.defence, rounds=args.rounds, seed=args.seed, batch_size=args.batch_size)
+    if args.zk_enforce != "off" and not args.zk:
+        raise SystemExit("server: --zk-enforce needs --zk")
     if args.zk and args.defence == "fog":
         raise SystemExit("server: the zero-knowledge step is only built for devices that talk to the server directly")
     if args.zk and not zk.available(zk.LAYOUTS[args.zk_mode]):
@@ -99,6 +103,7 @@ def main() -> None:
     registry = (zk.AlignRegistry if zk.LAYOUTS[args.zk_mode].aligned else zk.NormProofRegistry)(ledger, zk.LAYOUTS[args.zk_mode]) if args.zk and args.zk_chain else None
     tell_all({"type": "welcome", "domain": ledger.domain, "config": cfg.to_dict(), "zk": args.zk_mode if args.zk else False})
 
+    liars = {int(x) for x in args.zk_lie_about.split(",") if x.strip()}
     stats_data, signatures = {}, {}
     if defence.fog:
         for name in sorted(links):
@@ -158,9 +163,9 @@ def main() -> None:
         if args.zk:
             zk_ratio = args.zk_ratio if args.zk_ratio is not None else cfg.ratio_max ** 2
             if zk.LAYOUTS[args.zk_mode].aligned:
-                proofs, totals = zkphase.run_align(links, present, stack.numpy(), round_no, zk_ratio, cfg.cos_min, store, registry)
+                proofs, totals = zkphase.run_align(links, present, stack.numpy(), round_no, zk_ratio, cfg.cos_min, store, registry, (ledger.domain, addresses), liars)
             else:
-                proofs, totals = zkphase.run(links, present, stack.numpy(), round_no, zk_ratio, store, registry, zk.LAYOUTS[args.zk_mode])
+                proofs, totals = zkphase.run(links, present, stack.numpy(), round_no, zk_ratio, store, registry, zk.LAYOUTS[args.zk_mode], (ledger.domain, addresses), liars)
             zk_rounds.append({"round": round_no, **totals})
             print(f"server: round {round_no}: {totals['devices_proved']} of {totals['devices_present']} updates proved within the bounds", flush=True)
 
@@ -170,12 +175,19 @@ def main() -> None:
             rep_before = ledger.reputation(d)
             on_probation = defence.reputation and rep_before < REP_PROBATION
             included = is_included(v, defence, rep_before)
+            kept_out = ""
+            if args.zk and args.zk_enforce != "off":
+                admitted, why = zk.admits(args.zk_enforce, proofs[d])
+                if included and not admitted:
+                    included, kept_out = False, why
             record = {
                 "round": round_no, "client": d, "fog": FOG_OF[d] if defence.fog else None, "cosine": v.cosine, "norm_ratio": v.norm_ratio,
                 "score": v.score, "gate_passed": v.passed, "on_probation": on_probation, "included": included,
                 "reason": v.reason if not on_probation or not v.passed else "passed the gate, but on probation",
                 "update_hash": weights_hash(stack[i]),
             }
+            if kept_out:
+                record["reason"] += f"; left out by the zero-knowledge enforcement: {kept_out}"
             if args.zk:
                 record["zk"] = proofs[d]
             record_hash = canonical_hash(record)
@@ -197,7 +209,7 @@ def main() -> None:
         # Kept for the in-memory ledger only. With a chain, the auditor reads the contract itself.
         "ledger": None if chain else {"entries": ledger.entries, "models": ledger.models, "scale": ledger.scale, "device_keys": ledger.device_keys},
         "ipfs": store.status(),
-        "zk": {"rounds": zk_rounds, "registry": registry.address if registry else None, "gas": registry.gas if registry else 0, "layout": args.zk_mode} if args.zk else None,
+        "domain": ledger.domain, "zk": {"rounds": zk_rounds, "registry": registry.address if registry else None, "gas": registry.gas if registry else 0, "layout": args.zk_mode, "enforce": args.zk_enforce} if args.zk else None,
     }
     (args.run_dir / "outcome.json").write_text(json.dumps(outcome))
     (args.run_dir / "final_weights.bin").write_bytes(update_bytes(w))

@@ -147,3 +147,41 @@ Limits of `align`: it is evidence, not a gate (an update that fails a rule is re
 gate as before); the cosine is computed on rounded 16-bit integers (it agreed with the gate's to three decimals here); the reference is the
 server's, committed on chain, and the audit recomputes it from the stored updates; the setup is a single-contributor test setup; direct mode
 only. Gate verdicts also include reputation and probation, which the proof does not.
+
+
+## Optional enforcement (`--zk-enforce`)
+
+By default the proofs are evidence only. `--zk-enforce proof` leaves out of the aggregation any update **without a valid proof**; `--zk-enforce
+rules` also leaves out, in `align` mode, an update whose proved numbers break the size or the direction rule. It needs `--zk`, defaults to `off`
+(nothing changes), and is decided from the device's record alone (`zk.admits`): for the size layouts a proof exists only within the bound,
+for `align` the record carries the two verdicts.
+
+- The record keeps the gate's score and verdict, so **reputation is unchanged**: the enforcement affects only what is aggregated. The record's
+  `included` is false and its `reason` says "left out by the zero-knowledge enforcement", and both are hashed onto the ledger.
+- The outsider audit derives the same set of left-out updates from the records (whose numbers it recomputes from the stored updates),
+  rebuilds the aggregation with them removed, and compares the result with the anchored model. An audit that is not told about the
+  enforcement does not get the recorded model; a record that says an unadmitted update was aggregated is flagged.
+- **Real run** (`--zk-mode align --zk-enforce rules`, demo data, devices 1, 4 and 7 flipping labels, 3 rounds, chain and IPFS, 819 s): the five
+  device-rounds that broke a rule (three on direction in round 2, two on size in round 3) were left out, the audit rebuilt the aggregation
+  with them removed and the model matched, and the macro F1 was 0.626, the same as the run without enforcement, because here the gate had
+  already refused the same updates.
+
+### The server's "no proof arrived" can be checked
+
+Each device signs the proofs it hands in (including "could not prove") and publishes its own copy under `published/proofs/`. The server
+refuses a submission the device did not sign, and records the hash and signature of what it received. The audit takes the devices' copies
+(from the devices, as it does their addresses) and, for every update recorded without a valid proof, checks the copy's signature and its
+proofs against the update on the ledger. If they check out, the audit fails and names the device. A test makes the server claim that one
+device sent nothing: the audit flags that device, does not flag a device whose proof was forged, and ignores a copy with another's signature.
+
+**What remains:** the copy carries no trustworthy time, so the audit cannot tell "the server dropped it" from "the device published it
+afterwards". Posting the signed hash to the chain before the server records the round would settle that; it is not built. The audit also
+only detects: it does not redo the round with the device included. And a device whose copy never reaches the auditor has no case.
+
+### Without a gate, the proofs decide alone
+
+Where the server runs the gate, the proof's verdicts equal the gate's, so `rules` leaves out nothing more. The server can now also run
+without one (`--defence fedavg`, `median`, `trimmed`, `multikrum`). **Real run** (demo data, devices 1, 4 and 7 flipping signs, 3 rounds,
+in-memory ledger, `--zk-mode align`): macro F1 **0.010** with the proofs as evidence only (1,475 s) and **0.649** with `--zk-enforce rules`
+(1,608 s). The enforced run left out the nine attacker device-rounds and none of the 18 honest ones. This shows that the proof rules can
+stand in for the gate with a checkable verdict; it is not a stronger rule than the gate, and what passes the gate passes it.

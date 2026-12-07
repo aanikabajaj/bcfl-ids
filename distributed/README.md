@@ -18,7 +18,7 @@ published. `tests/test_distributed.py` checks that the records and models are th
 - The published addresses are files in a folder on the same computer. In a deployment they must reach the auditor by a way
   the server cannot write to.
 - Fog nodes hold no key and are assumed honest; the re-check catches verdicts that do not follow from the stored updates.
-- With --zk, devices also prove their updates' size in zero knowledge: one proof per update, or `--zk-mode chunks` for proofs of 4,000 numbers each, or `--zk-mode align` for proofs of size and direction (direct mode only; see docs/ZK_FEASIBILITY.md).
+- With --zk, devices also prove their updates' size in zero knowledge: one proof per update, or `--zk-mode chunks` for proofs of 4,000 numbers each, or `--zk-mode align` for proofs of size and direction (direct mode only; add `--zk-enforce proof|rules` to leave out updates the proofs do not admit; see docs/ZK_FEASIBILITY.md). Each device signs the proofs it hands in and publishes its own copy under `published/proofs/`, which the audit checks against the server's records. `--defence fedavg` (or `median`, `trimmed`, `multikrum`) runs the server without a gate, so that the proofs alone decide who is aggregated.
 - Only the proposed and fog defences, without the 8-range, shared-fog-reference or copy-check options.
 - Only attacks a device can carry out alone. The crafted attacks need every honest update, and random weights shares a
   random generator between attackers.

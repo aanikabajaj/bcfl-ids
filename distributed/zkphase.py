@@ -21,7 +21,36 @@ def proof_bytes(proof: dict) -> bytes:
     return json.dumps({"proof": proof["proof"], "publicSignals": proof["publicSignals"]}, sort_keys=True, separators=(",", ":")).encode()
 
 
-def run(links: dict, present: list[int], updates: np.ndarray, round_no: int, ratio: float, store, registry=None, layout: zk.Layout = zk.CHUNKED) -> tuple[dict[int, dict], dict]:
+def receive(links: dict, d: int, round_no: int, count: int, keys=None, lie_about=()) -> tuple[list | None, dict | None]:
+    """One device's proofs for the round: (the proofs, or None; the signed submission, or None). With `keys` = (domain, addresses), a
+    submission not signed by the device is refused. `lie_about` is for tests only: the server claims that those devices sent nothing."""
+    if d not in links:
+        return None, None
+    try:
+        header, _ = wire.recv(links[d])
+    except (wire.Closed, TypeError):
+        links.pop(d).close()
+        return None, None
+    if header.get("type") != "zkproof" or header.get("round") != round_no or not isinstance(header.get("proofs"), list) or len(header["proofs"]) != count:
+        return None, None
+    if d in lie_about:
+        return None, None
+    submission = None
+    if keys is not None:
+        from bcfl_ids.signing import KIND_PROOF, signed_by
+
+        domain, addresses = keys
+        try:
+            signature = bytes.fromhex(header.get("signature", ""))
+            if not signed_by(addresses[d], signature, domain, KIND_PROOF, round_no, d, zk.submission_hash(header["proofs"])):
+                return None, None
+        except (ValueError, KeyError, TypeError):
+            return None, None
+        submission = {"hash": zk.submission_hash(header["proofs"]), "signature": signature.hex()}
+    return header["proofs"], submission
+
+
+def run(links: dict, present: list[int], updates: np.ndarray, round_no: int, ratio: float, store, registry=None, layout: zk.Layout = zk.CHUNKED, keys=None, lie_about=()) -> tuple[dict[int, dict], dict]:
     """`updates` has one row per present device, in the order of `present`. Returns the "zk" field of every device's record and totals."""
     step = zk.choose_step(updates)
     bounds = zk.chunk_bounds(updates, step, ratio, layout)
@@ -33,16 +62,9 @@ def run(links: dict, present: list[int], updates: np.ndarray, round_no: int, rat
             except wire.Closed:
                 links.pop(d).close()
     received: dict[int, list[dict] | None] = {}
+    submissions: dict[int, dict | None] = {}
     for d in present:
-        received[d] = None
-        if d not in links:
-            continue
-        try:
-            header, _ = wire.recv(links[d])
-            if header.get("type") == "zkproof" and header.get("round") == round_no and isinstance(header.get("proofs"), list) and len(header["proofs"]) == len(bounds):
-                received[d] = header["proofs"]
-        except (wire.Closed, TypeError):
-            links.pop(d).close()
+        received[d], submissions[d] = receive(links, d, round_no, len(bounds), keys, lie_about)
 
     flat = [(d, j, p) for d, proofs in received.items() if proofs for j, p in enumerate(proofs) if p.get("ok") and "proof" in p and "publicSignals" in p]
     verdicts = dict(zip([(d, j) for d, j, _ in flat], zk.verify([p for _, _, p in flat], layout))) if flat else {}
@@ -72,6 +94,9 @@ def run(links: dict, present: list[int], updates: np.ndarray, round_no: int, rat
         proved_total += 1
         if registry is not None:
             registry.record(round_no, d, proofs)
+    for d in present:
+        if submissions[d]:
+            fields[d]["submission"] = submissions[d]   # the device's signature over what it handed in, whether or not it checked out
     return fields, {"step": step, "bounds": bounds, "devices_proved": proved_total, "devices_present": len(present)}
 
 
@@ -83,7 +108,7 @@ def cosine_fraction(cos_min: float) -> tuple[int, int]:
     return fraction.numerator, fraction.denominator
 
 
-def run_align(links: dict, present: list[int], updates: np.ndarray, round_no: int, ratio: float, cos_min: float, store, registry=None) -> tuple[dict[int, dict], dict]:
+def run_align(links: dict, present: list[int], updates: np.ndarray, round_no: int, ratio: float, cos_min: float, store, registry=None, keys=None, lie_about=()) -> tuple[dict[int, dict], dict]:
     """The aligned layout (norm_align.circom): the proofs show what each device's update is, against the round's reference (the
     coordinate median of the updates, as the gate uses). Size and direction are then decided from the public numbers with integers, by
     the server and, with a registry, by the contract. A device that fails a rule can still prove; it cannot hide that it fails."""
@@ -104,16 +129,9 @@ def run_align(links: dict, present: list[int], updates: np.ndarray, round_no: in
             except wire.Closed:
                 links.pop(d).close()
     received: dict[int, list[dict] | None] = {}
+    submissions: dict[int, dict | None] = {}
     for d in present:
-        received[d] = None
-        if d not in links:
-            continue
-        try:
-            header, _ = wire.recv(links[d])
-            if header.get("type") == "zkproof" and header.get("round") == round_no and isinstance(header.get("proofs"), list) and len(header["proofs"]) == len(ref_chunks):
-                received[d] = header["proofs"]
-        except (wire.Closed, TypeError):
-            links.pop(d).close()
+        received[d], submissions[d] = receive(links, d, round_no, len(ref_chunks), keys, lie_about)
 
     flat = [(d, j, p) for d, proofs in received.items() if proofs for j, p in enumerate(proofs) if isinstance(p, dict) and p.get("ok") and "proof" in p and "publicSignals" in p]
     verdicts = dict(zip([(d, j) for d, j, _ in flat], zk.verify([p for _, _, p in flat], layout))) if flat else {}
@@ -158,5 +176,8 @@ def run_align(links: dict, present: list[int], updates: np.ndarray, round_no: in
         within_total += int(size_ok and direction_ok)
         if registry is not None:
             registry.record(round_no, d, proofs)
+    for d in present:
+        if submissions[d]:
+            fields[d]["submission"] = submissions[d]
     return fields, {"step": step, "bound": bound, "cos": [cos_num, cos_den], "ratio": ratio, "devices_proved": proved_total, "devices_within": within_total,
                     "devices_present": len(present), "reference": ref_commits}

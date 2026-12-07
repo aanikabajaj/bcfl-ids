@@ -20,7 +20,7 @@ import numpy as np
 import torch
 
 from bcfl_ids.chain import ChainLedger, audit
-from bcfl_ids.config import DEMO_DIR, DEVICE_IDS, FOG_GROUPS, FOG_OF, ROOT, RUNTIME_DIR
+from bcfl_ids.config import DEFENCES, DEMO_DIR, DEVICE_IDS, FOG_GROUPS, FOG_OF, ROOT, RUNTIME_DIR
 from bcfl_ids.metrics import summarise
 from bcfl_ids.model import Detector, load_flat
 from bcfl_ids.reverify import recheck_run
@@ -43,9 +43,9 @@ def _wait_for(path: Path, proc: subprocess.Popen, seconds: float = 120) -> int:
 
 
 def launch(run_dir: Path, data: Path, defence="proposed", rounds=5, seed=1, batch_size=128, attack="none", attackers=(), chain="", ipfs=False,
-           misbehave: dict[int, str] | None = None, threads=1, timeout=300, zk=False, zk_chain=False, zk_ratio=None, zk_slots=2, zk_mode="single") -> dict:
+           misbehave: dict[int, str] | None = None, threads=1, timeout=300, zk=False, zk_chain=False, zk_ratio=None, zk_slots=2, zk_mode="single", zk_enforce="off", zk_lie_about=()) -> dict:
     run_dir.mkdir(parents=True, exist_ok=True)
-    for old in (*run_dir.glob("*.port"), *run_dir.glob("published/*.json"), *run_dir.glob("outcome.json")):
+    for old in (*run_dir.glob("*.port"), *run_dir.glob("published/*.json"), *run_dir.glob("published/proofs/*.json"), *run_dir.glob("outcome.json")):
         old.unlink()
     common = ["--run-dir", str(run_dir), "--threads", str(threads), "--timeout", str(timeout)]
     procs: dict[str, subprocess.Popen] = {}
@@ -59,7 +59,8 @@ def launch(run_dir: Path, data: Path, defence="proposed", rounds=5, seed=1, batc
     try:
         server = start("server", "server", "--defence", defence, "--rounds", str(rounds), "--seed", str(seed), "--batch-size", str(batch_size),
                        *(["--chain", chain] if chain else []), *(["--ipfs"] if ipfs else []),
-                       *(["--zk", "--zk-mode", zk_mode, *(["--zk-ratio", str(zk_ratio)] if zk_ratio is not None else [])] if zk else []), *(["--zk-chain"] if zk and zk_chain else []))
+                       *(["--zk", "--zk-mode", zk_mode, *(["--zk-ratio", str(zk_ratio)] if zk_ratio is not None else [])] if zk else []), *(["--zk-chain"] if zk and zk_chain else []), *(["--zk-enforce", zk_enforce] if zk and zk_enforce != "off" else []),
+                       *(["--zk-lie-about", ",".join(str(d) for d in zk_lie_about)] if zk and zk_lie_about else []))
         port = _wait_for(run_dir / "server.port", server)
         ports = {d: port for d in DEVICE_IDS}
         if defence == "fog":
@@ -94,12 +95,29 @@ def audit_run(run_dir: Path, outcome: dict) -> dict:
         scale = {"scale_hash": scale["scale_hash"], "stats": {int(k): v for k, v in scale["stats"].items()}}
     store = UpdateStore(run_dir / "store", IpfsClient(DEFAULT_IPFS_API))
     sizes = {int(k): v for k, v in outcome["sizes"].items()}
-    result = recheck_run(config, entries, models, sizes, store, scale, keys, published)
+    mode = (outcome.get("zk") or {}).get("enforce", "off")
+    excluded: set = set()
+    if mode != "off":   # the zero-knowledge enforcement leaves out what the proofs do not admit; the audit derives the same set from the records
+        from bcfl_ids import zk as zk_module
+
+        excluded = {(r["round"], r["client"]) for r in outcome["records"] if not zk_module.admits(mode, r.get("zk"))[0]}
+    result = recheck_run(config, entries, models, sizes, store, scale, keys, published, also_excluded=excluded)
     result["records_match_ledger"] = audit(outcome["records"], entries)["valid"]
     if outcome.get("zk"):
         result["zk"] = audit_zk(run_dir, outcome, store, ledger if outcome["chain"] else None)
         if result["zk"]["problems"]:
             result["problems"] += [{"round": p["round"], "client": p["client"], "problem": "zero-knowledge: " + p["problem"]} for p in result["zk"]["problems"]]
+            result["valid"] = False
+    if outcome.get("zk"):
+        result["zk"]["published"] = audit_published(run_dir, outcome, store, published)
+        for p in result["zk"]["published"]["problems"]:
+            result["problems"].append({"round": p["round"], "client": p["client"], "problem": "zero-knowledge: " + p["problem"]})
+            result["valid"] = False
+    if mode != "off":
+        wrongly = [(r["round"], r["client"]) for r in outcome["records"] if (r["round"], r["client"]) in excluded and r["included"]]
+        result["zk"]["enforce"], result["zk"]["excluded"] = mode, sorted(excluded)
+        for rnd, client in wrongly:
+            result["problems"].append({"round": rnd, "client": client, "problem": "zero-knowledge: aggregated although the proofs do not admit it"})
             result["valid"] = False
     return result
 
@@ -151,6 +169,69 @@ def audit_zk(run_dir: Path, outcome: dict, store, ledger) -> dict:
                 problems.append({"round": rnd, "client": cl, "problem": "the registry contract holds other commitments or bounds"})
     return {"chunks_verified": len(proofs), "updates_proved": len(by_update), "unproven": unproven, "registry": outcome["zk"]["registry"],
             "registry_gas": outcome["zk"]["gas"], "problems": problems}
+
+
+def audit_published(run_dir: Path, outcome: dict, store, addresses: dict) -> dict:
+    """The devices' own copies of their signed proof submissions (taken from the devices, not from the server). For every update that the
+    server's record says has no valid proof: if the device published a submission that is signed by it and checks out against the update
+    on the ledger, the server's record is wrong (it dropped the proof, or the device published it afterwards: nothing here shows when)."""
+    import numpy as np
+
+    from bcfl_ids import zk
+    from bcfl_ids.signing import KIND_PROOF, signed_by
+    from bcfl_ids.storage import cid_from_hash
+
+    layout = zk.LAYOUTS[outcome["zk"].get("layout", "chunks")]
+    rounds = {r["round"]: r for r in outcome["zk"]["rounds"]}
+    domain = outcome.get("domain") or (outcome["chain"] or {}).get("address")
+    problems, genuine, valid = [], 0, 0
+    cache: dict = {}
+
+    def round_numbers(rnd: int):
+        if rnd not in cache:
+            recs = [r for r in outcome["records"] if r["round"] == rnd]
+            updates = {r["client"]: np.frombuffer(store.get(cid_from_hash(r["update_hash"])), dtype=np.float32) for r in recs}
+            info = rounds[rnd]
+            ref_chunks = zk.quantise(zk.reference(np.stack(list(updates.values()))), info["step"], layout) if layout.aligned else None
+            cache[rnd] = (updates, ref_chunks)
+        return cache[rnd]
+
+    for rec in outcome["records"]:
+        field = rec.get("zk")
+        if field and field.get("proved"):
+            continue
+        path = run_dir / "published" / "proofs" / f"{rec['round']}_{rec['client']}.json"
+        if not path.exists() or rec["client"] not in addresses or domain is None:
+            continue
+        sub = json.loads(path.read_text())
+        proofs = sub["proofs"]
+        try:
+            if not signed_by(addresses[rec["client"]], bytes.fromhex(sub["signature"]), domain, KIND_PROOF, rec["round"], rec["client"], zk.submission_hash(proofs)):
+                continue
+        except ValueError:
+            continue
+        genuine += 1
+        info = rounds[rec["round"]]
+        updates, ref_chunks = round_numbers(rec["round"])
+        q_chunks = zk.quantise(updates[rec["client"]], info["step"], layout)
+        count = len(ref_chunks) if layout.aligned else len(info["bounds"])
+        if len(proofs) != count or not all(isinstance(p, dict) and p.get("ok") and "proof" in p and "publicSignals" in p for p in proofs):
+            continue   # it says it could not prove, or is not a full set: nothing to hold against the record
+        good = all(zk.verify(proofs, layout))
+        commits = zk.commit(q_chunks, layout)
+        if layout.aligned:
+            numbers = zk.align_numbers(q_chunks, ref_chunks)
+            for j, p in enumerate(proofs):
+                seen = zk.decode_align(p["publicSignals"])
+                if (seen["commitment"], seen["ref_commitment"], seen["energy"], seen["ref_energy"], seen["dot"]) != (commits[j], info["reference"][j], numbers["energy"][j], numbers["ref_energy"][j], numbers["dot"][j]):
+                    good = False
+        else:
+            good = good and all([str(x) for x in p["publicSignals"]] == [commits[j], str(info["bounds"][j])] for j, p in enumerate(proofs))
+        if good:
+            valid += 1
+            problems.append({"round": rec["round"], "client": rec["client"],
+                             "problem": f"the record says '{(field or {}).get('reason', 'no zero-knowledge field')}', but the device published a signed submission whose proofs check out for this update"})
+    return {"signed_submissions_seen": genuine, "valid_but_not_in_record": valid, "problems": problems}
 
 
 def audit_align(outcome: dict, store, ledger) -> dict:
@@ -233,7 +314,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--data", type=Path, default=DEMO_DIR / "demo_data.npz")
     p.add_argument("--run-dir", type=Path, default=RUNTIME_DIR / "distributed")
-    p.add_argument("--defence", choices=("proposed", "fog"), default="proposed")
+    p.add_argument("--defence", choices=sorted(DEFENCES), default="proposed")
     p.add_argument("--rounds", type=int, default=5)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--attack", choices=DEVICE_ATTACKS, default="none")
@@ -243,12 +324,13 @@ def main() -> None:
     p.add_argument("--zk", action="store_true", help="devices prove their updates' size in zero knowledge (needs zk/scripts/build.ps1)")
     p.add_argument("--zk-chain", action="store_true", help="with --zk and --chain: a contract verifies the proofs too")
     p.add_argument("--zk-ratio", type=float, default=None, help="default: the gate's norm ratio, squared")
+    p.add_argument("--zk-enforce", choices=("off", "proof", "rules"), default="off", help="leave out of the aggregation an update with no valid proof (proof), or also one outside the size/direction rules (rules)")
     p.add_argument("--zk-mode", choices=("single", "chunks", "align"), default="single", help="single: one size proof per update; chunks: size proofs of 4,000 numbers each; align: chunk proofs of size AND direction against the round's reference")
     args = p.parse_args()
     attackers = [int(a) for a in args.attackers.split(",") if a]
     started = time.time()
     outcome = launch(args.run_dir, args.data, args.defence, args.rounds, args.seed, attack=args.attack, attackers=attackers, chain=args.chain, ipfs=args.ipfs,
-                      zk=args.zk, zk_chain=args.zk_chain, zk_ratio=args.zk_ratio, zk_mode=args.zk_mode, timeout=1800 if args.zk else 300)
+                      zk=args.zk, zk_chain=args.zk_chain, zk_ratio=args.zk_ratio, zk_mode=args.zk_mode, zk_enforce=args.zk_enforce, timeout=1800 if args.zk else 300)
     checked = audit_run(args.run_dir, outcome)
     final = score(args.run_dir, outcome, args.data, attackers)
     (args.run_dir / "audit.json").write_text(json.dumps(checked))
@@ -259,6 +341,8 @@ def main() -> None:
     if checked.get("zk"):
         z = checked["zk"]
         print(f"zero knowledge: {z['chunks_verified']} chunk proofs verified, {z['updates_proved']} updates proved, {len(z['unproven'])} unproven {[(u['round'], u['client']) for u in z['unproven']]}, registry gas {z['registry_gas']:,}")
+        if z.get("enforce", "off") != "off":
+            print(f"  zero-knowledge enforcement ({z['enforce']}): left out of the aggregation {z['excluded']}")
         if "outside_rules" in z:
             print(f"  outside the gate's rules (proved, but the numbers show it): {[(u['round'], u['client'], 'size' if not u['size_ok'] else 'direction') for u in z['outside_rules']]}")
     for problem in checked["problems"][:5]:
