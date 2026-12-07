@@ -2,11 +2,19 @@
 distributed/zkphase.py). Skipped unless the zero-knowledge tools are built (zk/scripts/build.ps1)."""
 import copy
 import json
+import os
+import shutil
+import socket
+import subprocess
+import time
 
 import numpy as np
 import pytest
+import torch
 
+from bcfl_ids import config as C
 from bcfl_ids import zk
+from bcfl_ids.config import DEFENCES
 from bcfl_ids.chain import audit
 from bcfl_ids.ledger import canonical_hash
 from bcfl_ids.storage import UpdateStore, cid_from_hash
@@ -218,6 +226,53 @@ def test_a_server_that_claims_a_device_sent_no_proof_is_caught_by_the_devices_ow
     copy_["signature"] = json.loads((tmp_path / "run" / "published" / "proofs" / "1_4.json").read_text())["signature"]
     path.write_text(json.dumps(copy_))
     assert audit_run(tmp_path / "run", outcome)["zk"]["published"]["valid_but_not_in_record"] == 0
+
+
+@pytest.fixture
+def node():
+    port = 8597
+    npx = shutil.which("npx")
+    if not npx or not (C.BLOCKCHAIN_DIR / "node_modules").exists():
+        pytest.skip("blockchain tools not installed")
+    proc = subprocess.Popen([npx, "hardhat", "node", "--hostname", "127.0.0.1", "--port", str(port)], cwd=C.BLOCKCHAIN_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            env={**os.environ, "HARDHAT_DISABLE_TELEMETRY_PROMPT": "true"})
+    deadline = time.time() + 60
+    while time.time() < deadline:
+        with socket.socket() as s:
+            s.settimeout(0.3)
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                break
+        time.sleep(0.3)
+    yield f"http://127.0.0.1:{port}"
+    subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True) if os.name == "nt" else proc.terminate()
+    proc.wait(timeout=10)
+
+
+def test_chain_receipts_tell_a_dropped_proof_from_a_late_one_and_the_round_is_rebuilt(tmp_path, node):
+    from bcfl_ids.defences import apply_round
+    from bcfl_ids.model import initial_weights
+    from bcfl_ids.simulator import weights_hash
+    from distributed.run import audit_run, launch
+
+    data = _synthetic(tmp_path)
+    outcome = launch(tmp_path / "run", data, rounds=1, batch_size=32, chain=node, misbehave={5: "late-receipt"}, zk=True, zk_mode="chunks", zk_enforce="proof",
+                     zk_lie_about=(3,), zk_receipts=True, timeout=1500)
+    records = {r["client"]: r for r in outcome["records"]}
+    assert not records[3]["included"] and not records[5]["included"]
+    checked = audit_run(tmp_path / "run", outcome)
+    published = checked["zk"]["published"]
+    assert [d["client"] for d in published["dropped"]] == [3] and published["late"] == [{"round": 1, "client": 5, "receipt": "after"}]
+    flagged = [p for p in checked["problems"] if "published a signed submission" in p["problem"]]
+    assert [p["client"] for p in flagged] == [3] and "before the server recorded the round" in flagged[0]["problem"]
+    (rebuilt,) = checked["zk"]["rebuilt"]
+    assert rebuilt["restored"] == [3] and rebuilt["largest_weight_change"] > 0
+    # the corrected model is the aggregation with device 3 put back and device 5 still out
+    store = UpdateStore(tmp_path / "run" / "store")
+    stack = torch.stack([torch.from_numpy(np.frombuffer(store.get(cid_from_hash(r["update_hash"])), dtype=np.float32).copy()) for r in outcome["records"]])
+    keep = [i for i, r in enumerate(outcome["records"]) if r["included"] or r["client"] == 3]
+    config = outcome["config"]
+    expected = apply_round(initial_weights(config["seed"]), stack, keep, torch.full((len(stack),), 60.0), DEFENCES["proposed"], config["trim"], config["krum_f"])
+    assert weights_hash(expected) == rebuilt["model_hash"]
 
 
 @aligned

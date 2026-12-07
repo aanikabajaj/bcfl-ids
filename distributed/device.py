@@ -28,7 +28,7 @@ from . import wire
 DEVICE_ATTACKS = ("none", "label_flip", "sign_flip", "scaling", "targeted_evasion", "scaler_poison")
 
 
-def prove_for_server(sock, update, round_no: int, me: int, args, layout_name: str = "chunks", key=None, domain: str = "") -> None:
+def prove_for_server(sock, update, round_no: int, me: int, args, layout_name: str = "chunks", key=None, domain: str = "", receipts: dict | None = None):
     """Prove, for the update just sent (whole, or chunk by chunk, as the server's welcome said), that it is within the bound it announces."""
     from bcfl_ids import zk
 
@@ -57,7 +57,17 @@ def prove_for_server(sock, update, round_no: int, me: int, args, layout_name: st
     signature = key.sign(domain, KIND_PROOF, round_no, me, zk.submission_hash(results))
     out = args.run_dir / "published" / "proofs"
     out.mkdir(parents=True, exist_ok=True)
-    (out / f"{round_no}_{me}.json").write_text(json.dumps({"device": me, "round": round_no, "proofs": results, "signature": signature.hex()}))
+    copy = {"device": me, "round": round_no, "proofs": results, "signature": signature.hex()}
+    late = args.misbehave == "late-receipt"   # for tests: the device keeps its proofs to itself and posts the receipt only afterwards
+    if receipts and not late:   # on the chain before the server sees the proofs, so it can record nothing about them that predates this
+        from bcfl_ids import receipts as chain_receipts
+
+        chain_receipts.post(receipts["rpc"], receipts["address"], domain, round_no, me, zk.submission_hash(results), signature)
+        copy["receipts"] = receipts["address"]
+    (out / f"{round_no}_{me}.json").write_text(json.dumps(copy))
+    if late:
+        wire.send(sock, {"type": "zkproof", "device": me, "round": round_no, "proofs": []})
+        return (receipts, domain, round_no, zk.submission_hash(results), signature, out / f"{round_no}_{me}.json")
     wire.send(sock, {"type": "zkproof", "device": me, "round": round_no, "proofs": results, "signature": signature.hex()})
 
 
@@ -102,9 +112,17 @@ def main() -> None:
     torch.manual_seed(cfg.seed)
     model = Detector()
     signed_round = 0
+    owed = None   # only for the late-receipt test: a receipt to post after the server has recorded the round
 
     while True:
         header, payload = wire.recv(sock)
+        if owed:   # the next message from the server means the last round is on the ledger
+            from bcfl_ids import receipts as chain_receipts
+
+            posted_to, ledger_at, rnd, digest, sig, path = owed
+            chain_receipts.post(posted_to["rpc"], posted_to["address"], ledger_at, rnd, me, digest, sig)
+            path.write_text(json.dumps(json.loads(path.read_text()) | {"receipts": posted_to["address"]}))
+            owed = None
         if header.get("type") != "round":
             return
         round_no = int(header["round"])
@@ -122,7 +140,7 @@ def main() -> None:
             signature = DeviceKey().sign(domain, KIND_UPDATE, round_no, me, sha256_hex(data_bytes))
         wire.send(sock, {"type": "update", "device": me, "round": round_no, "signature": signature.hex()}, data_bytes)
         if welcome.get("zk"):
-            prove_for_server(sock, update.numpy(), round_no, me, args, welcome["zk"] if isinstance(welcome["zk"], str) else "chunks", key, domain)
+            owed = prove_for_server(sock, update.numpy(), round_no, me, args, welcome["zk"] if isinstance(welcome["zk"], str) else "chunks", key, domain, welcome.get("receipts"))
         if args.misbehave == f"leave-after-{round_no}":
             return
 

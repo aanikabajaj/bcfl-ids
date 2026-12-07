@@ -43,6 +43,7 @@ def main() -> None:
     p.add_argument("--zk-chain", action="store_true", help="with --zk and --chain: the proofs are also verified by a contract")
     p.add_argument("--zk-ratio", type=float, default=None, help="a proof's bound is this many times the median device's squared length; default: the gate's own norm ratio, squared (so a device the gate accepts on size is also proved)")
     p.add_argument("--zk-mode", choices=sorted(zk.LAYOUTS), default="single", help="single: one size proof per update (326 MB key); chunks: size proofs of 4,000 numbers each; align: chunk proofs of size and direction against the round's reference")
+    p.add_argument("--zk-receipts", action="store_true", help="with --zk and --chain: each device posts the hash of its proofs to the chain before handing them in, so an auditor can tell when it had them")
     p.add_argument("--zk-lie-about", default="", help="for tests only: the server claims that these devices (comma-separated) handed in no proofs")
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--timeout", type=float, default=300)
@@ -101,7 +102,14 @@ def main() -> None:
                 del links[name]
 
     registry = (zk.AlignRegistry if zk.LAYOUTS[args.zk_mode].aligned else zk.NormProofRegistry)(ledger, zk.LAYOUTS[args.zk_mode]) if args.zk and args.zk_chain else None
-    tell_all({"type": "welcome", "domain": ledger.domain, "config": cfg.to_dict(), "zk": args.zk_mode if args.zk else False})
+    receipts_at = None
+    if args.zk and args.zk_receipts:
+        if not args.chain:
+            raise SystemExit("server: --zk-receipts needs --chain")
+        from bcfl_ids import receipts
+
+        receipts_at = {"address": receipts.deploy(ledger), "rpc": args.chain}
+    tell_all({"type": "welcome", "domain": ledger.domain, "config": cfg.to_dict(), "zk": args.zk_mode if args.zk else False, "receipts": receipts_at})
 
     liars = {int(x) for x in args.zk_lie_about.split(",") if x.strip()}
     stats_data, signatures = {}, {}
@@ -209,7 +217,7 @@ def main() -> None:
         # Kept for the in-memory ledger only. With a chain, the auditor reads the contract itself.
         "ledger": None if chain else {"entries": ledger.entries, "models": ledger.models, "scale": ledger.scale, "device_keys": ledger.device_keys},
         "ipfs": store.status(),
-        "domain": ledger.domain, "zk": {"rounds": zk_rounds, "registry": registry.address if registry else None, "gas": registry.gas if registry else 0, "layout": args.zk_mode, "enforce": args.zk_enforce} if args.zk else None,
+        "domain": ledger.domain, "zk": {"rounds": zk_rounds, "registry": registry.address if registry else None, "gas": registry.gas if registry else 0, "layout": args.zk_mode, "enforce": args.zk_enforce, "receipts": receipts_at["address"] if receipts_at else None} if args.zk else None,
     }
     (args.run_dir / "outcome.json").write_text(json.dumps(outcome))
     (args.run_dir / "final_weights.bin").write_bytes(update_bytes(w))

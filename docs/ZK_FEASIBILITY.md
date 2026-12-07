@@ -174,9 +174,23 @@ refuses a submission the device did not sign, and records the hash and signature
 proofs against the update on the ledger. If they check out, the audit fails and names the device. A test makes the server claim that one
 device sent nothing: the audit flags that device, does not flag a device whose proof was forged, and ignores a copy with another's signature.
 
-**What remains:** the copy carries no trustworthy time, so the audit cannot tell "the server dropped it" from "the device published it
-afterwards". Posting the signed hash to the chain before the server records the round would settle that; it is not built. The audit also
-only detects: it does not redo the round with the device included. And a device whose copy never reaches the auditor has no case.
+**When the device had them (`--zk-receipts`, needs `--chain`).** Before handing in its proofs, each device itself posts their signed hash
+to a contract (`ProofReceipts.sol`), which accepts only the signature of the key registered for that device and never replaces a receipt.
+The audit compares block numbers: a receipt earlier than the ledger's record of that device and round means the server dropped the proof;
+a later or missing one is listed as late and not held against the server. The audit checks that the address holds this contract's code.
+
+**Putting a dropped device back.** For each round where an admissible update was dropped, the audit redoes the aggregation with it
+included, from the recorded starting model, and writes the corrected model to `<run_dir>/corrected/`. Later rounds cannot be redone this
+way, because the devices trained from the model the server sent; the corrected model is not anchored or fed back into the run.
+
+A test on a local chain has the server lie about one device while another posts its receipt late: only the first is flagged and put back,
+and the corrected model equals the aggregation with it included. **Real run** (demo data, label flipping by devices 1, 4 and 7, 3 rounds,
+chain, IPFS, on-chain proof checks, receipts, `align`, `rules`; 1,108 s): all 27 receipts came before their records, the audit was valid,
+nothing was dropped or late, the same five device-rounds were left out and the macro F1 was 0.626, as without receipts.
+
+**What remains:** without `--zk-receipts` the copy carries no time. A device whose copy never reaches the auditor has no case. The posts
+come from the local chain's funded accounts; on a public chain each device would need to pay for its own, and a server that controls the
+chain itself could delay a post.
 
 ### Without a gate, the proofs decide alone
 
