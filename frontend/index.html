@@ -23,6 +23,7 @@
     <button role="tab" data-view="explain" aria-selected="false">Explainability</button>
     <button role="tab" data-view="chain" aria-selected="false">Blockchain audit</button>
     <button role="tab" data-view="fog" aria-selected="false">Fog and IPFS</button>
+    <button role="tab" data-view="proofs" aria-selected="false">Proofs</button>
     <button role="tab" data-view="results" aria-selected="false">Evaluation</button>
   </nav>
   <div class="top-right">
@@ -204,6 +205,21 @@
     <div class="card">
       <h2>Stored update files <span class="sub" id="fogFilesSub"></span></h2>
       <div class="table-wrap tall"><table id="fogFiles"><thead><tr><th class="num">Round</th><th>Client</th><th>Verdict on chain</th><th>Address</th><th>Stored in</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ZERO-KNOWLEDGE PROOFS -->
+  <section id="view-proofs" class="view" hidden>
+    <div class="filters">
+      <label>Saved run<select id="zkRun"></select></label>
+      <button id="zkAudit" class="primary" type="button">Audit this run again</button>
+    </div>
+    <p class="attack-desc">Runs of the separate-programs system in which each device made a zero-knowledge proof about its update. The proofs hide nothing here: the server and the audit both read the updates. This page reads saved runs; it does not start them.</p>
+    <div id="zkVerdict" class="verdict" aria-live="polite" hidden></div>
+    <div id="zkTiles" class="tiles row"></div>
+    <div class="card">
+      <h2>Each device in each round <span class="sub" id="zkSub"></span></h2>
+      <div class="table-wrap tall"><table id="zkTable"><thead><tr><th class="num">Round</th><th>Client</th><th>Gate</th><th>Proof</th><th>Size rule</th><th>Direction rule</th><th>Used in the model</th></tr></thead><tbody></tbody></table></div>
     </div>
   </section>
 

@@ -21,6 +21,7 @@ from bcfl_ids.scaler import Scale, scale_bytes
 from bcfl_ids.storage import FileMismatch, FileMissing, cid_from_hash, cid_for
 
 from .state import Bundle, Manager, Run, load_results
+from .zkview import router as zk_router
 
 RPC_URL = os.environ.get("BCFL_RPC_URL", DEFAULT_RPC)
 FRONTEND = ROOT / "frontend"
@@ -31,6 +32,7 @@ manager = Manager(bundle, RPC_URL)
 results = load_results()
 
 app = FastAPI(title="BCFL-IDS", version="1.0")
+app.include_router(zk_router)
 
 
 @app.exception_handler(Exception)

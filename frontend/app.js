@@ -76,6 +76,7 @@
     if (name === "chain") refreshRunList();
     if (name === "fog") refreshFog();
     if (name === "results") renderResults();
+    if (name === "proofs") guard(refreshProofs)();
     if (name === "explain") renderExplain();
     if (name === "overview") renderOverview();
     if (name === "lab") redrawLab();
@@ -695,6 +696,72 @@
       fogVerdict("bad", "Could not check this file.", err.message, "fogCheckResult");
     }
     e.target.value = "";
+  }));
+
+  /* ---------- zero-knowledge proofs ---------- */
+  const zkModes = { single: "Size, one proof", chunks: "Size, in chunks", align: "Size and direction" };
+  const zkEnforce = { off: "Evidence only", proof: "No proof, not used", rules: "Broken rule, not used" };
+  const tag = (kind, text) => ({ node: make("span", `tag ${kind}`, text) });
+  const rule = (ok) => (ok === null || ok === undefined ? { text: "–" } : ok ? tag("ok", "Within") : tag("bad", "Broken"));
+  async function refreshProofs() {
+    const runs = await api("/api/zk/runs");
+    const previous = state.zkRunId;
+    fillSelect($("zkRun"), runs.map((r) => ({ value: r.id, label: `${r.id}: ${r.defence === "fog" ? "fog" : pretty(r.defence)}, ${zkModes[r.mode] || r.mode}, ${r.rounds} rounds` })), previous);
+    $("zkAudit").disabled = !runs.length;
+    if (!runs.length) {
+      fogVerdict("info", "No saved proof run yet.", "Make one with: python -m distributed.run --zk --rounds 2 (proof tools must be built).", "zkVerdict");
+      $("zkTiles").textContent = "";
+      document.querySelector("#zkTable tbody").textContent = "";
+      return;
+    }
+    if (!runs.some((r) => r.id === previous)) state.zkRunId = runs[0].id;
+    $("zkRun").value = state.zkRunId;
+    await loadProofs();
+  }
+  async function loadProofs() {
+    const asked = state.zkRunId;
+    const data = await api(`/api/zk/runs/${encodeURIComponent(asked)}`);
+    if (asked !== state.zkRunId) return;
+    $("zkVerdict").hidden = true;
+    const proved = data.rows.filter((r) => r.proved).length;
+    const tiles = $("zkTiles");
+    tiles.textContent = "";
+    tile(tiles, "Updates proved", `${proved} of ${data.rows.length}`, "one per client per round");
+    tile(tiles, "What is proved", zkModes[data.mode] || data.mode, data.defence === "fog" ? "each fog group against its own limit" : "all devices against one limit", true);
+    tile(tiles, "Effect on training", zkEnforce[data.enforce] || data.enforce, data.enforce === "off" ? "the gate decides as usual" : "enforced by the server, rebuilt by the audit", true);
+    tile(tiles, "Checked on chain", data.gas ? `${(data.gas / 1e6).toFixed(1)}M gas` : "No", data.receipts ? "devices also posted receipts" : "no receipts", true);
+    $("zkSub").textContent = `as recorded by the server in ${data.id}; press Audit to check it`;
+    const names = Object.fromEntries(state.options.devices.map((d) => [d.id, d.name]));
+    const body = document.querySelector("#zkTable tbody");
+    body.textContent = "";
+    for (const r of data.rows) {
+      body.appendChild(row([{ text: r.round, cls: "num" }, { text: r.fog ? `${names[r.client]} (fog ${r.fog})` : names[r.client] },
+        r.gate_passed ? tag("ok", "Passed") : tag("bad", "Failed"), r.proved ? tag("ok", "Proved") : { ...tag("warn", "No proof"), title: r.why_not },
+        rule(r.proved && data.mode !== "align" ? true : r.size_ok), rule(r.direction_ok), r.included ? tag("ok", "Used") : tag("bad", "Left out")]));
+    }
+  }
+  $("zkRun").addEventListener("change", guard(async () => {
+    state.zkRunId = $("zkRun").value;
+    await loadProofs();
+  }));
+  $("zkAudit").addEventListener("click", guard(async () => {
+    const asked = state.zkRunId;
+    $("zkAudit").disabled = true;
+    fogVerdict("info", "Auditing…", "Verifying every stored proof and rebuilding the models. This can take a few minutes.", "zkVerdict");
+    try {
+      const res = await api(`/api/zk/runs/${encodeURIComponent(asked)}/audit`, { method: "POST" });
+      if (asked !== state.zkRunId) return;
+      const detail = `${res.proofs_verified} proofs checked for ${res.updates_proved} updates with the ${res.key_set} keys; ${res.dropped} proofs dropped by the server, ${res.late} handed in late.`;
+      if (res.valid) fogVerdict("ok", "Verified: the proofs, records and models agree.", detail, "zkVerdict");
+      else {
+        const p = res.problems[0];
+        fogVerdict("bad", `Audit failed: ${res.problems.length} ${res.problems.length === 1 ? "problem" : "problems"}.`, p ? `Round ${p.round}, client ${p.client}: ${p.problem}. ${detail}` : `The records do not match the ledger. ${detail}`, "zkVerdict");
+      }
+    } catch (err) {
+      if (asked === state.zkRunId) fogVerdict("bad", "Could not audit this run.", err.message, "zkVerdict");
+    } finally {
+      $("zkAudit").disabled = false;
+    }
   }));
 
   /* ---------- evaluation ---------- */

@@ -117,7 +117,7 @@ sending reversed updates, they could not prove their updates, the other six did,
   (`--zk-ratio` overrides it). A device the gate accepts on size is therefore proved too, whatever the data; a data set that needs a larger
   limit needs a different gate calibration, not a separate proof setting. A proof shows an update fits what the server declared. The step is
   the server's too, so a device cannot shrink its numbers by choosing one.
-- Devices talking to the server directly, or through fog nodes (below); not the dashboard simulator, the live system or the Flower run.
+- Devices talking to the server directly, or through fog nodes (below); not the dashboard simulator, the live system or the Flower run. The dashboard's Proofs tab shows saved runs and audits them again; it makes no proofs.
 - The single proof is built for **exactly this model's 23,819 numbers** (a test checks it against the detector). A different model
   needs a new circuit, key and verifier. The verifier contract is `SingleNormVerifier` (the same `NormProofRegistry` serves both layouts).
 - The setup is **only partly trusted** (see "The setup" below). Rebuilding a key means

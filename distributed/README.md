@@ -22,4 +22,6 @@ published. `tests/test_distributed.py` checks that the records and models are th
 - Only the proposed and fog defences, without the 8-range, shared-fog-reference or copy-check options.
 - Only attacks a device can carry out alone. The crafted attacks need every honest update, and random weights shares a
   random generator between attackers.
-- The demonstration data by default (`--data` takes any file laid out like it). Not shown in the dashboard.
+- The demonstration data by default (`--data` takes any file laid out like it). The dashboard does not start these runs.
+- Proof runs saved in a folder under `runtime/` (use `--run-dir runtime\<name>`) appear on the dashboard's **Proofs** tab, which shows each
+  device's result and can audit the run again. A run that used a chain can only be audited while that chain is running.
