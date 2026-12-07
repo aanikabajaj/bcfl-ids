@@ -117,7 +117,7 @@ sending reversed updates, they could not prove their updates, the other six did,
   (`--zk-ratio` overrides it). A device the gate accepts on size is therefore proved too, whatever the data; a data set that needs a larger
   limit needs a different gate calibration, not a separate proof setting. A proof shows an update fits what the server declared. The step is
   the server's too, so a device cannot shrink its numbers by choosing one.
-- Only the direct (`proposed`) mode; not fog, not the live system or the Flower run.
+- Devices talking to the server directly, or through fog nodes (below); not the dashboard simulator, the live system or the Flower run.
 - The single proof is built for **exactly this model's 23,819 numbers** (a test checks it against the detector). A different model
   needs a new circuit, key and verifier. The verifier contract is `SingleNormVerifier` (the same `NormProofRegistry` serves both layouts).
 - The setup is **only partly trusted** (see "The setup" below). Rebuilding a key means
@@ -158,9 +158,30 @@ In round 1 the attackers were within both rules, as the gate also found. The re-
 
 Limits of `align`: it is evidence, not a gate (an update that fails a rule is recorded as outside the rules and still goes through the
 gate as before); the cosine is computed on rounded 16-bit integers (it agreed with the gate's to three decimals here); the reference is the
-server's, committed on chain, and the audit recomputes it from the stored updates; the setup is only partly trusted (below); direct mode
-only. Gate verdicts also include reputation and probation, which the proof does not.
+server's, committed on chain, and the audit recomputes it from the stored updates; the setup is only partly trusted (below). Gate verdicts also include reputation and probation, which the proof does not.
 
+
+## Fog mode (`--defence fog --zk`)
+
+A fog node gates its three devices against each other, so the proofs do the same: **each group has its own rounding step, size bound and
+reference** (the median of that group's updates), and its own copy of the checking contract. The fog node relays the bounds to its devices
+and their signed proofs back; the server verifies them. The fog node checks nothing in this step and cannot forge a submission, and a
+dropped one shows against the device's own published copy, whether the server or the fog node dropped it. Receipts, enforcement and the
+audit work as in the direct mode; the audit checks each group against its own numbers and contract. The circuits and contracts are unchanged.
+
+**What a group of three can and cannot see.** The reference is the median of only three updates, so an attacker's own numbers are part of it
+and its direction can look acceptable even when its update is reversed. In a test on synthetic data the reversed update passed the direction
+rule and was caught on size. This is the fog gate's own weakness, which the proof copies faithfully.
+
+The server takes the groups one after another, so a round takes somewhat longer than the proving alone would need.
+
+**Real runs** (demo data, devices 1, 4 and 7 attacking, `align`, `rules`):
+
+- Label flipping, 3 rounds, chain, IPFS, on-chain checks and receipts (1,352 s): all 27 device-rounds proved, 162 chunk proofs, 46.8 million
+  gas, audit valid, nothing dropped or late. The proof's verdict equalled the fog gate's in 27 of 27, no honest device-round was outside the
+  rules, three attacker device-rounds were left out and the macro F1 was 0.615. The same run without proofs gave the same F1 in 17 s.
+- Reversed updates, 2 rounds, in-memory ledger (771 s): all 18 device-rounds proved, the six attacker device-rounds were outside the size
+  rule and left out, the verdicts equalled the gate's in 18 of 18, macro F1 0.639.
 
 ## The setup
 

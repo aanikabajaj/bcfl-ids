@@ -50,17 +50,25 @@ def receive(links: dict, d: int, round_no: int, count: int, keys=None, lie_about
     return header["proofs"], submission
 
 
-def run(links: dict, present: list[int], updates: np.ndarray, round_no: int, ratio: float, store, registry=None, layout: zk.Layout = zk.CHUNKED, keys=None, lie_about=()) -> tuple[dict[int, dict], dict]:
+def announce_to(links: dict, present: list[int], announce: dict, payload: bytes = b"", relayed: bool = False) -> None:
+    """Send the round's bounds to every device. `relayed`: the link of a device is its fog node's, so each message says whom it is for
+    and how many answers the fog node is to bring back."""
+    expect = [d for d in present if d in links]
+    for d in expect:
+        try:
+            wire.send(links[d], {**announce, "to": d, "expect": expect} if relayed else announce, payload)
+        except (wire.Closed, KeyError):
+            gone = links.pop(d, None)
+            if gone:
+                gone.close()
+
+
+def run(links: dict, present: list[int], updates: np.ndarray, round_no: int, ratio: float, store, registry=None, layout: zk.Layout = zk.CHUNKED, keys=None, lie_about=(), relayed: bool = False) -> tuple[dict[int, dict], dict]:
     """`updates` has one row per present device, in the order of `present`. Returns the "zk" field of every device's record and totals."""
     step = zk.choose_step(updates)
     bounds = zk.chunk_bounds(updates, step, ratio, layout)
     announce = {"type": "zkbounds", "round": round_no, "step": step, "bounds": [str(b) for b in bounds]}
-    for d in present:
-        if d in links:
-            try:
-                wire.send(links[d], announce)
-            except wire.Closed:
-                links.pop(d).close()
+    announce_to(links, present, announce, relayed=relayed)
     received: dict[int, list[dict] | None] = {}
     submissions: dict[int, dict | None] = {}
     for d in present:
@@ -108,7 +116,7 @@ def cosine_fraction(cos_min: float) -> tuple[int, int]:
     return fraction.numerator, fraction.denominator
 
 
-def run_align(links: dict, present: list[int], updates: np.ndarray, round_no: int, ratio: float, cos_min: float, store, registry=None, keys=None, lie_about=()) -> tuple[dict[int, dict], dict]:
+def run_align(links: dict, present: list[int], updates: np.ndarray, round_no: int, ratio: float, cos_min: float, store, registry=None, keys=None, lie_about=(), relayed: bool = False) -> tuple[dict[int, dict], dict]:
     """The aligned layout (norm_align.circom): the proofs show what each device's update is, against the round's reference (the
     coordinate median of the updates, as the gate uses). Size and direction are then decided from the public numbers with integers, by
     the server and, with a registry, by the contract. A device that fails a rule can still prove; it cannot hide that it fails."""
@@ -122,12 +130,7 @@ def run_align(links: dict, present: list[int], updates: np.ndarray, round_no: in
         registry.set_reference(round_no, ref_commits, bound, cos_num, cos_den)
     announce = {"type": "zkbounds", "round": round_no, "step": step, "layout": layout.name, "bound": str(bound), "cos": [cos_num, cos_den], "chunks": len(ref_chunks)}
     payload = np.asarray(ref_chunks, dtype=np.int16).tobytes()
-    for d in present:
-        if d in links:
-            try:
-                wire.send(links[d], announce, payload)
-            except wire.Closed:
-                links.pop(d).close()
+    announce_to(links, present, announce, payload, relayed)
     received: dict[int, list[dict] | None] = {}
     submissions: dict[int, dict | None] = {}
     for d in present:

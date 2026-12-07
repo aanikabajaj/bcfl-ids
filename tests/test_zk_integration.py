@@ -333,3 +333,39 @@ def test_an_enforced_run_leaves_out_what_the_proofs_do_not_admit_and_the_audit_f
     lying = copy.deepcopy(outcome)
     next(r for r in lying["records"] if r["client"] == 2)["included"] = True   # a record that says the unproved device was aggregated
     assert any("aggregated although" in p["problem"] for p in audit_run(tmp_path / "run", lying)["problems"])
+
+@aligned
+def test_in_fog_mode_each_group_is_proved_against_its_own_reference_and_checked_on_chain(tmp_path, node):
+    from bcfl_ids.config import FOG_GROUPS
+    from distributed.run import audit_run, launch
+
+    data = _synthetic(tmp_path)
+    outcome = launch(tmp_path / "run", data, defence="fog", rounds=1, batch_size=32, attack="sign_flip", attackers=(4,), chain=node,
+                     misbehave={2: "bad-proof"}, zk=True, zk_mode="align", zk_enforce="rules", zk_chain=True, zk_receipts=True, zk_lie_about=(7,), timeout=1500)
+    records = {r["client"]: r for r in outcome["records"]}
+    assert len(records) == 9 and sorted(outcome["zk"]["registry"]) == sorted(FOG_GROUPS)
+    groups = outcome["zk"]["rounds"][0]["groups"]
+    assert len({tuple(g["reference"]) for g in groups.values()}) == 3   # three fog nodes, three references
+    assert not records[2]["zk"]["proved"] and records[7]["zk"]["reason"] == "no proofs arrived"
+    # the reversed update is too long for its own group. Its direction can still pass: among three, its own numbers are part of the median.
+    assert not records[4]["zk"]["size_ok"] and not records[4]["included"]
+    for d, r in records.items():   # the proof's verdicts are the fog gate's
+        if d not in (2, 7):
+            assert (r["zk"]["size_ok"] and r["zk"]["direction_ok"]) == r["gate_passed"], d
+    checked = audit_run(tmp_path / "run", outcome)
+    assert [p["client"] for p in checked["problems"]] == [7], checked["problems"]   # only the proof the server dropped
+    assert checked["zk"]["updates_proved"] == 7 and checked["zk"]["published"]["late"] == []
+    assert checked["rounds"][0]["model"] == "matches"
+    swapped = copy.deepcopy(outcome)   # an audit given another group's contract for a group does not accept it
+    swapped["zk"]["registry"]["A"], swapped["zk"]["registry"]["B"] = swapped["zk"]["registry"]["B"], swapped["zk"]["registry"]["A"]
+    assert any("registry" in p["problem"] for p in audit_run(tmp_path / "run", swapped)["problems"])
+
+
+def test_in_fog_mode_the_size_proofs_use_each_groups_own_bound(tmp_path):
+    from distributed.run import audit_run, launch
+
+    data = _synthetic(tmp_path)
+    outcome = launch(tmp_path / "run", data, defence="fog", rounds=2, batch_size=32, zk=True, zk_mode="chunks", timeout=1500)
+    assert all(r["zk"]["proved"] for r in outcome["records"]) and len(outcome["records"]) == 18
+    checked = audit_run(tmp_path / "run", outcome)
+    assert checked["valid"] and checked["zk"]["updates_proved"] == 18 and checked["zk"]["chunks_verified"] == 108, checked["problems"]

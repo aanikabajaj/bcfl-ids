@@ -92,6 +92,32 @@ def main() -> None:
             verdicts = gate_round(stack, devices, DEFENCES["fog"], cfg.cos_min, cfg.ratio_max)
         wire.send(server, {"type": "group", "devices": devices, "signatures": [signatures[d] for d in devices], "verdicts": [v.to_dict() for v in verdicts]},
                   b"".join(updates[d] for d in devices))
+        if welcome.get("zk") and devices:
+            relay_proofs(server, links, header["round"])
+
+
+def relay_proofs(server: socket.socket, links: dict[int, socket.socket], round_no: int) -> None:
+    """The zero-knowledge step: pass the server's bounds on to the devices and their signed proofs back. The fog node checks nothing
+    here and cannot forge a proof submission; a dropped one shows against the device's own published copy."""
+    first, payload = wire.recv(server)
+    expect = first["expect"]
+    messages = [(first, payload), *(wire.recv(server) for _ in expect[1:])]
+    for header, data in messages:
+        device = header["to"]
+        if device in links:
+            try:
+                wire.send(links[device], header, data)
+            except wire.Closed:
+                links.pop(device).close()
+    for device in expect:   # one answer each, in this order, so the server knows whose it is
+        reply, data = {"type": "lost", "round": round_no}, b""
+        if device in links:
+            try:
+                reply, data = wire.recv(links[device])
+            except wire.Closed as exc:
+                print(f"fog: round {round_no}: device {device} sent no proofs: {exc}", flush=True)
+                links.pop(device).close()
+        wire.send(server, reply, data)
 
 
 if __name__ == "__main__":

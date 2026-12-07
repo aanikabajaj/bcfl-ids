@@ -52,8 +52,6 @@ def main() -> None:
     cfg = SimConfig(defence=args.defence, rounds=args.rounds, seed=args.seed, batch_size=args.batch_size)
     if args.zk_enforce != "off" and not args.zk:
         raise SystemExit("server: --zk-enforce needs --zk")
-    if args.zk and args.defence == "fog":
-        raise SystemExit("server: the zero-knowledge step is only built for devices that talk to the server directly")
     if args.zk and not zk.available(zk.LAYOUTS[args.zk_mode]):
         raise SystemExit("server: the zero-knowledge tools are not built (zk/scripts/build.ps1)")
     defence = DEFENCES[cfg.defence]
@@ -101,7 +99,11 @@ def main() -> None:
             except wire.Closed:
                 del links[name]
 
-    registry = (zk.AlignRegistry if zk.LAYOUTS[args.zk_mode].aligned else zk.NormProofRegistry)(ledger, zk.LAYOUTS[args.zk_mode]) if args.zk and args.zk_chain else None
+    # With fog nodes, every group has its own step, bounds and reference, as its gate does, and so its own copy of the contract.
+    registries = {}
+    if args.zk and args.zk_chain:
+        kind = zk.AlignRegistry if zk.LAYOUTS[args.zk_mode].aligned else zk.NormProofRegistry
+        registries = {g: kind(ledger, zk.LAYOUTS[args.zk_mode]) for g in (sorted(FOG_GROUPS) if defence.fog else [""])}
     receipts_at = None
     if args.zk and args.zk_receipts:
         if not args.chain:
@@ -170,12 +172,27 @@ def main() -> None:
         proofs: dict[int, dict] = {}
         if args.zk:
             zk_ratio = args.zk_ratio if args.zk_ratio is not None else cfg.ratio_max ** 2
-            if zk.LAYOUTS[args.zk_mode].aligned:
-                proofs, totals = zkphase.run_align(links, present, stack.numpy(), round_no, zk_ratio, cfg.cos_min, store, registry, (ledger.domain, addresses), liars)
+
+            def zk_step(talk: dict, members: list[int], rows: np.ndarray, registry):
+                if zk.LAYOUTS[args.zk_mode].aligned:
+                    return zkphase.run_align(talk, members, rows, round_no, zk_ratio, cfg.cos_min, store, registry, (ledger.domain, addresses), liars, defence.fog)
+                return zkphase.run(talk, members, rows, round_no, zk_ratio, store, registry, zk.LAYOUTS[args.zk_mode], (ledger.domain, addresses), liars, defence.fog)
+
+            if defence.fog:
+                by_group = {}
+                for name in sorted(FOG_GROUPS):
+                    members = [d for d in present if FOG_OF[d] == name]
+                    if members:
+                        talk = {d: links[name] for d in members if name in links}
+                        fields, by_group[name] = zk_step(talk, members, stack.numpy()[[present.index(d) for d in members]], registries.get(name))
+                        proofs.update(fields)
+                zk_rounds.append({"round": round_no, "groups": by_group})
+                proved, there = (sum(t[k] for t in by_group.values()) for k in ("devices_proved", "devices_present"))
             else:
-                proofs, totals = zkphase.run(links, present, stack.numpy(), round_no, zk_ratio, store, registry, zk.LAYOUTS[args.zk_mode], (ledger.domain, addresses), liars)
-            zk_rounds.append({"round": round_no, **totals})
-            print(f"server: round {round_no}: {totals['devices_proved']} of {totals['devices_present']} updates proved within the bounds", flush=True)
+                proofs, totals = zk_step(links, present, stack.numpy(), registries.get(""))
+                zk_rounds.append({"round": round_no, **totals})
+                proved, there = totals["devices_proved"], totals["devices_present"]
+            print(f"server: round {round_no}: {proved} of {there} updates proved within the bounds", flush=True)
 
         keep = []
         for i, d in enumerate(present):
@@ -217,7 +234,7 @@ def main() -> None:
         # Kept for the in-memory ledger only. With a chain, the auditor reads the contract itself.
         "ledger": None if chain else {"entries": ledger.entries, "models": ledger.models, "scale": ledger.scale, "device_keys": ledger.device_keys},
         "ipfs": store.status(),
-        "domain": ledger.domain, "zk": {"rounds": zk_rounds, "registry": registry.address if registry else None, "gas": registry.gas if registry else 0, "layout": args.zk_mode, "enforce": args.zk_enforce, "keys": zk.key_id(zk.LAYOUTS[args.zk_mode].verify_key), "receipts": receipts_at["address"] if receipts_at else None} if args.zk else None,
+        "domain": ledger.domain, "zk": {"rounds": zk_rounds, "registry": ({g: r.address for g, r in registries.items()} if defence.fog else registries[""].address) if registries else None, "gas": sum(r.gas for r in registries.values()), "layout": args.zk_mode, "enforce": args.zk_enforce, "keys": zk.key_id(zk.LAYOUTS[args.zk_mode].verify_key), "receipts": receipts_at["address"] if receipts_at else None} if args.zk else None,
     }
     (args.run_dir / "outcome.json").write_text(json.dumps(outcome))
     (args.run_dir / "final_weights.bin").write_bytes(update_bytes(w))

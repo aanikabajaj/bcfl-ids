@@ -88,6 +88,22 @@ def _keys_for(outcome: dict, allow_test_keys: bool):
     return zk.audit_layout(layout, outcome["zk"].get("keys"), allow_test_keys)
 
 
+def _fog_groups(outcome: dict):
+    """A fog run as one smaller run per fog group: the group's records, its own step, bounds and reference, and its own contract."""
+    for name in sorted(FOG_GROUPS):
+        records = [r for r in outcome["records"] if FOG_OF[r["client"]] == name]
+        rounds = [{"round": x["round"], **x["groups"][name]} for x in outcome["zk"]["rounds"] if name in x["groups"]]
+        registry = (outcome["zk"]["registry"] or {}).get(name)
+        yield {**outcome, "records": records, "zk": {**outcome["zk"], "rounds": rounds, "registry": registry}}
+
+
+def _joined(parts: list[dict], outcome: dict) -> dict:
+    out = {k: sum((p[k] for p in parts), [] if isinstance(parts[0][k], list) else 0) for k in parts[0] if k not in ("registry", "registry_gas")}
+    if "registry" in parts[0]:
+        out["registry"], out["registry_gas"] = outcome["zk"]["registry"], outcome["zk"]["gas"]
+    return out
+
+
 def audit_run(run_dir: Path, outcome: dict, allow_test_keys: bool = False) -> dict:
     """Everything an outsider can check: the records against the ledger, and every decision against the stored files."""
     published = {json.loads(f.read_text())["device"]: json.loads(f.read_text())["address"] for f in (run_dir / "published").glob("*.json")}
@@ -112,7 +128,8 @@ def audit_run(run_dir: Path, outcome: dict, allow_test_keys: bool = False) -> di
     result["records_match_ledger"] = audit(outcome["records"], entries)["valid"]
     if outcome.get("zk"):
         layout, key_set, key_problem = _keys_for(outcome, allow_test_keys)
-        result["zk"] = audit_zk(run_dir, outcome, store, ledger if outcome["chain"] else None, layout)
+        parts = list(_fog_groups(outcome)) if config["defence"] == "fog" else [outcome]
+        result["zk"] = _joined([audit_zk(run_dir, part, store, ledger if outcome["chain"] else None, layout) for part in parts], outcome)
         result["zk"]["key_set"] = key_set
         if key_problem:
             result["zk"]["problems"].insert(0, {"round": 0, "client": 0, "problem": key_problem})
@@ -120,7 +137,7 @@ def audit_run(run_dir: Path, outcome: dict, allow_test_keys: bool = False) -> di
             result["problems"] += [{"round": p["round"], "client": p["client"], "problem": "zero-knowledge: " + p["problem"]} for p in result["zk"]["problems"]]
             result["valid"] = False
     if outcome.get("zk"):
-        result["zk"]["published"] = audit_published(run_dir, outcome, store, published, layout)
+        result["zk"]["published"] = _joined([audit_published(run_dir, part, store, published, layout) for part in parts], outcome)
         for p in result["zk"]["published"]["problems"]:
             result["problems"].append({"round": p["round"], "client": p["client"], "problem": "zero-knowledge: " + p["problem"]})
             result["valid"] = False
