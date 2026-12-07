@@ -196,6 +196,21 @@ def test_enforcement_modes_decide_from_the_record_alone():
     assert zk.admits("rules", both)[1] == "outside the size and direction rule" and zk.admits("rules", wrong_way)[1] == "outside the direction rule"
 
 
+def test_a_saved_run_is_checked_with_its_own_key_and_the_old_test_keys_only_when_allowed():
+    test_key, public_key = zk.KEYS / "test" / "align.json", zk.KEYS / "public" / "align.json"
+    assert zk.key_id(test_key) != zk.key_id(public_key)
+    layout, name, problem = zk.audit_layout(zk.ALIGN, zk.key_id(public_key))
+    assert zk.key_id(layout.verify_key) == zk.key_id(public_key) and name == "public" and not problem
+    # a run that names the test key (a server could, to forge proofs) is refused unless the auditor asks for it
+    layout, name, problem = zk.audit_layout(zk.ALIGN, zk.key_id(test_key))
+    assert layout.verify_key == zk.ALIGN.verify_key and name == "test" and "only accepted when asked for" in problem
+    assert zk.audit_layout(zk.ALIGN, zk.key_id(test_key), allow_test_keys=True)[0].verify_key == test_key
+    # a run from before keys were named
+    assert zk.audit_layout(zk.ALIGN, None)[0].verify_key == zk.ALIGN.verify_key
+    assert zk.audit_layout(zk.ALIGN, None, allow_test_keys=True)[0].verify_key == test_key
+    assert "not among the kept keys" in zk.audit_layout(zk.ALIGN, "0" * 64)[2]
+
+
 def _synthetic(tmp_path):
     arrays = {}
     rng = np.random.default_rng(3)

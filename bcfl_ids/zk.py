@@ -7,10 +7,11 @@ update can recompute (`commit`). Optional: needs the compiler's output in zk/bui
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -54,6 +55,29 @@ SINGLE = Layout("single", UPDATE_SIZE, BUILD / f"n{UPDATE_SIZE}" / "main_js" / "
 ALIGN = Layout("align", None, BUILD / "align4000" / "main_js" / "main.wasm", BUILD / "align4000" / "key.zkey", BUILD / "align4000" / "vkey.json",
               BUILD / "commit4000" / "commit_only_js" / "commit_only.wasm", "AlignVerifier", "AlignNormVerifier", aligned=True)
 LAYOUTS = {CHUNKED.name: CHUNKED, SINGLE.name: SINGLE, ALIGN.name: ALIGN}
+
+
+KEYS = ZK_DIR / "keys"   # verification keys kept so that saved runs stay checkable after a rebuild: keys/<set>/<layout>.json
+
+
+def key_id(path: Path) -> str:
+    """Names a verification key by its content, whatever the file's layout on disk."""
+    return hashlib.sha256(json.dumps(json.loads(path.read_text()), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def audit_layout(layout: Layout, wanted: str | None, allow_test_keys: bool = False) -> tuple[Layout, str, str]:
+    """(the layout with the verification key to check a saved run with, the key set's name, a problem or ""). `wanted` is the key id the
+    run recorded; None for a run made before runs recorded it, which used the test keys. The old test keys are only used when the caller
+    allows it: whoever made them could forge proofs, so a server must not be able to choose them for itself."""
+    if wanted is None and not allow_test_keys:
+        return layout, "current", ""
+    candidates = [("test", KEYS / "test" / f"{layout.name}.json"), *((d.name, d / f"{layout.name}.json") for d in sorted(KEYS.glob("*")) if d.name != "test"), ("current", layout.verify_key)]
+    for name, path in candidates:
+        if path.exists() and (name == "test" if wanted is None else key_id(path) == wanted):
+            if name == "test" and not allow_test_keys:
+                return layout, "test", "the run's proofs were made with the old single-contributor test keys, which are only accepted when asked for"
+            return replace(layout, verify_key=path), name, ""
+    return layout, "current", "the verification key this run names is not among the kept keys"
 
 
 def available(layout: Layout = CHUNKED) -> bool:

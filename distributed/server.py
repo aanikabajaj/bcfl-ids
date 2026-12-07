@@ -217,7 +217,7 @@ def main() -> None:
         # Kept for the in-memory ledger only. With a chain, the auditor reads the contract itself.
         "ledger": None if chain else {"entries": ledger.entries, "models": ledger.models, "scale": ledger.scale, "device_keys": ledger.device_keys},
         "ipfs": store.status(),
-        "domain": ledger.domain, "zk": {"rounds": zk_rounds, "registry": registry.address if registry else None, "gas": registry.gas if registry else 0, "layout": args.zk_mode, "enforce": args.zk_enforce, "receipts": receipts_at["address"] if receipts_at else None} if args.zk else None,
+        "domain": ledger.domain, "zk": {"rounds": zk_rounds, "registry": registry.address if registry else None, "gas": registry.gas if registry else 0, "layout": args.zk_mode, "enforce": args.zk_enforce, "keys": zk.key_id(zk.LAYOUTS[args.zk_mode].verify_key), "receipts": receipts_at["address"] if receipts_at else None} if args.zk else None,
     }
     (args.run_dir / "outcome.json").write_text(json.dumps(outcome))
     (args.run_dir / "final_weights.bin").write_bytes(update_bytes(w))

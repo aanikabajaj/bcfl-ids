@@ -11,12 +11,25 @@ so the sum of squares cannot wrap around the field. `zk/circuits/norm_bound.circ
 
 ## Results (a real update from the demonstration data)
 
+This first table was measured with the earlier test keys. The figures for the current keys follow it.
+
 | Numbers | Constraints | Prove | Peak memory | Verify | Proof | Setup key |
 |---|---|---|---|---|---|---|
 | 1,000 | 29,597 | 1.9 s | 1.1 GB | 0.6 s | 805 bytes | 13 MB |
 | 4,000 | 113,993 | 3.8 s | 2.0 GB | 0.8 s | 807 bytes | 52 MB |
 | **23,819, six chunks of up to 4,000** | 6 circuits | **20 s for all six, including witnesses and verification** | **2.0 GB** | 0.4 to 0.5 s each | 4,838 bytes in all | 52 MB |
 | **23,819, one proof (the whole update)** | 675,971 | **17.3 s** (witness 0.8 s) | **1.8 GB** | 0.5 s | 803 bytes | 326 MB |
+
+**With the current keys** (one proof each, a random update of normal values; proof size is the JSON of the proof with its public numbers,
+so it is not comparable with the column above; peak memory and the 1,000-number circuit were not re-measured):
+
+| Circuit | Prove | Verify | Proof and public numbers | Proving key |
+|---|---|---|---|---|
+| size, 4,000-number chunk | 2.3 s | 0.30 s | 865 bytes | 52 MB |
+| size, all 23,819 numbers | 16.0 s | 0.35 s | 865 bytes | 326 MB |
+| size and direction, 4,000-number chunk | 4.5 s | 0.33 s | 981 bytes | 106 MB |
+
+The times for building the setup below are from the earlier test setup; the current keys start from a downloaded public file instead.
 
 The single full-size proof needs a setup file of size 2^20. Building it takes about 37 minutes, and the step that makes it usable
 ("prepare phase 2") takes **1 h 50 min** on this laptop (all cores). The key for the full circuit then takes 90 s plus 65 s for the
@@ -46,8 +59,8 @@ commitment changed.
   stricter claim than one bound on the whole update.
 - **The commitment is Poseidon, not the SHA-256 used on the ledger.** To tie a proof to the stored update, whoever sees the update must
   recompute the Poseidon commitment from it and compare. This is not built.
-- **The setup file here is for testing only.** It was made on this laptop by one contributor (the author of the test). A real system needs a
-  public ceremony, for example a published file of about 1 GB, which was not downloaded.
+- **The setup used for the measurements in this first test was for testing only**, made on this laptop by one contributor. The keys have
+  since been rebuilt from a public ceremony's file; see "The setup" below.
 - Done afterwards (see the next section): an on-chain verifier, the link to the stored update, and a run inside the separate-programs system. Still not done: the gate's own relative test (norm against the median) as one proof, and the live system, Flower and fog.
 - `npm audit` reports 3 high-severity warnings in a dependency of snarkjs (a crash on crafted input); the tool only reads local files here.
 
@@ -80,18 +93,18 @@ describes `single` and `chunks`; `align` has its own section.
 
 Measured with the **single proof** (9 devices, two provers at a time, attackers 1, 4 and 7 sending reversed updates, 2 rounds, chain and
 IPFS): the 6 honest device-rounds were proved, the 6 attacker device-rounds could not be, the contract verified all 12 proofs, the
-re-check and the outsider audit passed, and the whole run took 418 s. Registry gas was **3.83 million for 12 proofs, 319,000 each**, so
-a device-round costs 319,000 gas instead of the 1.55 million of six chunk proofs. A one-round test with the same attackers takes about 5.5
-minutes either way (chunks: 323 s, single: 327 s), because the time is dominated by training, startup and the provers waiting for each other.
+re-check and the outsider audit passed, and the whole run took 381 s. Registry gas was **3.83 million for 12 proofs, 319,000 each**, so
+a device-round costs 319,000 gas instead of the 1.55 million of six chunk proofs. The same two rounds with chunks took 377 s, so the two
+layouts take about as long.
 Honest devices stayed within the bound in the second round at the default ratio.
 
-**Eight rounds** (demo data, 9 devices, attackers 1, 4 and 7 sending reversed updates, single proof, no chain; 1,763 s): all 48 honest
+**Eight rounds** (demo data, 9 devices, attackers 1, 4 and 7 sending reversed updates, single proof, no chain; 1,398 s): all 48 honest
 device-rounds were proved and all 24 attacker device-rounds could not be. The honest devices' squared length never exceeded 1.16 times
 the median's (largest over all rounds), against a bound of 4.0; the attackers' was at least 5.09. So at ratio 4 there was a clear gap on
 this data and these attacks. This is the size proof alone: an attack that keeps its size passes it, which is what `--zk-mode align` below addresses. The bound is the gate's own
 rule, so a data set with more spread between devices is a matter of the gate's calibration.
 
-Earlier measurement, chunk layout (`--zk-mode chunks`):Measured (9 devices, two provers at a time): about 130 s per round for the proofs, against a few seconds without. With attackers 1, 4, 7
+Chunk layout (`--zk-mode chunks`; 9 devices, two provers at a time, 2 rounds, chain and IPFS, 377 s). With attackers 1, 4, 7
 sending reversed updates, they could not prove their updates, the other six did, and the contract verified 72 chunk proofs for
 **18.6 million gas in all**, about 258,000 per proof, 1.55 million per device and round. A single proof checks on chain for 319,000 gas.
 
@@ -107,7 +120,7 @@ sending reversed updates, they could not prove their updates, the other six did,
 - Only the direct (`proposed`) mode; not fog, not the live system or the Flower run.
 - The single proof is built for **exactly this model's 23,819 numbers** (a test checks it against the detector). A different model
   needs a new circuit, key and verifier. The verifier contract is `SingleNormVerifier` (the same `NormProofRegistry` serves both layouts).
-- The setup file and the verification key in `NormVerifier.sol` are from a **single-contributor test setup**. Rebuilding the key means
+- The setup is **only partly trusted** (see "The setup" below). Rebuilding a key means
   exporting the verifier and the test fixture again (`zk/scripts/build.ps1`, `make_fixture.py`). The verifier is generated by snarkjs under GPL-3.0.
 - 16-bit rounding with clipping: the proof is about the rounded, clipped update.
 
@@ -132,11 +145,11 @@ file (about 1.4 million constraints), several hours to prepare, and was not buil
 Contract `AlignProofRegistry` (verifier `AlignVerifier`): the oracle sets the round's reference commitments, bound and cosine threshold once;
 `recordProofs` verifies every chunk proof, checks each one was made against that reference, adds up the numbers and stores the two verdicts.
 
-Measured: circuit 231,849 constraints per 4,000-number chunk; a chunk proof takes about 5 s; setup file 2^18 (about 25 minutes on this laptop)
-and keys (45 s); on chain about 400,000 gas per chunk proof in a one-chunk test, and 45.1 million gas for 27 device-rounds of 6 chunks in the
+Measured: circuit 231,849 constraints per 4,000-number chunk; a chunk proof takes about 4.5 s; the earlier test setup took about 25 minutes for
+its 2^18 file and 45 s for the keys; on chain about 400,000 gas per chunk proof in a one-chunk test, and 45.1 million gas for 27 device-rounds of 6 chunks in the
 real run (about 1.67 million per device-round).
 
-**Real run** (demo data, 9 devices, devices 1, 4 and 7 flipping labels, 3 rounds, chain and IPFS, 850 s): all 27 device-rounds were proved and
+**Real run** (demo data, 9 devices, devices 1, 4 and 7 flipping labels, 3 rounds, chain and IPFS, 1,091 s; an earlier run of the same kind took 850 s): all 27 device-rounds were proved and
 162 chunk proofs verified on chain. The proof's verdict (size and direction) equalled the gate's verdict in **all 27 device-rounds**, and the
 cosine computed from the proof's numbers matched the gate's cosine to three decimals. None of the 18 honest device-rounds was flagged. In
 round 2 the three attackers kept a normal size (norm ratio 1.15 to 1.34) and pointed the wrong way (cosine 0.00 to 0.06): a size proof alone
@@ -145,9 +158,29 @@ In round 1 the attackers were within both rules, as the gate also found. The re-
 
 Limits of `align`: it is evidence, not a gate (an update that fails a rule is recorded as outside the rules and still goes through the
 gate as before); the cosine is computed on rounded 16-bit integers (it agreed with the gate's to three decimals here); the reference is the
-server's, committed on chain, and the audit recomputes it from the stored updates; the setup is a single-contributor test setup; direct mode
+server's, committed on chain, and the audit recomputes it from the stored updates; the setup is only partly trusted (below); direct mode
 only. Gate verdicts also include reputation and probation, which the proof does not.
 
+
+## The setup
+
+Groth16 needs two setup steps. Whoever knows the secrets of a step could make proofs of false statements.
+
+1. **Shared step (powers of tau): now from a public ceremony.** All three keys were rebuilt from `powersOfTau28_hez_final_20.ptau`
+   (1,208,042,648 bytes, from `circom.info`, the address in the snarkjs README, which describes the files as having 54 contributions and a
+   beacon). The downloaded file's blake2b hash equals the one published there. It is safe if any one contributor discarded their secret.
+2. **Per-circuit step: still one contributor.** Each of the three keys has a single contribution made on this laptop, so the person who
+   built them could in principle have kept the secret. `snarkjs zkey verify` accepts each key against its circuit and the public file,
+   which shows it was derived correctly, not that the secret was destroyed. Removing this trust needs further contributions by
+   independent people (`snarkjs zkey contribute`), then new verifier contracts.
+
+Build with `zk/scripts/build.ps1 -Ptau <file>`. The circuits are unchanged. The run times, gas and F1 figures in this document are from runs
+with the current keys; where a figure was not re-measured, the text says it is from the earlier test setup.
+
+**Runs made before the change** can still be checked. The verification keys of both sets are in `zk/keys/`, each new run records which key it
+used, and `python -m distributed.run --recheck --run-dir <dir> --allow-test-keys` checks an older run with the old ones. They are accepted
+only when the auditor asks for it, because their setup was made on one laptop. A run that used a chain also needs that chain to still be
+there.
 
 ## Optional enforcement (`--zk-enforce`)
 
@@ -161,7 +194,7 @@ for `align` the record carries the two verdicts.
 - The outsider audit derives the same set of left-out updates from the records (whose numbers it recomputes from the stored updates),
   rebuilds the aggregation with them removed, and compares the result with the anchored model. An audit that is not told about the
   enforcement does not get the recorded model; a record that says an unadmitted update was aggregated is flagged.
-- **Real run** (`--zk-mode align --zk-enforce rules`, demo data, devices 1, 4 and 7 flipping labels, 3 rounds, chain and IPFS, 819 s): the five
+- **Real run** (`--zk-mode align --zk-enforce rules --zk-receipts`, demo data, devices 1, 4 and 7 flipping labels, 3 rounds, chain and IPFS, 1,067 s): the five
   device-rounds that broke a rule (three on direction in round 2, two on size in round 3) were left out, the audit rebuilt the aggregation
   with them removed and the model matched, and the macro F1 was 0.626, the same as the run without enforcement, because here the gate had
   already refused the same updates.
@@ -185,7 +218,7 @@ way, because the devices trained from the model the server sent; the corrected m
 
 A test on a local chain has the server lie about one device while another posts its receipt late: only the first is flagged and put back,
 and the corrected model equals the aggregation with it included. **Real run** (demo data, label flipping by devices 1, 4 and 7, 3 rounds,
-chain, IPFS, on-chain proof checks, receipts, `align`, `rules`; 1,108 s): all 27 receipts came before their records, the audit was valid,
+chain, IPFS, on-chain proof checks, receipts, `align`, `rules`; 1,067 s): all 27 receipts came before their records, the audit was valid,
 nothing was dropped or late, the same five device-rounds were left out and the macro F1 was 0.626, as without receipts.
 
 **What remains:** without `--zk-receipts` the copy carries no time. A device whose copy never reaches the auditor has no case. The posts
@@ -196,6 +229,6 @@ chain itself could delay a post.
 
 Where the server runs the gate, the proof's verdicts equal the gate's, so `rules` leaves out nothing more. The server can now also run
 without one (`--defence fedavg`, `median`, `trimmed`, `multikrum`). **Real run** (demo data, devices 1, 4 and 7 flipping signs, 3 rounds,
-in-memory ledger, `--zk-mode align`): macro F1 **0.010** with the proofs as evidence only (1,475 s) and **0.649** with `--zk-enforce rules`
-(1,608 s). The enforced run left out the nine attacker device-rounds and none of the 18 honest ones. This shows that the proof rules can
+in-memory ledger, `--zk-mode align`): macro F1 **0.010** with the proofs as evidence only (1,078 s) and **0.649** with `--zk-enforce rules`
+(1,012 s). The enforced run left out the nine attacker device-rounds and none of the 18 honest ones. This shows that the proof rules can
 stand in for the gate with a checkable verdict; it is not a stronger rule than the gate, and what passes the gate passes it.

@@ -7,7 +7,10 @@
 # takes about 3 minutes. Running this into the default folder replaces a proving key only when -Force is given for the single layout
 # (the chunk key is always rebuilt); after a new key, blockchain/contracts/NormVerifier.sol or SingleNormVerifier.sol and the fixtures in
 # blockchain/test/fixtures must be made again (see make_fixture.py).
-param([string]$OutDir = "zk\build", [switch]$SkipSingle, [switch]$SkipChunks, [switch]$SkipAlign, [switch]$Force)
+# -Ptau <file> uses that prepared setup file for every layout (for example a public ceremony's, powersOfTau28_hez_final_20.ptau from the
+# snarkjs README; check its published blake2b hash first) instead of making test ones here. The second, per-circuit step stays one local
+# contribution either way.
+param([string]$OutDir = "zk\build", [switch]$SkipSingle, [switch]$SkipChunks, [switch]$SkipAlign, [switch]$Force, [string]$Ptau = "")
 $ErrorActionPreference = "Stop"
 $root = Split-Path (Split-Path $PSScriptRoot)
 Set-Location $root
@@ -15,6 +18,11 @@ $snark = "zk\node_modules\snarkjs\build\cli.cjs"
 $circom = "tools\circom\circom.exe"
 
 function Ensure-Ptau([int]$power) {
+    if ($Ptau) {
+        node zk\scripts\check_ptau.cjs $Ptau | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "$Ptau is not a complete prepared setup file" }
+        return $Ptau
+    }
     $final = "zk\build\pot$power`_final.ptau"   # the setup file is shared, whatever the output folder
     if (-not (Test-Path $final)) {
         New-Item -ItemType Directory -Force zk\build | Out-Null

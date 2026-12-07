@@ -81,7 +81,14 @@ def launch(run_dir: Path, data: Path, defence="proposed", rounds=5, seed=1, batc
     return json.loads((run_dir / "outcome.json").read_text())
 
 
-def audit_run(run_dir: Path, outcome: dict) -> dict:
+def _keys_for(outcome: dict, allow_test_keys: bool):
+    from bcfl_ids import zk
+
+    layout = zk.LAYOUTS[outcome["zk"].get("layout", "chunks")]
+    return zk.audit_layout(layout, outcome["zk"].get("keys"), allow_test_keys)
+
+
+def audit_run(run_dir: Path, outcome: dict, allow_test_keys: bool = False) -> dict:
     """Everything an outsider can check: the records against the ledger, and every decision against the stored files."""
     published = {json.loads(f.read_text())["device"]: json.loads(f.read_text())["address"] for f in (run_dir / "published").glob("*.json")}
     config = outcome["config"]
@@ -104,12 +111,16 @@ def audit_run(run_dir: Path, outcome: dict) -> dict:
     result = recheck_run(config, entries, models, sizes, store, scale, keys, published, also_excluded=excluded)
     result["records_match_ledger"] = audit(outcome["records"], entries)["valid"]
     if outcome.get("zk"):
-        result["zk"] = audit_zk(run_dir, outcome, store, ledger if outcome["chain"] else None)
+        layout, key_set, key_problem = _keys_for(outcome, allow_test_keys)
+        result["zk"] = audit_zk(run_dir, outcome, store, ledger if outcome["chain"] else None, layout)
+        result["zk"]["key_set"] = key_set
+        if key_problem:
+            result["zk"]["problems"].insert(0, {"round": 0, "client": 0, "problem": key_problem})
         if result["zk"]["problems"]:
             result["problems"] += [{"round": p["round"], "client": p["client"], "problem": "zero-knowledge: " + p["problem"]} for p in result["zk"]["problems"]]
             result["valid"] = False
     if outcome.get("zk"):
-        result["zk"]["published"] = audit_published(run_dir, outcome, store, published)
+        result["zk"]["published"] = audit_published(run_dir, outcome, store, published, layout)
         for p in result["zk"]["published"]["problems"]:
             result["problems"].append({"round": p["round"], "client": p["client"], "problem": "zero-knowledge: " + p["problem"]})
             result["valid"] = False
@@ -123,7 +134,7 @@ def audit_run(run_dir: Path, outcome: dict) -> dict:
     return result
 
 
-def audit_zk(run_dir: Path, outcome: dict, store, ledger) -> dict:
+def audit_zk(run_dir: Path, outcome: dict, store, ledger, layout=None) -> dict:
     """What an outsider can check about the size proofs: they verify, they are for the update on the ledger, and the chain agrees."""
     import numpy as np
 
@@ -131,8 +142,8 @@ def audit_zk(run_dir: Path, outcome: dict, store, ledger) -> dict:
     from bcfl_ids.storage import cid_from_hash
 
     if outcome["zk"].get("layout") == "align":
-        return audit_align(outcome, store, ledger)
-    layout = zk.LAYOUTS[outcome["zk"].get("layout", "chunks")]
+        return audit_align(outcome, store, ledger, layout)
+    layout = layout or zk.LAYOUTS[outcome["zk"].get("layout", "chunks")]
     registry = zk.NormProofRegistry.attach(ledger, outcome["zk"]["registry"]) if ledger is not None and outcome["zk"]["registry"] else None
     problems, proofs, checked, unproven = [], [], [], []
     for rec in outcome["records"]:
@@ -172,7 +183,7 @@ def audit_zk(run_dir: Path, outcome: dict, store, ledger) -> dict:
             "registry_gas": outcome["zk"]["gas"], "problems": problems}
 
 
-def audit_published(run_dir: Path, outcome: dict, store, addresses: dict) -> dict:
+def audit_published(run_dir: Path, outcome: dict, store, addresses: dict, layout=None) -> dict:
     """The devices' own copies of their signed proof submissions (taken from the devices, not from the server). For every update that the
     server's record says has no valid proof: if the device published a submission that is signed by it and checks out against the update
     on the ledger, the server's record is wrong (it dropped the proof, or the device published it afterwards: nothing here shows when)."""
@@ -182,7 +193,7 @@ def audit_published(run_dir: Path, outcome: dict, store, addresses: dict) -> dic
     from bcfl_ids.signing import KIND_PROOF, signed_by
     from bcfl_ids.storage import cid_from_hash
 
-    layout = zk.LAYOUTS[outcome["zk"].get("layout", "chunks")]
+    layout = layout or zk.LAYOUTS[outcome["zk"].get("layout", "chunks")]
     rounds = {r["round"]: r for r in outcome["zk"]["rounds"]}
     domain = outcome.get("domain") or (outcome["chain"] or {}).get("address")
     problems, genuine, valid = [], 0, 0
@@ -291,7 +302,7 @@ def rebuild_rounds(run_dir: Path, outcome: dict, store, dropped: list[dict]) -> 
     return out
 
 
-def audit_align(outcome: dict, store, ledger) -> dict:
+def audit_align(outcome: dict, store, ledger, layout=None) -> dict:
     """The aligned layout, from outside: the proofs verify; the numbers in them are those of the update on the ledger against the round's
     reference, which is recomputed from the stored updates; the size and direction verdicts follow from the numbers; the contract agrees."""
     import numpy as np
@@ -299,8 +310,8 @@ def audit_align(outcome: dict, store, ledger) -> dict:
     from bcfl_ids import zk
     from bcfl_ids.storage import cid_from_hash
 
-    layout = zk.ALIGN
-    registry = zk.AlignRegistry.attach(ledger, outcome["zk"]["registry"]) if ledger is not None and outcome["zk"]["registry"] else None
+    layout = layout or zk.ALIGN
+    registry =zk.AlignRegistry.attach(ledger, outcome["zk"]["registry"]) if ledger is not None and outcome["zk"]["registry"] else None
     rounds = {r["round"]: r for r in outcome["zk"]["rounds"]}
     by_round: dict = {}
     for rec in outcome["records"]:
@@ -384,8 +395,18 @@ def main() -> None:
     p.add_argument("--zk-ratio", type=float, default=None, help="default: the gate's norm ratio, squared")
     p.add_argument("--zk-enforce", choices=("off", "proof", "rules"), default="off", help="leave out of the aggregation an update with no valid proof (proof), or also one outside the size/direction rules (rules)")
     p.add_argument("--zk-mode", choices=("single", "chunks", "align"), default="single", help="single: one size proof per update; chunks: size proofs of 4,000 numbers each; align: chunk proofs of size AND direction against the round's reference")
+    p.add_argument("--recheck", action="store_true", help="run nothing: audit the saved run in --run-dir again (a chain run needs that chain still running)")
+    p.add_argument("--allow-test-keys", action="store_true", help="with --recheck: check proofs made with the old single-contributor test keys")
     args = p.parse_args()
-    attackers = [int(a) for a in args.attackers.split(",") if a]
+    if args.recheck:
+        outcome = json.loads((args.run_dir / "outcome.json").read_text())
+        checked = audit_run(args.run_dir, outcome, args.allow_test_keys)
+        z = checked.get("zk") or {}
+        print(f"re-check valid: {checked['valid']} | records match the ledger: {checked['records_match_ledger']} | keys: {z.get('key_set', '-')} | chunk proofs verified: {z.get('chunks_verified', 0)}")
+        for problem in checked["problems"][:5]:
+            print("  problem:", problem)
+        return
+    attackers =[int(a) for a in args.attackers.split(",") if a]
     started = time.time()
     outcome = launch(args.run_dir, args.data, args.defence, args.rounds, args.seed, attack=args.attack, attackers=attackers, chain=args.chain, ipfs=args.ipfs,
                       zk=args.zk, zk_chain=args.zk_chain, zk_ratio=args.zk_ratio, zk_mode=args.zk_mode, zk_enforce=args.zk_enforce, zk_receipts=args.zk_receipts, timeout=1800 if args.zk else 300)
