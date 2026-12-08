@@ -79,12 +79,13 @@ def run_client(device: int, address: str = ADDRESS, verify_dir: str | None = Non
 
         def get_properties(self, config):
             if "announce" in config:   # prove the update this client signed for that round
-                from distributed.zkphase import answer
+                from distributed.zkphase import answer, keep_proofs
 
                 announce = json.loads(config["announce"])
                 if key is None or self.signed_update is None or self.signed_update[0] != announce["round"]:
                     return {}
                 reply = answer(self.signed_update[1], announce, config["payload"], key, config["domain"], device, announce.get("prover", "snarkjs"))
+                keep_proofs(published, reply)
                 return {"answer": json.dumps(reply)}
             s = client_stats(client.x_train)
             if key is not None:
@@ -103,7 +104,11 @@ def run_client(device: int, address: str = ADDRESS, verify_dir: str | None = Non
             gen = torch.Generator().manual_seed(1000 * int(config["round"]) + device)
             update = local_train(model, w, self.scaled, self.labels, cfg, gen)
             if key is not None:  # the change itself, so the signed bytes are not altered by adding and subtracting the model
-                signature = key.sign(config["domain"], KIND_UPDATE, int(config["round"]), device, sha256_hex(update_bytes(update)))
+                from distributed.zkphase import keep_update
+
+                digest = sha256_hex(update_bytes(update))
+                signature = key.sign(config["domain"], KIND_UPDATE, int(config["round"]), device, digest)
+                keep_update(published, device, int(config["round"]), digest, signature)
                 self.signed_update = (int(config["round"]), update.numpy().copy())
                 return to_arrays(update), len(self.labels), {"device": device, "signature": signature}
             return to_arrays(w + update), len(self.labels), {"device": device}
@@ -111,7 +116,7 @@ def run_client(device: int, address: str = ADDRESS, verify_dir: str | None = Non
     fl.client.start_client(server_address=address, client=Client().to_client())
 
 
-def run_server(rounds: int, n_clients: int = 9, address: str = ADDRESS, ledger=None, store=None, proofs: dict | None = None) -> dict:
+def run_server(rounds: int, n_clients: int = 9, address: str = ADDRESS, ledger=None, store=None, proofs: dict | None = None, drop: int = 0) -> dict:
     """With a `store`, clients must sign: the run is recorded so that bcfl_ids.reverify can replay it."""
     import flwr as fl
     from flwr.common import FitIns, GetPropertiesIns, ndarrays_to_parameters, parameters_to_ndarrays
@@ -172,6 +177,7 @@ def run_server(rounds: int, n_clients: int = 9, address: str = ADDRESS, ledger=N
 
         def aggregate_fit(self, server_round, results, failures):
             results = sorted(results, key=lambda r: r[1].metrics["device"])
+            results = [r for r in results if int(r[1].metrics["device"]) != drop]   # `drop` is for tests: a server that throws an update away
             if verify:  # an update without its device's signature never reaches the gate
                 signed = []
                 for r in results:
@@ -248,7 +254,7 @@ def run_server(rounds: int, n_clients: int = 9, address: str = ADDRESS, ledger=N
     fl.server.start_server(server_address=address, config=fl.server.ServerConfig(num_rounds=rounds), strategy=TrustStrategy())
     outcome["reputation"] = {d: ledger.reputation(d) for d in sorted(clients)}
     if verify:
-        outcome |= {"config": cfg.to_dict(), "records": records}
+        outcome |= {"config": cfg.to_dict(), "records": records, "domain": ledger.domain}
     if prover is not None:
         outcome["zk"] = prover.summary()
     return outcome
@@ -277,6 +283,9 @@ def check_run(outcome: dict, ledger, store, run_dir: Path, zk_chain: str = "") -
         if problems:
             result["problems"] += [{**p, "problem": "zero-knowledge: " + p["problem"]} for p in problems]
             result["valid"] = False
+    from live.audit import check_copies
+
+    check_copies(result, run_dir, outcome["domain"], ledger.entries, published, store, outcome["records"], proved)
     return result
 
 
@@ -291,6 +300,7 @@ def main() -> None:
     parser.add_argument("--zk-enforce", choices=zk.ENFORCE_MODES, default="off")
     parser.add_argument("--zk-prover", choices=zk.PROVERS, default="snarkjs")
     parser.add_argument("--zk-chain", action="store_true", help="with --zk and --chain: a contract verifies the proofs too")
+    parser.add_argument("--drop", type=int, default=0, help="for tests: the server throws this device's updates away")
     parser.add_argument("--run-dir", type=Path, default=RUNTIME_DIR / "flower")
     args = parser.parse_args()
     address = f"127.0.0.1:{args.port}"
@@ -303,8 +313,11 @@ def main() -> None:
         proofs = {"mode": args.zk, "enforce": args.zk_enforce, "prover": args.zk_prover, "chain_rpc": args.chain if args.zk_chain else ""}
     if args.verify:
         args.run_dir.mkdir(parents=True, exist_ok=True)
+        from distributed.zkphase import clear_copies
+
         for old in args.run_dir.glob("published/*.json"):
             old.unlink()
+        clear_copies(args.run_dir / "published")
         ledger = ChainLedger(args.chain) if args.chain else InMemoryLedger()
         store = UpdateStore(args.run_dir / "store", IpfsClient(DEFAULT_IPFS_API) if args.ipfs else None)
     ctx = mp.get_context("spawn")
@@ -318,12 +331,13 @@ def main() -> None:
     import threading
 
     threading.Thread(target=launch, daemon=True).start()
-    outcome = run_server(args.rounds, address=address, ledger=ledger, store=store, proofs=proofs)
+    outcome = run_server(args.rounds, address=address, ledger=ledger, store=store, proofs=proofs, drop=args.drop)
     print("final:", {k: v for k, v in outcome.items() if k not in ("records", "config", "sizes")})
     if args.verify:
         result = check_run(outcome, ledger, store, args.run_dir, args.chain if args.zk_chain else "")
         print(f"re-check valid: {result['valid']} | records match the ledger: {result['records_match_ledger']} | rounds: {result['rounds_checked']} | scale: {result['scale']} | "
               f"signatures: {result['signatures']} | files: {result['files_checked']} | on IPFS: {store.ipfs_files} | ledger: {ledger.backend}")
+        print(f"devices' own copies: {result['sent']['notes']} updates, {len(result['sent']['dropped'])} not on the ledger")
         if args.zk:
             z = result["zk"]
             print(f"zero knowledge: {z['chunks_verified']} proofs verified, unproven {len(z['unproven'])}, enforcement {args.zk_enforce}")

@@ -308,9 +308,13 @@ def recheck_live(manifest: dict, entries: list[dict], model_hash_of, store, addr
 
 def start_verifying(coord, agents: dict, folder: Path, ipfs: bool, proofs: dict | None = None) -> dict:
     """Give every device its own key and attach a RunAudit to the coordinator. Returns what verify_run needs later."""
+    from distributed.zkphase import clear_copies
+
     keys = {d: DeviceKey() for d in agents}
+    copies = Path(folder) / "published"
+    clear_copies(copies)
     for d, agent in agents.items():
-        agent.key = keys[d]
+        agent.key, agent.copies = keys[d], copies
     store = UpdateStore(Path(folder) / "store", IpfsClient(DEFAULT_IPFS_API) if ipfs else None)
     coord.attach_audit(RunAudit(store, {d: k.address for d, k in keys.items()}))
     chain_rpc = ""
@@ -322,6 +326,28 @@ def start_verifying(coord, agents: dict, folder: Path, ipfs: bool, proofs: dict 
         coord.proofs = coord.audit.proofs = RoundProofs(proofs["mode"], proofs.get("enforce", "off"), store, coord.cfg.ratio_max ** 2, coord.cfg.cos_min,
                                                         registry, proofs.get("prover", "snarkjs"))
     return {"keys": keys, "bundle": coord.bundle, "folder": Path(folder), "zk_chain": chain_rpc}
+
+
+def check_copies(result: dict, folder, domain: str, entries: list[dict], addresses: dict, store, records: list[dict], proved: dict | None) -> None:
+    """The devices' own copies against the ledger and the records: an update or a proof that a device signed and the run does not have is
+    added to the problems. The same two checks as for the separate programs; a copy cannot show when it was written."""
+    from distributed.run import audit_published, audit_sent
+
+    def problem(round_no: int, client: int, text: str) -> None:
+        result["problems"].append({"round": round_no, "client": client, "problem": text})
+        result["valid"] = False
+
+    result["sent"] = audit_sent(Path(folder), {"domain": domain}, entries, addresses)
+    for p in result["sent"]["dropped"]:
+        problem(p["round"], p["client"], "the device signed an update for this round that the ledger does not have: lost, late or thrown away")
+    if proved:
+        from bcfl_ids import zk
+
+        layout = zk.audit_layout(zk.LAYOUTS[proved["layout"]], proved["keys"])[0]
+        found = audit_published(Path(folder), {"records": records, "zk": proved, "domain": domain, "chain": None}, store, addresses, layout)
+        result.setdefault("zk", {})["published"] = found
+        for p in found["problems"]:
+            problem(p["round"], p["client"], "zero-knowledge: " + p["problem"])
 
 
 def verify_run(coord, started: dict) -> dict:
@@ -351,4 +377,6 @@ def verify_run(coord, started: dict) -> dict:
 
         chain = chain_account(started["zk_chain"])
     result = recheck_live(audit.manifest(), entries, read, audit.store, audit.addresses, started["bundle"], rows, keys, chain)
+    check_copies(result, started["folder"], audit.domain, entries, audit.addresses, audit.store,
+                 [rec for r in audit.rounds for rec in r.get("records", [])], audit.manifest().get("zk"))
     return {**result, "ledger_read_from": source, "ipfs_files": audit.store.ipfs_files, "local_files": audit.store.local_files}

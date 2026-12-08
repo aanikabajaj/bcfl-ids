@@ -134,6 +134,7 @@ class Run:
         agent = self._build_agent(d)
         if getattr(self, "keys", None) and d in self.keys:
             agent.key = self.keys[d]   # a restarted agent is the same device
+            agent.copies = self.verifying["folder"] / "published"
         slow = getattr(self.a, "slow_vote", None)
         if slow:
             agent.set_slow_vote(slow[0], int(slow[1]))

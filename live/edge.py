@@ -324,10 +324,16 @@ class EdgeAgent:
         from bcfl_ids.simulator import update_bytes
 
         if self.key is not None and update.device == self.device:
-            update.signature = self.key.sign(domain, KIND_UPDATE, round_no, self.device, sha256_hex(update_bytes(update.delta)))
+            digest = sha256_hex(update_bytes(update.delta))
+            update.signature = self.key.sign(domain, KIND_UPDATE, round_no, self.device, digest)
+            if getattr(self, "copies", None) is not None:
+                from distributed.zkphase import keep_update
+
+                keep_update(self.copies, self.device, round_no, digest, update.signature)
             self.signed_update = (round_no, update.delta.clone())   # what a zero-knowledge proof for this round is about
 
     signed_update = None
+    copies = None   # folder for this device's own copies of what it hands in, which the re-check compares with the ledger
 
     def prove_update(self, announce: dict, payload: bytes, domain: str) -> dict | None:
         """Prove, from the update this device signed, what the coordinator announced (only when proofs are on)."""
@@ -335,7 +341,12 @@ class EdgeAgent:
 
         if self.key is None or self.signed_update is None or self.signed_update[0] != int(announce["round"]):
             return None
-        return answer(self.signed_update[1].numpy(), announce, payload, self.key, domain, self.device, announce.get("prover", "snarkjs"))
+        reply = answer(self.signed_update[1].numpy(), announce, payload, self.key, domain, self.device, announce.get("prover", "snarkjs"))
+        if self.copies is not None:
+            from distributed.zkphase import keep_proofs
+
+            keep_proofs(self.copies, reply)
+        return reply
 
     def sign_report(self, report: dict, domain: str, round_no: int) -> bytes | None:
         """Sign this device's error statistics of a candidate model, which the threshold vote and the safety guard rest on."""

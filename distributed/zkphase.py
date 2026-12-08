@@ -8,6 +8,7 @@ contract, the proofs are also checked on chain.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import numpy as np
 
@@ -94,6 +95,27 @@ def answer(update: np.ndarray, announce: dict, payload: bytes, key, domain: str,
     round_no = int(announce["round"])
     signature = key.sign(domain, KIND_PROOF, round_no, device, zk.submission_hash(results))
     return {"type": "zkproof", "device": device, "round": round_no, "proofs": results, "signature": signature.hex()}
+
+
+def keep_update(folder, device: int, round_no: int, digest: str, signature: bytes) -> None:
+    """A device's own signed note of an update it sends, in the layout `distributed.run.audit_sent` reads."""
+    out = Path(folder) / "updates"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{round_no}_{device}.json").write_text(json.dumps({"device": device, "round": round_no, "hash": digest, "signature": signature.hex()}))
+
+
+def keep_proofs(folder, reply: dict) -> None:
+    """A device's own copy of the proofs it hands in (what `answer` returned), as `distributed.run.audit_published` reads it."""
+    out = Path(folder) / "proofs"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{reply['round']}_{reply['device']}.json").write_text(json.dumps({k: reply[k] for k in ("device", "round", "proofs", "signature")}))
+
+
+def clear_copies(folder) -> None:
+    """Remove the copies of an earlier run kept in the same place."""
+    for kind in ("updates", "proofs"):
+        for old in (Path(folder) / kind).glob("*.json"):
+            old.unlink()
 
 
 class RoundProofs:
