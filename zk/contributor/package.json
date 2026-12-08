@@ -1,0 +1,8 @@
+{
+  "name": "proof-key-contribution",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "snarkjs": "0.7.6"
+  }
+}
