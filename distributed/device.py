@@ -139,6 +139,10 @@ def main() -> None:
         signed_round = round_no
         if args.misbehave == "bad-signature":
             signature = DeviceKey().sign(domain, KIND_UPDATE, round_no, me, sha256_hex(data_bytes))
+        # The device's own note of what it signed, kept where no fog node or server writes: an auditor can tell an update that was dropped
+        # on the way from one that was never sent.
+        (published / "updates").mkdir(exist_ok=True)
+        (published / "updates" / f"{round_no}_{me}.json").write_text(json.dumps({"device": me, "round": round_no, "hash": sha256_hex(data_bytes), "signature": signature.hex()}))
         wire.send(sock, {"type": "update", "device": me, "round": round_no, "signature": signature.hex()}, data_bytes)
         if welcome.get("zk"):
             owed = prove_for_server(sock, update.numpy(), round_no, me, args, welcome["zk"] if isinstance(welcome["zk"], str) else "chunks", key, domain, welcome.get("receipts"))

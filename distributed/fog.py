@@ -27,6 +27,7 @@ def main() -> None:
     p.add_argument("--run-dir", type=Path, required=True)
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--timeout", type=float, default=300)
+    p.add_argument("--drop", default="", help="for tests only: devices (comma-separated) whose updates this fog node throws away")
     args = p.parse_args()
     torch.set_num_threads(args.threads)
 
@@ -83,6 +84,8 @@ def main() -> None:
             except (wire.Closed, KeyError, ValueError) as exc:
                 print(f"fog {args.fog}: round {header['round']}: device {device} left out: {exc}", flush=True)
                 links.pop(device).close()
+                continue
+            if str(device) in args.drop.split(","):
                 continue
             updates[device], signatures[device] = data, reply["signature"]
         devices = sorted(updates)

@@ -49,6 +49,20 @@ def test_a_device_with_a_wrong_signature_or_that_leaves_is_left_out_and_reported
     assert {(p["round"], p["client"]) for p in checked["problems"]} == {(1, 2), (2, 2), (3, 2), (2, 6), (3, 6)}
 
 
+def test_an_update_a_fog_node_throws_away_is_told_apart_from_one_never_sent(data, tmp_path):
+    outcome = launch(tmp_path / "run", data, "fog", rounds=2, batch_size=32, fog_drop=(2,), misbehave={6: "leave-after-1"})
+    assert {(x["round"], x["device"]) for x in outcome["left_out"]} == {(1, 2), (2, 2), (2, 6)}   # the record alone looks the same for both
+    checked = audit_run(tmp_path / "run", outcome)
+    assert not checked["valid"]
+    assert checked["sent"]["dropped"] == [{"round": 1, "client": 2}, {"round": 2, "client": 2}]
+
+
+def test_an_honest_run_has_a_note_for_every_record_and_none_dropped(data, tmp_path):
+    outcome = launch(tmp_path / "run", data, rounds=2, batch_size=32)
+    checked = audit_run(tmp_path / "run", outcome)
+    assert checked["valid"] and checked["sent"] == {"notes": len(outcome["records"]), "dropped": []}
+
+
 def test_the_auditor_uses_the_addresses_devices_published_not_the_servers(data, tmp_path):
     outcome = launch(tmp_path / "run", data, rounds=2, batch_size=32)
     outcome["ledger"]["device_keys"]["4"] = "0x" + "12" * 20  # a server that registered a key of its own for device 4

@@ -43,9 +43,9 @@ def _wait_for(path: Path, proc: subprocess.Popen, seconds: float = 120) -> int:
 
 
 def launch(run_dir: Path, data: Path, defence="proposed", rounds=5, seed=1, batch_size=128, attack="none", attackers=(), chain="", ipfs=False,
-           misbehave: dict[int, str] | None = None, threads=1, timeout=300, zk=False, zk_chain=False, zk_ratio=None, zk_slots=2, zk_mode="single", zk_enforce="off", zk_lie_about=(), zk_receipts=False, zk_prover="snarkjs") -> dict:
+           misbehave: dict[int, str] | None = None, threads=1, timeout=300, zk=False, zk_chain=False, zk_ratio=None, zk_slots=2, zk_mode="single", zk_enforce="off", zk_lie_about=(), zk_receipts=False, zk_prover="snarkjs", fog_drop=()) -> dict:
     run_dir.mkdir(parents=True, exist_ok=True)
-    for old in (*run_dir.glob("*.port"), *run_dir.glob("published/*.json"), *run_dir.glob("published/proofs/*.json"), *run_dir.glob("outcome.json")):
+    for old in (*run_dir.glob("*.port"), *run_dir.glob("published/*.json"), *run_dir.glob("published/proofs/*.json"), *run_dir.glob("published/updates/*.json"), *run_dir.glob("outcome.json")):
         old.unlink()
     common = ["--run-dir", str(run_dir), "--threads", str(threads), "--timeout", str(timeout)]
     procs: dict[str, subprocess.Popen] = {}
@@ -64,7 +64,7 @@ def launch(run_dir: Path, data: Path, defence="proposed", rounds=5, seed=1, batc
         port = _wait_for(run_dir / "server.port", server)
         ports = {d: port for d in DEVICE_IDS}
         if defence == "fog":
-            fogs = {name: start(f"fog_{name}", "fog", "--fog", name, "--server-port", str(port)) for name in FOG_GROUPS}
+            fogs = {name: start(f"fog_{name}", "fog", "--fog", name, "--server-port", str(port), *(["--drop", ",".join(str(d) for d in fog_drop)] if fog_drop else [])) for name in FOG_GROUPS}
             fog_ports = {name: _wait_for(run_dir / f"fog_{name}.port", proc) for name, proc in fogs.items()}
             ports = {d: fog_ports[FOG_OF[d]] for d in DEVICE_IDS}
         for d in DEVICE_IDS:
@@ -126,6 +126,10 @@ def audit_run(run_dir: Path, outcome: dict, allow_test_keys: bool = False) -> di
         excluded = {(r["round"], r["client"]) for r in outcome["records"] if not zk_module.admits(mode, r.get("zk"))[0]}
     result = recheck_run(config, entries, models, sizes, store, scale, keys, published, also_excluded=excluded)
     result["records_match_ledger"] = audit(outcome["records"], entries)["valid"]
+    result["sent"] = audit_sent(run_dir, outcome, entries, published)
+    for p in result["sent"]["dropped"]:
+        result["problems"].append({"round": p["round"], "client": p["client"], "problem": "the device signed an update for this round that the ledger does not have: lost or thrown away on the way (fog node or server)"})
+        result["valid"] = False
     if outcome.get("zk"):
         layout, key_set, key_problem = _keys_for(outcome, allow_test_keys)
         parts = list(_fog_groups(outcome)) if config["defence"] == "fog" else [outcome]
@@ -149,6 +153,28 @@ def audit_run(run_dir: Path, outcome: dict, allow_test_keys: bool = False) -> di
             result["problems"].append({"round": rnd, "client": client, "problem": "zero-knowledge: aggregated although the proofs do not admit it"})
             result["valid"] = False
     return result
+
+
+def audit_sent(run_dir: Path, outcome: dict, entries: list[dict], addresses: dict) -> dict:
+    """The devices' own signed notes of the updates they sent, against the ledger. A missing entry for a note signed by the device was
+    not the device's choice. A note cannot show when it was written: a device could write one afterwards to blame the server."""
+    from bcfl_ids.signing import KIND_UPDATE, signed_by
+
+    recorded = {(e["round"], e["client"]) for e in entries}
+    seen, dropped = 0, []
+    for path in sorted((run_dir / "published" / "updates").glob("*.json")):
+        try:
+            note = json.loads(path.read_text())
+            rnd, device = int(note["round"]), int(note["device"])
+            ok = signed_by(addresses[device], bytes.fromhex(note["signature"]), outcome.get("domain", ""), KIND_UPDATE, rnd, device, note["hash"])
+        except (ValueError, KeyError, TypeError):
+            continue
+        if not ok:
+            continue
+        seen += 1
+        if (rnd, device) not in recorded:
+            dropped.append({"round": rnd, "client": device})
+    return {"notes": seen, "dropped": dropped}
 
 
 def audit_zk(run_dir: Path, outcome: dict, store, ledger, layout=None) -> dict:
@@ -447,6 +473,8 @@ def main() -> None:
     print(f"{args.rounds} rounds in {time.time() - started:.0f} s | macro F1 {final['macro_f1']:.3f} | devices with a rejected update: {rejected or 'none'}")
     print(f"records match the ledger: {checked['records_match_ledger']} | re-check valid: {checked['valid']} | scale: {checked['scale']} | "
           f"signatures: {checked['signatures']} | files: {checked['files_checked']} | stored on IPFS: {outcome['ipfs']['ipfs_files']}")
+    sent = checked["sent"]
+    print(f"devices' own notes of what they sent: {sent['notes']} | sent but not recorded: {[(d['round'], d['client']) for d in sent['dropped']] or 'none'}")
     if checked.get("zk"):
         z = checked["zk"]
         print(f"zero knowledge: {z['chunks_verified']} chunk proofs verified, {z['updates_proved']} updates proved, {len(z['unproven'])} unproven {[(u['round'], u['client']) for u in z['unproven']]}, registry gas {z['registry_gas']:,}")
