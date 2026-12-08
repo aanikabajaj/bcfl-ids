@@ -35,6 +35,8 @@ TICK = 0.1
 ATTACKER_ORDER = [8, 4, 5]   # which devices are compromised, in order, when the page asks for 1, 2 or 3 poisoned agents
 AE_LAB = ARTIFACTS_DIR / "ae_lab"
 REGISTRY_LIVE = ARTIFACTS_DIR / "registry_live"
+PROFILES = ARTIFACTS_DIR / "profiles_lab.json"   # each lab device's usual destinations, from its normal training traffic (experiments_ae.lab_profile)
+NEW_DESTINATION_PACKETS = 3                      # packets to destinations outside the profile, within 5 s, that raise an alert (docs/LOW_RATE_ATTACKS.md)
 PROOF_MODES = {"": None, "evidence": "off", "required": "proof"}   # page choice -> what the proofs may decide
 SAFEGUARD_MODES = ("on", "forced", "off")   # forced: update checks on, drift gate off so rounds run anyway
 
@@ -69,6 +71,7 @@ class LabEngine:
         self.round_seconds = 60.0
         self.rate = 0
         self.extra_rules = False
+        self.new_destinations = False        # alert on destinations a device never used in normal traffic
         self.mistakes = False
         self.verify = False                  # signed updates and a re-check of the rounds (live/audit.py)
         self.zk = ""                         # zero-knowledge proofs of each update (PROOF_MODES); they need the signed, re-checked rounds
@@ -100,7 +103,11 @@ class LabEngine:
         self.recent: deque = deque()         # (stream time, tp, attack rows, fp, normal rows)
         self.slow = [0, 0]                   # slow attacker's rows: alerted, total
 
-    def configure(self, rate=None, devices=None, scenario=None, loop=None, speed=None, federate=None, round_seconds=None, attack=None, n_attackers=None, safeguards=None, extra_rules=None, verify=None, zk=None, zk_prover=None) -> None:
+    def configure(self, rate=None, devices=None, scenario=None, loop=None, speed=None, federate=None, round_seconds=None, attack=None, n_attackers=None, safeguards=None, extra_rules=None, verify=None, zk=None, zk_prover=None, new_destinations=None) -> None:
+        if new_destinations is not None and not self.running:
+            if new_destinations and not PROFILES.exists():
+                raise ValueError("the devices' usual destinations are not recorded yet: run python -m experiments_ae.lab_profile")
+            self.new_destinations = bool(new_destinations)
         if zk_prover is not None and not self.running:
             if zk_prover not in zk_tools.PROVERS:
                 raise ValueError(f"unknown prover {zk_prover}")
@@ -186,7 +193,7 @@ class LabEngine:
 
     def status(self) -> dict:
         lat = np.asarray(self.lat) if self.lat else np.zeros(1)
-        return {"running": self.running, "mode": "lab", "verify": self.verify, "zk": self.zk, "zk_prover": self.zk_prover, "verify_result": self.verify_result, "speed": self.speed, "federate": self.federate, "safeguards": self.safeguards, "rounds_held": self.rounds_held, "extra_rules": self.extra_rules, "operator": self.operator_state(),
+        return {"running": self.running, "mode": "lab", "verify": self.verify, "zk": self.zk, "zk_prover": self.zk_prover, "verify_result": self.verify_result, "speed": self.speed, "federate": self.federate, "safeguards": self.safeguards, "rounds_held": self.rounds_held, "extra_rules": self.extra_rules, "new_destinations": self.new_destinations, "operator": self.operator_state(),
                 "recent": self.recent_rates(), "slow": {"alerted": self.slow[0], "total": self.slow[1]}, "round_seconds": self.round_seconds, "devices": self.devices,
                 "attack": self.attack, "compromised": self.compromised,
                 "scenario": self.scenario, "loop": False, "elapsed": round(self.elapsed, 2), "counters": self.counters, "model_version": self.version, "threshold": self.threshold,
@@ -220,6 +227,11 @@ class LabEngine:
                 operator_demo.add_extra_rules(ag)
             if self.scenario == "lab_change":      # the re-baseline needs each row's time and endpoint, and what was normal before the change
                 ag.track_endpoints, ag.known_seconds = True, window[0]
+        if self.new_destinations:
+            known = json.loads(PROFILES.read_text())
+            for d, ag in self.agents.items():
+                ag.novelty_k, ag.learn_seconds = NEW_DESTINATION_PACKETS, 0.0
+                ag.profile.update(np.asarray(known[str(d)], dtype=np.int64))
         fed = None
         self.verify_result = self.verifying = None
         if self.federate and not open_ended:      # rounds would replace the devices' own re-trained models
@@ -235,6 +247,13 @@ class LabEngine:
                 proofs = {"mode": "align", "enforce": PROOF_MODES[self.zk], "prover": self.zk_prover} if self.zk else None
                 self.verifying = start_verifying(coord, self.agents, REGISTRY_LIVE, ipfs=True, proofs=proofs)
         return sources, fed
+
+    def _accept_destinations(self) -> None:
+        """What the operator confirmed as normal includes where it went: without this the new service would be alerted on for ever."""
+        for ag in self.agents.values():
+            with ag.lock:
+                keys = [key for t, key, _ in ag.train_meta if t >= self.confirm_at and key >= 0]
+            ag.profile.update(np.asarray(keys, dtype=np.int64))
 
     def _operator_step(self, sources: dict, t: float) -> None:
         """Act on the page's buttons between two ticks."""
@@ -277,6 +296,8 @@ class LabEngine:
                 if self.confirm_at is not None and self.retrain is None and t >= self.confirm_at + operator_demo.COLLECT_SECONDS:
                     self.retraining = True
                     await self._emit({"type": "operator", **self.operator_state()})
+                    if self.new_destinations:
+                        self._accept_destinations()
                     self.retrain = await asyncio.get_running_loop().run_in_executor(None, operator_demo.rebaseline, self.agents, self.confirm_at)
                     self.retraining = False
                     self.version = max(ag.scorer.version for ag in self.agents.values())

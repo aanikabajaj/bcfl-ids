@@ -31,6 +31,22 @@ In the container lab the attacks go to the same server the devices use every day
 
 All 18 low-rate attack windows were noticed by the novelty signal (the autoencoder noticed 14 of 18 at some point, but covered much less of each window). Per attack, share of the window's packets under an alert, novelty against autoencoder: junk 99% against 23%, UDP 99% against 12%, ACK 100% against 73%, SYN 100% against 74%, UDP-plain 74% against 3%. Details per window are in `artifacts/results_lab/docker_lowrate.json`.
 
+## On the live page
+
+Lab packets mode has an "alert on new destinations" box, off by default. It uses the profiles from `experiments_ae.lab_profile`. It is separate from "extra rules for quiet attackers", whose three rules do not include this signal, which is why junk and gafgyt scan stayed at 0% on the page.
+
+Share of attack packets flagged, one run each of the page's engine at 10x:
+
+| Setup | Attack scenario | Stealth scenario | gafgyt junk (attack scenario) | Normal packets flagged (attack scenario) |
+|---|---|---|---|---|
+| Neither option | 74.2% | 1.8% | 0% | 0.96% |
+| Extra rules | 82.8% | 14.5% | 0% | 1.13% |
+| New destinations | 99.8% | 97.5% | 99.9% | 0.96% |
+
+The same caution as above applies: the simulated lab's attacks go to hosts the devices never use. When the operator confirms a lasting change, the destinations in the confirmed traffic are added to the profile.
+
+The cost of a lasting change is large with this option. In one run of the lasting-change scenario, normal packets flagged were 2.0% before the new cloud service, 100% after it started, and 0.8% after the operator confirmed it and the devices re-trained.
+
 ## What this does not solve
 
 - **Attacks that stay inside endpoints the device already uses.** UDP-plain aims at port 53 of the same server, which the devices already use for DNS. It was caught only 31% to 99% of the time depending on the device and rate, and I have not traced why it varies. An attacker who knows about the profile can always stay inside it, with a flood to a port the device normally uses.

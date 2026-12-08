@@ -23,6 +23,7 @@
     $("natk").disabled = running;
     $("guard").disabled = running;
     $("extra").disabled = running;
+    $("newDest").disabled = running;
     showScenario();
     if (!running) showOperator(null);
   }
@@ -273,7 +274,7 @@
       if (state.mode === "lab") {
         body.speed = Number($("speed").value); body.federate = $("fed").checked || $("atk").value !== "" || $("zk").value !== ""; body.round_seconds = 60;
         body.attack = $("atk").value; body.n_attackers = Number($("natk").value); body.safeguards = $("guard").value;
-        body.extra_rules = $("extra").checked;
+        body.extra_rules = $("extra").checked; body.new_destinations = $("newDest").checked;
         body.verify = $("verify").checked; body.zk = $("zk").value; body.zk_prover = $("zkProver").value;
         if ($("atk").value !== "") $("fed").checked = true;
       }

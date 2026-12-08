@@ -45,6 +45,7 @@
         <label>Poisoned agents <select id="atk"><option value="">none</option><option value="sign_flip">sign flip</option><option value="scaling">scaling x10</option><option value="random">random noise</option><option value="evade">evade (learn the attack as normal)</option></select></label>
         <label>how many <select id="natk"><option>1</option><option>2</option><option>3</option></select></label>
         <label><input id="extra" type="checkbox"> extra rules for quiet attackers</label>
+        <label title="Each device alerts when it sends to a destination it never used in normal traffic. Catches quiet attacks on new hosts; an attacker using the usual servers is not seen."><input id="newDest" type="checkbox"> alert on new destinations</label>
         <label title="Devices sign their updates; the rounds are replayed from stored files when the run ends"><input id="verify" type="checkbox"> sign and re-check rounds</label>
         <label title="Each device proves what its update is, without the server taking its word for it. Needs federated rounds; also signs and re-checks them. A round then takes minutes.">Zero-knowledge proofs <select id="zk"><option value="">off</option><option value="evidence">record only</option><option value="required">required to count</option></select></label>
         <label title="The faster prover is rapidsnark, run in a Docker container with no network. Docker Desktop must be running.">prover <select id="zkProver"><option value="snarkjs">standard</option><option value="native">faster (Docker)</option></select></label>
