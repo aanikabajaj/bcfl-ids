@@ -245,6 +245,8 @@ Off by default. Both need `--verify`, because a proof is tied to the signed, sto
 
 On the live page (`python -m live.app`, lab packets mode), "Zero-knowledge proofs" can be set to "record only" or "required to count"; it turns federated rounds on and signs and re-checks them. Choose "on, rounds forced" under Safeguards, or no round runs. While a round is proving, the page says so; each round then lists what every device's proof showed, and the re-check at the end says how many proofs it verified again. The recorded scenarios are shorter than a round of proofs, so the page waits for the last round after the traffic ends (Stop waits too). Checked in the browser, `align` mode: a 5-device round took about 100 s with 25 proofs; with one device scaling its update tenfold, that device showed as proved but outside the size rule and was rejected by the gate.
 
+The page's "prover" choice can use the faster native prover (Docker Desktop must be running; the page says so if it is not). The same 5-device round took 50 s with it against about 100 s with the standard one (one run of the faster, two of the standard, plugged in).
+
 ## The setup
 
 Groth16 needs two setup steps. Whoever knows the secrets of a step could make proofs of false statements.

@@ -72,6 +72,7 @@ class LabEngine:
         self.mistakes = False
         self.verify = False                  # signed updates and a re-check of the rounds (live/audit.py)
         self.zk = ""                         # zero-knowledge proofs of each update (PROOF_MODES); they need the signed, re-checked rounds
+        self.zk_prover = "snarkjs"           # "native": rapidsnark in a container, faster (needs Docker)
         self.verify_result: dict | None = None
         self.verifying: dict | None = None
         self.bundle: ModelBundle | None = None
@@ -99,7 +100,13 @@ class LabEngine:
         self.recent: deque = deque()         # (stream time, tp, attack rows, fp, normal rows)
         self.slow = [0, 0]                   # slow attacker's rows: alerted, total
 
-    def configure(self, rate=None, devices=None, scenario=None, loop=None, speed=None, federate=None, round_seconds=None, attack=None, n_attackers=None, safeguards=None, extra_rules=None, verify=None, zk=None) -> None:
+    def configure(self, rate=None, devices=None, scenario=None, loop=None, speed=None, federate=None, round_seconds=None, attack=None, n_attackers=None, safeguards=None, extra_rules=None, verify=None, zk=None, zk_prover=None) -> None:
+        if zk_prover is not None and not self.running:
+            if zk_prover not in zk_tools.PROVERS:
+                raise ValueError(f"unknown prover {zk_prover}")
+            if zk_prover == "native" and (zk if zk is not None else self.zk) and not zk_tools.native_available():
+                raise ValueError("the faster prover is not available: start Docker Desktop, or choose the standard prover")
+            self.zk_prover = zk_prover
         if zk is not None and not self.running:
             if zk not in PROOF_MODES:
                 raise ValueError(f"unknown proof mode {zk}")
@@ -179,7 +186,7 @@ class LabEngine:
 
     def status(self) -> dict:
         lat = np.asarray(self.lat) if self.lat else np.zeros(1)
-        return {"running": self.running, "mode": "lab", "verify": self.verify, "zk": self.zk, "verify_result": self.verify_result, "speed": self.speed, "federate": self.federate, "safeguards": self.safeguards, "rounds_held": self.rounds_held, "extra_rules": self.extra_rules, "operator": self.operator_state(),
+        return {"running": self.running, "mode": "lab", "verify": self.verify, "zk": self.zk, "zk_prover": self.zk_prover, "verify_result": self.verify_result, "speed": self.speed, "federate": self.federate, "safeguards": self.safeguards, "rounds_held": self.rounds_held, "extra_rules": self.extra_rules, "operator": self.operator_state(),
                 "recent": self.recent_rates(), "slow": {"alerted": self.slow[0], "total": self.slow[1]}, "round_seconds": self.round_seconds, "devices": self.devices,
                 "attack": self.attack, "compromised": self.compromised,
                 "scenario": self.scenario, "loop": False, "elapsed": round(self.elapsed, 2), "counters": self.counters, "model_version": self.version, "threshold": self.threshold,
@@ -225,7 +232,7 @@ class LabEngine:
             if self.verify or self.zk:
                 from .audit import start_verifying
 
-                proofs = {"mode": "align", "enforce": PROOF_MODES[self.zk]} if self.zk else None
+                proofs = {"mode": "align", "enforce": PROOF_MODES[self.zk], "prover": self.zk_prover} if self.zk else None
                 self.verifying = start_verifying(coord, self.agents, REGISTRY_LIVE, ipfs=True, proofs=proofs)
         return sources, fed
 

@@ -47,6 +47,7 @@
         <label><input id="extra" type="checkbox"> extra rules for quiet attackers</label>
         <label title="Devices sign their updates; the rounds are replayed from stored files when the run ends"><input id="verify" type="checkbox"> sign and re-check rounds</label>
         <label title="Each device proves what its update is, without the server taking its word for it. Needs federated rounds; also signs and re-checks them. A round then takes minutes.">Zero-knowledge proofs <select id="zk"><option value="">off</option><option value="evidence">record only</option><option value="required">required to count</option></select></label>
+        <label title="The faster prover is rapidsnark, run in a Docker container with no network. Docker Desktop must be running.">prover <select id="zkProver"><option value="snarkjs">standard</option><option value="native">faster (Docker)</option></select></label>
       </span>
       <button id="go" class="primary" type="button">Start</button>
       <span id="conn" class="note">connecting</span>

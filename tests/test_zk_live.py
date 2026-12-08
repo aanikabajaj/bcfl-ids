@@ -76,6 +76,18 @@ def test_the_live_page_proof_choice():
     assert engine.status()["zk"] == "required"
     with pytest.raises(ValueError):
         engine.configure(zk="sometimes")
+    assert engine.status()["zk_prover"] == "snarkjs"
+    with pytest.raises(ValueError):
+        engine.configure(zk_prover="quantum")
+
+
+def test_the_faster_prover_is_refused_when_it_cannot_run(monkeypatch):
+    from live import lab_engine
+
+    monkeypatch.setattr(lab_engine.zk_tools, "native_available", lambda: False)
+    with pytest.raises(ValueError, match="Docker"):
+        lab_engine.LabEngine().configure(zk="required", zk_prover="native")
+    lab_engine.LabEngine().configure(zk="", zk_prover="native")   # proofs off: the choice of prover does not matter
 
 
 def test_live_proofs_over_the_flower_bus():

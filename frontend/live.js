@@ -274,11 +274,12 @@
         body.speed = Number($("speed").value); body.federate = $("fed").checked || $("atk").value !== "" || $("zk").value !== ""; body.round_seconds = 60;
         body.attack = $("atk").value; body.n_attackers = Number($("natk").value); body.safeguards = $("guard").value;
         body.extra_rules = $("extra").checked;
-        body.verify = $("verify").checked; body.zk = $("zk").value;
+        body.verify = $("verify").checked; body.zk = $("zk").value; body.zk_prover = $("zkProver").value;
         if ($("atk").value !== "") $("fed").checked = true;
       }
       else body.rate = Number($("rate").value);
-      await api("/api/live/start", { method: "POST", body: JSON.stringify(body) });
+      try { await api("/api/live/start", { method: "POST", body: JSON.stringify(body) }); $("notice").textContent = ""; }
+      catch (e) { $("notice").textContent = e.message; }
     };
     $("scenario").onchange = () => { showScenario(); $("opStatus").textContent = "Press Start."; };
     const act = async (path, body) => {

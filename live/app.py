@@ -52,6 +52,7 @@ class StartRequest(BaseModel):
     extra_rules: bool | None = None
     verify: bool | None = None
     zk: str | None = None
+    zk_prover: str | None = None
 
 
 class ConfirmRequest(BaseModel):
@@ -87,7 +88,7 @@ def options(mode: str = "replay") -> dict:
 def _configure(eng, req: StartRequest) -> None:
     try:
         if eng is lab_engine:
-            eng.configure(scenario=req.scenario, speed=req.speed, federate=req.federate, round_seconds=req.round_seconds, attack=req.attack, n_attackers=req.n_attackers, safeguards=req.safeguards, extra_rules=req.extra_rules, verify=req.verify, zk=req.zk)
+            eng.configure(scenario=req.scenario, speed=req.speed, federate=req.federate, round_seconds=req.round_seconds, attack=req.attack, n_attackers=req.n_attackers, safeguards=req.safeguards, extra_rules=req.extra_rules, verify=req.verify, zk=req.zk, zk_prover=req.zk_prover)
         else:
             eng.configure(req.rate, req.devices, req.scenario, req.loop)
     except ValueError as exc:
