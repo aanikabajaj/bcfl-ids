@@ -205,6 +205,8 @@ class LiveFederation:
                                                                     "reject_reasons": {str(r["client"]): r["reason"] for r in rec.get("records", []) if not r["included"]},
                                                                     "checks": {str(r["client"]): {k: r[k] for k in ("norm_ratio", "cosine", "rank_share", "attack_ratio", "anchor_ratio") if k in r} for r in rec.get("records", [])},
                                                                     "reputation": {str(r["client"]): r["rep_after"] for r in rec.get("records", [])}}
+            if self.coord.proofs is not None and rec.get("records"):   # what each device's proof showed, for the page
+                slim["proofs"] = {str(r["client"]): {k: r["zk"].get(k) for k in ("proved", "size_ok", "direction_ok", "reason")} for r in rec["records"] if "zk" in r}
             self.rounds.append(slim)
             events.append({"type": "round", **slim})
         if self.future is None and t >= self.next_round:

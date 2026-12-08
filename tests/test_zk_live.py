@@ -57,6 +57,27 @@ def test_the_chunk_layout_with_a_verifier_contract(tmp_path, node):
     assert result["zk"]["updates_proved"] == 3 and result["zk"]["registry"] and result["zk"]["registry_gas"] > 0
 
 
+def test_the_page_is_told_what_each_proof_showed(tmp_path):
+    coord, _, _ = run_round(tmp_path, "align", "off", silent=(8,))
+    agents = {}
+    fed = LiveFederation(coord, agents, 60.0, 1e12)
+    fed.future = fed.pool.submit(lambda: {"round": 1, "version": None, "records": coord.history[-1]["records"]})
+    fed.future.result()
+    proofs = fed.poll(0.0)[0]["proofs"]
+    assert proofs["5"]["proved"] and proofs["5"]["size_ok"] is not None and not proofs["8"]["proved"] and proofs["8"]["reason"]
+
+
+def test_the_live_page_proof_choice():
+    from live.lab_engine import LabEngine
+
+    engine = LabEngine()
+    assert engine.status()["zk"] == ""
+    engine.configure(zk="required")
+    assert engine.status()["zk"] == "required"
+    with pytest.raises(ValueError):
+        engine.configure(zk="sometimes")
+
+
 def test_live_proofs_over_the_flower_bus():
     pytest.importorskip("flwr")
     proc = subprocess.run([sys.executable, "-m", "live.flower_selfcheck", "--verify", "--zk"], capture_output=True, text=True, timeout=900, cwd=str(ROOT))

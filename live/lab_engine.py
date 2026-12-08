@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from bcfl_ae.federated import ae_config
+from bcfl_ids import zk as zk_tools
 from bcfl_ids.config import ARTIFACTS_DIR, BENIGN, CLASSES, DEVICE_IDS
 
 from . import lab, operator_demo
@@ -34,6 +35,7 @@ TICK = 0.1
 ATTACKER_ORDER = [8, 4, 5]   # which devices are compromised, in order, when the page asks for 1, 2 or 3 poisoned agents
 AE_LAB = ARTIFACTS_DIR / "ae_lab"
 REGISTRY_LIVE = ARTIFACTS_DIR / "registry_live"
+PROOF_MODES = {"": None, "evidence": "off", "required": "proof"}   # page choice -> what the proofs may decide
 SAFEGUARD_MODES = ("on", "forced", "off")   # forced: update checks on, drift gate off so rounds run anyway
 
 # name -> (stream window in the 12000 s recordings, description). Each device has its own attack schedule inside the window.
@@ -69,6 +71,7 @@ class LabEngine:
         self.extra_rules = False
         self.mistakes = False
         self.verify = False                  # signed updates and a re-check of the rounds (live/audit.py)
+        self.zk = ""                         # zero-knowledge proofs of each update (PROOF_MODES); they need the signed, re-checked rounds
         self.verify_result: dict | None = None
         self.verifying: dict | None = None
         self.bundle: ModelBundle | None = None
@@ -96,7 +99,13 @@ class LabEngine:
         self.recent: deque = deque()         # (stream time, tp, attack rows, fp, normal rows)
         self.slow = [0, 0]                   # slow attacker's rows: alerted, total
 
-    def configure(self, rate=None, devices=None, scenario=None, loop=None, speed=None, federate=None, round_seconds=None, attack=None, n_attackers=None, safeguards=None, extra_rules=None, verify=None) -> None:
+    def configure(self, rate=None, devices=None, scenario=None, loop=None, speed=None, federate=None, round_seconds=None, attack=None, n_attackers=None, safeguards=None, extra_rules=None, verify=None, zk=None) -> None:
+        if zk is not None and not self.running:
+            if zk not in PROOF_MODES:
+                raise ValueError(f"unknown proof mode {zk}")
+            if zk and not zk_tools.available(zk_tools.ALIGN):
+                raise ValueError("the zero-knowledge tools are not built (zk/scripts/build.ps1)")
+            self.zk = zk
         if verify is not None and not self.running:
             self.verify = bool(verify)
         if extra_rules is not None and not self.running:
@@ -170,7 +179,7 @@ class LabEngine:
 
     def status(self) -> dict:
         lat = np.asarray(self.lat) if self.lat else np.zeros(1)
-        return {"running": self.running, "mode": "lab", "verify": self.verify, "verify_result": self.verify_result, "speed": self.speed, "federate": self.federate, "safeguards": self.safeguards, "rounds_held": self.rounds_held, "extra_rules": self.extra_rules, "operator": self.operator_state(),
+        return {"running": self.running, "mode": "lab", "verify": self.verify, "zk": self.zk, "verify_result": self.verify_result, "speed": self.speed, "federate": self.federate, "safeguards": self.safeguards, "rounds_held": self.rounds_held, "extra_rules": self.extra_rules, "operator": self.operator_state(),
                 "recent": self.recent_rates(), "slow": {"alerted": self.slow[0], "total": self.slow[1]}, "round_seconds": self.round_seconds, "devices": self.devices,
                 "attack": self.attack, "compromised": self.compromised,
                 "scenario": self.scenario, "loop": False, "elapsed": round(self.elapsed, 2), "counters": self.counters, "model_version": self.version, "threshold": self.threshold,
@@ -213,10 +222,11 @@ class LabEngine:
             fed = LiveFederation(coord, self.agents, self.round_seconds, window[0] + self.round_seconds)
             if self.safeguards != "off":
                 apply_safeguards(coord, self.agents, fed, seed=0, force_rounds=self.safeguards == "forced")
-            if self.verify:
+            if self.verify or self.zk:
                 from .audit import start_verifying
 
-                self.verifying = start_verifying(coord, self.agents, REGISTRY_LIVE, ipfs=True)
+                proofs = {"mode": "align", "enforce": PROOF_MODES[self.zk]} if self.zk else None
+                self.verifying = start_verifying(coord, self.agents, REGISTRY_LIVE, ipfs=True, proofs=proofs)
         return sources, fed
 
     def _operator_step(self, sources: dict, t: float) -> None:
@@ -255,6 +265,7 @@ class LabEngine:
             n_rows = 0
             last_err = {d: 0.0 for d in self.devices}
             done_seg: set = set()
+            proving = None                       # the round whose proofs the page has been told about
             while self.running and (hi is None or t < hi):
                 if self.confirm_at is not None and self.retrain is None and t >= self.confirm_at + operator_demo.COLLECT_SECONDS:
                     self.retraining = True
@@ -336,6 +347,9 @@ class LabEngine:
                             self.version = next(iter(self.agents.values())).scorer.version
                             self.threshold = next(iter(self.agents.values())).scorer.threshold
                         events.append(ev)
+                    if self.zk and fed.busy and fed.future is not proving:
+                        proving = fed.future
+                        events.append({"type": "proving"})
                 e2e = (time.perf_counter() - tick_start) * 1000.0
                 self.lat.append(e2e)
                 self.elapsed = t - lo
@@ -349,6 +363,16 @@ class LabEngine:
                 for ev in events:
                     await self._emit(ev)
                 await asyncio.sleep(max(0.0, TICK - (time.perf_counter() - tick_start)))
+            if fed and self.zk and fed.busy:   # proofs take minutes, often longer than the scenario: show that round too
+                await self._emit({"type": "notice", "text": "The traffic has ended; waiting for the devices to finish proving the last round."})
+                await asyncio.get_running_loop().run_in_executor(None, fed.future.exception)
+                fed.next_round = float("inf")
+                for ev in fed.poll(t):
+                    if ev["type"] == "round":
+                        self.rounds.append(ev)
+                        self.version = next(iter(self.agents.values())).scorer.version
+                    await self._emit(ev)
+                await self._emit({"type": "notice", "text": ""})
             if fed:
                 await asyncio.get_running_loop().run_in_executor(None, fed.drain)
         finally:
