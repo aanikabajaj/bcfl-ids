@@ -93,7 +93,7 @@ def quantise(update: np.ndarray, step: float, layout: Layout = CHUNKED) -> list[
     """The update as integers (the rest clipped): one list for the single layout, else chunks of 4,000, the last one padded with zeros."""
     q = np.clip(np.rint(np.asarray(update, dtype=np.float64) / step), -(LIMIT + 1), LIMIT).astype(np.int64)
     if layout.size is not None and len(q) > layout.size:
-        raise ValueError(f"the update has {len(q)} numbers, the circuit takes at most {layout.size}")
+        raise ValueError(f"the update has {len(q)} numbers, the circuit takes at most {layout.size}; the chunks and align layouts take any size")
     width = layout.width
     padded = np.zeros(max(1, -(-len(q) // width)) * width, dtype=np.int64)
     padded[: len(q)] = q

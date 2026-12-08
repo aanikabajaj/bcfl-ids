@@ -188,7 +188,11 @@ def audit_zk(run_dir: Path, outcome: dict, store, ledger, layout=None) -> dict:
         owed += [((rec["round"], rec["client"], j), c) for j, c in enumerate(zk.quantise(update, rec["zk"]["step"], layout))]
     again = dict(zip([k for k, _ in owed], zk.commit([c for _, c in owed], layout))) if owed else {}
     for (rec, chunks) in by_update.values():
-        for j, chunk in enumerate(chunks):
+        # one proof for every chunk of the update, no fewer: otherwise a part of the update would be covered by nothing
+        needed = sum(1 for key in again if key[:2] == (rec["round"], rec["client"]))
+        if len(chunks) != needed:
+            problems.append({"round": rec["round"], "client": rec["client"], "problem": f"the record proves {len(chunks)} chunks of an update that has {needed}"})
+        for j, chunk in enumerate(chunks[:needed]):
             if again[(rec["round"], rec["client"], j)] != chunk["commitment"]:
                 problems.append({"round": rec["round"], "client": rec["client"], "problem": f"the commitment of chunk {j} is not that of the update on the ledger"})
     if registry is not None:
@@ -360,6 +364,8 @@ def audit_align(outcome: dict, store, ledger, layout=None) -> dict:
             commits = zk.commit(q_chunks, layout)
             numbers = zk.align_numbers(q_chunks, ref_chunks)
             proved += 1
+            if len(field["chunks"]) != len(commits):
+                problems.append({**where, "problem": f"the record proves {len(field['chunks'])} chunks of an update that has {len(commits)}"})
             for j, (chunk, data, ok) in enumerate(zip(field["chunks"], proofs, verdicts)):
                 verified += 1
                 if not ok:
