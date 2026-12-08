@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import tempfile
 from dataclasses import dataclass, replace
@@ -152,10 +153,9 @@ def align_verdict(energy: int, ref_energy: int, dot: int, bound2: int, cos_num: 
     return size_ok, direction_ok
 
 
-def prove_align(q_chunks: list[list[int]], m_chunks: list[list[int]], layout: Layout = ALIGN) -> list[dict]:
+def prove_align(q_chunks: list[list[int]], m_chunks: list[list[int]], layout: Layout = ALIGN, prover: str = "snarkjs") -> list[dict]:
     """A proof per chunk of what the update and the reference are (never refused for a rule, only for numbers outside 16 bits)."""
-    return _run({"cmd": "prove", "wasm": str(layout.prove_wasm), "zkey": str(layout.prove_key),
-                 "items": [{"inputs": {"q": [str(v) for v in q], "m": [str(v) for v in m]}} for q, m in zip(q_chunks, m_chunks)]})
+    return _prove([{"inputs": {"q": [str(v) for v in q], "m": [str(v) for v in m]}} for q, m in zip(q_chunks, m_chunks)], layout, prover)
 
 
 ENFORCE_MODES = ("off", "proof", "rules")
@@ -174,6 +174,51 @@ def admits(mode: str, field: dict | None) -> tuple[bool, str]:
         if broken:
             return False, "outside the " + " and ".join(broken) + " rule"
     return True, ""
+
+
+PROVERS = ("snarkjs", "native")
+# The native prover is rapidsnark's Linux build (it has no Windows one), run in a container with no network.
+RAPIDSNARK = ROOT / "tools" / "rapidsnark" / "unpacked" / "rapidsnark-linux-x86_64-v0.0.8"
+
+
+def native_image() -> str:
+    return os.environ.get("BCFL_ZK_IMAGE", "bcfl-lab:latest")   # any image with glibc and libstdc++ will do
+
+
+def native_available() -> bool:
+    """The prover is unpacked, Docker is running and the image is there (nothing is downloaded for it)."""
+    if not (RAPIDSNARK / "bin" / "prover").exists():
+        return False
+    try:
+        return subprocess.run(["docker", "image", "inspect", native_image()], capture_output=True, timeout=60).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def _prove(items: list[dict], layout: Layout, prover: str) -> list[dict]:
+    if prover == "snarkjs":
+        return _run({"cmd": "prove", "wasm": str(layout.prove_wasm), "zkey": str(layout.prove_key), "items": items})
+    if prover != "native":
+        raise ValueError(f"unknown prover {prover}")
+    return _prove_native(items, layout)
+
+
+def _prove_native(items: list[dict], layout: Layout, timeout: float = 900) -> list[dict]:
+    """Witnesses with Node (which also refuses what breaks the circuit's rules), then all the proofs in one container."""
+    with tempfile.TemporaryDirectory() as tmp:
+        made = _run({"cmd": "witness", "wasm": str(layout.prove_wasm), "items": [{**item, "wtns": str(Path(tmp) / f"{i}.wtns")} for i, item in enumerate(items)]})
+        ready = [i for i, r in enumerate(made) if r["ok"]]
+        if ready:
+            script = "set -e; for i in " + " ".join(map(str, ready)) + "; do /rs/bin/prover /k/key.zkey /w/$i.wtns /w/$i.proof /w/$i.public >/dev/null; done"
+            done = subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{RAPIDSNARK}:/rs:ro", "-v", f"{layout.prove_key}:/k/key.zkey:ro",
+                                   "-v", f"{tmp}:/w", "--entrypoint", "sh", native_image(), "-c", script], capture_output=True, text=True, timeout=timeout)
+            if done.returncode != 0:
+                raise RuntimeError(f"native prover failed: {(done.stderr or done.stdout)[-500:]}")
+
+        def read(path: str):
+            return json.loads((Path(tmp) / path).read_text().rstrip("\x00 \r\n"))
+
+        return [{"ok": True, "proof": read(f"{i}.proof"), "publicSignals": read(f"{i}.public")} if r["ok"] else r for i, r in enumerate(made)]
 
 
 def _run(job: dict, timeout: float = 900) -> list[dict]:
@@ -195,10 +240,9 @@ def commit(chunks: list[list[int]], layout: Layout = CHUNKED) -> list[str]:
     return [r["commitment"] for r in results]
 
 
-def prove(chunks: list[list[int]], bounds: list[int], layout: Layout = CHUNKED) -> list[dict]:
+def prove(chunks: list[list[int]], bounds: list[int], layout: Layout = CHUNKED, prover: str = "snarkjs") -> list[dict]:
     """A proof per chunk, or {"ok": False} for a chunk longer than its bound. Only the device that holds the update can do this."""
-    return _run({"cmd": "prove", "wasm": str(layout.prove_wasm), "zkey": str(layout.prove_key),
-                 "items": [{"q": [str(v) for v in c], "bound2": str(b)} for c, b in zip(chunks, bounds)]})
+    return _prove([{"q": [str(v) for v in c], "bound2": str(b)} for c, b in zip(chunks, bounds)], layout, prover)
 
 
 def verify(proofs: list[dict], layout: Layout = CHUNKED) -> list[bool]:

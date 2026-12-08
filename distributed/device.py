@@ -42,9 +42,9 @@ def prove_for_server(sock, update, round_no: int, me: int, args, layout_name: st
     with slot(args.run_dir, args.zk_slots):
         if layout.aligned:   # the server's reference (coordinate median of the updates) as 16-bit integers, in chunks
             m_chunks = np.frombuffer(reference, dtype=np.int16).reshape(int(header["chunks"]), zk.CHUNK).astype(np.int64).tolist()
-            results = zk.prove_align(chunks, m_chunks, layout)
+            results = zk.prove_align(chunks, m_chunks, layout, args.zk_prover)
         else:
-            results = zk.prove(chunks, [int(b) for b in header["bounds"]], layout)
+            results = zk.prove(chunks, [int(b) for b in header["bounds"]], layout, args.zk_prover)
     if args.misbehave == "bad-proof":   # claims another bound, or (aligned) a smaller size, than it was proved for
         for r in results:
             if r.get("ok"):
@@ -80,6 +80,7 @@ def main() -> None:
     p.add_argument("--attack", choices=DEVICE_ATTACKS, default="none")
     p.add_argument("--misbehave", default="", help="bad-signature, bad-proof, or leave-after-<round>")
     p.add_argument("--zk-slots", type=int, default=2, help="how many devices may prove at once on this computer (each proof needs about 2 GB)")
+    p.add_argument("--zk-prover", choices=("snarkjs", "native"), default="snarkjs")
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--timeout", type=float, default=300)
     args = p.parse_args()

@@ -43,7 +43,7 @@ def _wait_for(path: Path, proc: subprocess.Popen, seconds: float = 120) -> int:
 
 
 def launch(run_dir: Path, data: Path, defence="proposed", rounds=5, seed=1, batch_size=128, attack="none", attackers=(), chain="", ipfs=False,
-           misbehave: dict[int, str] | None = None, threads=1, timeout=300, zk=False, zk_chain=False, zk_ratio=None, zk_slots=2, zk_mode="single", zk_enforce="off", zk_lie_about=(), zk_receipts=False) -> dict:
+           misbehave: dict[int, str] | None = None, threads=1, timeout=300, zk=False, zk_chain=False, zk_ratio=None, zk_slots=2, zk_mode="single", zk_enforce="off", zk_lie_about=(), zk_receipts=False, zk_prover="snarkjs") -> dict:
     run_dir.mkdir(parents=True, exist_ok=True)
     for old in (*run_dir.glob("*.port"), *run_dir.glob("published/*.json"), *run_dir.glob("published/proofs/*.json"), *run_dir.glob("outcome.json")):
         old.unlink()
@@ -69,7 +69,7 @@ def launch(run_dir: Path, data: Path, defence="proposed", rounds=5, seed=1, batc
             ports = {d: fog_ports[FOG_OF[d]] for d in DEVICE_IDS}
         for d in DEVICE_IDS:
             start(f"device_{d}", "device", "--device", str(d), "--data", str(data), "--port", str(ports[d]),
-                  "--attack", attack if d in attackers else "none", "--misbehave", (misbehave or {}).get(d, ""), "--zk-slots", str(zk_slots))
+                  "--attack", attack if d in attackers else "none", "--misbehave", (misbehave or {}).get(d, ""), "--zk-slots", str(zk_slots), "--zk-prover", zk_prover)
         if server.wait(timeout=timeout * 2) != 0:
             raise RuntimeError("the server failed:\n" + (run_dir / "server.log").read_text()[-2000:])
         for name, proc in procs.items():
@@ -408,6 +408,8 @@ def main() -> None:
     p.add_argument("--ipfs", action="store_true")
     p.add_argument("--zk", action="store_true", help="devices prove their updates' size in zero knowledge (needs zk/scripts/build.ps1)")
     p.add_argument("--zk-chain", action="store_true", help="with --zk and --chain: a contract verifies the proofs too")
+    p.add_argument("--zk-slots", type=int, default=2, help="with --zk: how many devices prove at once on this computer; 3 is somewhat faster and needs more free memory")
+    p.add_argument("--zk-prover", choices=("snarkjs", "native"), default="snarkjs", help="with --zk: native = the faster rapidsnark prover in a container (needs Docker running and tools/rapidsnark)")
     p.add_argument("--zk-receipts", action="store_true", help="with --zk and --chain: devices post the hash of their proofs to the chain first")
     p.add_argument("--zk-ratio", type=float, default=None, help="default: the gate's norm ratio, squared")
     p.add_argument("--zk-enforce", choices=("off", "proof", "rules"), default="off", help="leave out of the aggregation an update with no valid proof (proof), or also one outside the size/direction rules (rules)")
@@ -425,8 +427,13 @@ def main() -> None:
         return
     attackers =[int(a) for a in args.attackers.split(",") if a]
     started = time.time()
+    if args.zk and args.zk_prover == "native":
+        from bcfl_ids import zk as zk_module
+
+        if not zk_module.native_available():
+            raise SystemExit("run: --zk-prover native needs Docker running, the image " + zk_module.native_image() + " and the prover in " + str(zk_module.RAPIDSNARK))
     outcome = launch(args.run_dir, args.data, args.defence, args.rounds, args.seed, attack=args.attack, attackers=attackers, chain=args.chain, ipfs=args.ipfs,
-                      zk=args.zk, zk_chain=args.zk_chain, zk_ratio=args.zk_ratio, zk_mode=args.zk_mode, zk_enforce=args.zk_enforce, zk_receipts=args.zk_receipts, timeout=1800 if args.zk else 300)
+                      zk=args.zk, zk_chain=args.zk_chain, zk_ratio=args.zk_ratio, zk_mode=args.zk_mode, zk_enforce=args.zk_enforce, zk_receipts=args.zk_receipts, zk_slots=args.zk_slots, zk_prover=args.zk_prover, timeout=1800 if args.zk else 300)
     checked = audit_run(args.run_dir, outcome)
     final = score(args.run_dir, outcome, args.data, attackers)
     (args.run_dir / "audit.json").write_text(json.dumps(checked))

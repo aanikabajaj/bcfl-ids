@@ -369,3 +369,20 @@ def test_in_fog_mode_the_size_proofs_use_each_groups_own_bound(tmp_path):
     assert all(r["zk"]["proved"] for r in outcome["records"]) and len(outcome["records"]) == 18
     checked = audit_run(tmp_path / "run", outcome)
     assert checked["valid"] and checked["zk"]["updates_proved"] == 18 and checked["zk"]["chunks_verified"] == 108, checked["problems"]
+
+
+needs_native = pytest.mark.skipif(not (zk.available(zk.CHUNKED) and zk.available(zk.ALIGN) and zk.native_available()), reason="needs the native prover and Docker running")
+
+
+@needs_native
+def test_the_native_prover_states_the_same_things_as_snarkjs_and_refuses_the_same():
+    rng = np.random.default_rng(11)
+    updates = rng.normal(0, 0.003, (5, 4000))
+    step = zk.choose_step(updates)
+    q, ref = zk.quantise(updates[0], step, zk.ALIGN), zk.quantise(zk.reference(updates), step, zk.ALIGN)
+    (native,), (js,) = zk.prove_align(q, ref, prover="native"), zk.prove_align(q, ref)
+    assert native["ok"] and zk.verify([native], zk.ALIGN) == [True] and native["publicSignals"] == js["publicSignals"]
+    chunks = zk.quantise(updates[0], step)
+    energy = zk.energies(updates[0], step)[0]
+    refused, accepted = zk.prove(chunks * 2, [energy - 1, energy], prover="native")   # the first breaks the bound, the second meets it
+    assert not refused["ok"] and accepted["ok"] and zk.verify([accepted], zk.CHUNKED) == [True]

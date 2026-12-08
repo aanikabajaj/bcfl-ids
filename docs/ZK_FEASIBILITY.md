@@ -183,6 +183,38 @@ The server takes the groups one after another, so a round takes somewhat longer 
 - Reversed updates, 2 rounds, in-memory ledger (771 s): all 18 device-rounds proved, the six attacker device-rounds were outside the size
   rule and left out, the verdicts equalled the gate's in 18 of 18, macro F1 0.639.
 
+## Where the time goes
+
+Measured per step for the `align` proofs, **with the laptop on battery**, so the absolute times are slower than elsewhere in this document:
+
+- **Proving is the main cost**: about 10 s for one 4,000-number chunk, of which computing the witness is under 1 s. The prover is snarkjs
+  (WebAssembly).
+- **A native prover is several times faster** (rapidsnark v0.0.8, its Linux build run in a Docker container with no network, since there is
+  no Windows build; laptop **plugged in**; one proof, median of three, from the same witness; each proof verified with the project's keys):
+
+  | Circuit | snarkjs | rapidsnark |
+  |---|---|---|
+  | size, 4,000 numbers | 3.0 s | 0.63 s |
+  | size, all 23,819 numbers | 25.2 s | 6.4 s |
+  | size and direction, 4,000 numbers | 5.0 s | 1.45 s |
+
+  The snarkjs times include starting Node and loading the key for every proof; starting the container (0.5 to 0.9 s) is not in the
+  rapidsnark column, and neither is computing the witness (0.6 to 1.0 s).
+
+  The federation uses it with `--zk-prover native` (default `snarkjs`): each device computes its witnesses in Node and proves all its
+  chunks in one container. **Same run with both** (demo data, label flipping by devices 1, 4 and 7, 3 rounds, `align`, `rules`, receipts,
+  on-chain checks, chain and IPFS; plugged in, one after the other): **378 s native against 1,141 s with snarkjs**, with the same verdicts,
+  the same updates left out, macro F1 0.626 and a valid audit in both. It needs Docker running, an image with glibc and libstdc++ (the
+  project's `bcfl-lab` by default, `BCFL_ZK_IMAGE` for another) and the release unpacked in `tools/rapidsnark/unpacked/` (from
+  `github.com/iden3/rapidsnark`, `rapidsnark-linux-x86_64-v0.0.8.zip`, 2,055,979 bytes).
+- **Commitments** took 4.8 s per update, because the whole witness was turned into JSON to read one value. Reading that value directly gives
+  the same commitment in **1.5 s per update**.
+- **Provers at once** (three chunks each): 11.3, 7.1, 6.0 and 5.7 s per proof overall with 1, 2, 3 and 4 processes. `--zk-slots` sets this
+  (default 2, since each prover needs about 2 GB).
+- Verifying six proofs takes 0.5 s, and preparing them for the contract 0.9 s.
+
+The run times elsewhere in this document were measured before the commitment change and have not been re-measured.
+
 ## The setup
 
 Groth16 needs two setup steps. Whoever knows the secrets of a step could make proofs of false statements.
