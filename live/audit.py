@@ -51,6 +51,7 @@ class RunAudit:
         self.refused: list[dict] = []
         self.initial_hash: str | None = None
         self.settings: dict = {}
+        self.proofs = None   # the coordinator's RoundProofs, when updates are proved
 
     def _keep(self, weights: torch.Tensor) -> str:
         data = update_bytes(weights)
@@ -76,6 +77,10 @@ class RunAudit:
             "round": round_no, "base": self._keep(coord.w), "model": None, "reports": [], "threshold": None,
             "updates": [{"client": u.device, "hash": self._keep(u.delta), "signature": u.signature.hex(), "rows": int(u.n)} for u in updates],
         })
+
+    def proof_record(self, round_no: int, record: dict) -> None:
+        """The full verdict record, proofs included; its hash is what the ledger holds."""
+        self._round(round_no).setdefault("records", []).append(json.loads(json.dumps(record)))
 
     def model_published(self, round_no: int, weights: torch.Tensor) -> None:
         digest = self._keep(weights)
@@ -105,7 +110,8 @@ class RunAudit:
             listed["threshold"] = threshold
 
     def manifest(self) -> dict:
-        return {"domain": self.domain, "initial": self.initial_hash, "settings": self.settings, "rounds": self.rounds, "refused": self.refused}
+        base = {"domain": self.domain, "initial": self.initial_hash, "settings": self.settings, "rounds": self.rounds, "refused": self.refused}
+        return base | ({"zk": self.proofs.summary()} if self.proofs is not None else {})
 
     def save(self, path: Path) -> None:
         Path(path).write_text(json.dumps(self.manifest(), indent=1))
@@ -130,6 +136,42 @@ class _Replay:
         return {"rep_before": before, "rep_after": after}
 
 
+class _Recorded:
+    """In a re-check, the proof step's results as the run recorded them."""
+
+    def __init__(self, enforce: str, records: list[dict]) -> None:
+        self.enforce, self.fields = enforce, {r["client"]: r.get("zk") for r in records}
+
+    def round(self, round_no, devices, rows, keys, ask) -> dict:
+        return {d: self.fields.get(d) for d in devices}
+
+
+def _check_proofs(proved: dict, listed: dict, by_round: dict, store, chain, problem) -> dict:
+    """The proofs of a live run: each record is the one the ledger holds, and its proofs check out as in a distributed run."""
+    from bcfl_ids import zk
+    from distributed.run import audit_zk
+
+    records = []
+    for round_no, listed_round in sorted(listed.items()):
+        held = {e["client"]: e["record_hash"].lower().removeprefix("0x") for e in by_round.get(round_no, [])}
+        told = {r["client"]: r for r in listed_round.get("records", [])}
+        if set(told) != set(held):
+            problem(round_no, None, "the manifest does not hold a proof record for every verdict on the ledger")
+        for device, rec in told.items():
+            if canonical_hash(rec).lower().removeprefix("0x") != held.get(device):
+                problem(round_no, device, "the proof record is not the one whose hash is on the ledger")
+            records.append(rec)
+    layout, key_set, key_problem = zk.audit_layout(zk.LAYOUTS[proved["layout"]], proved["keys"])
+    if key_problem:
+        problem(0, None, "zero-knowledge: " + key_problem)
+    if proved["registry"] and chain is None:
+        problem(0, None, "zero-knowledge: the run used a verifier contract and no chain was given to read it")
+    result = audit_zk(None, {"records": records, "zk": proved}, store, chain, layout)
+    for p in result["problems"]:
+        problem(p["round"], p["client"], "zero-knowledge: " + p["problem"])
+    return {**result, "key_set": key_set, "enforce": proved["enforce"]}
+
+
 def _vote(vote: dict, reports: list[dict], any_kept: bool) -> float | None:
     """What the coordinator's finish_round publishes for these reports: a threshold, or None for no new model."""
     if not any_kept or not reports:
@@ -144,7 +186,7 @@ def _vote(vote: dict, reports: list[dict], any_kept: bool) -> float | None:
 
 
 def recheck_live(manifest: dict, entries: list[dict], model_hash_of, store, addresses: dict[int, str], bundle, rows: dict | None = None,
-                 ledger_keys: dict[int, str] | None = None) -> dict:
+                 ledger_keys: dict[int, str] | None = None, zk_chain=None) -> dict:
     """`entries` and `model_hash_of(round)` come from the ledger, `addresses` from the devices, `bundle` is the model the
     run started from. `rows` ({"anchor", "anchor_by_device", "attack_rows"}) are the coordinator's trusted rows, if it used any."""
     from .federation import Coordinator, ModelRegistry  # imported here: federation imports this module's users
@@ -194,6 +236,10 @@ def recheck_live(manifest: dict, entries: list[dict], model_hash_of, store, addr
                 problem(0, device, "the ledger does not hold this device's own key")
     expected_base = start
     differ = checked = votes = 0
+    proved = manifest.get("zk")
+    zk_result = None
+    if proved:
+        zk_result = _check_proofs(proved, listed, by_round, store, zk_chain, problem)
     with tempfile.TemporaryDirectory() as tmp:
         replay = _Replay()
         coord = Coordinator(bundle, ModelRegistry(Path(tmp) / "registry"), SimConfig(**settings["cfg"]), ledger=replay)
@@ -230,6 +276,9 @@ def recheck_live(manifest: dict, entries: list[dict], model_hash_of, store, addr
             if base is None or len(updates) != len(ledger_rows) or not updates or missing_rows:
                 continue
             coord.w, coord.round_no = base.clone(), round_no - 1
+            if proved:   # the same updates are left out again: the proofs themselves are checked above
+                coord.proofs = _Recorded(proved["enforce"], listed_round.get("records", []))
+                updates.sort(key=lambda u: [x["client"] for x in listed_round["updates"]].index(u.device))
             candidate = coord.begin_round(updates)
             checked += 1
             for e, rec in zip(ledger_rows, coord._pending["records"]):
@@ -254,17 +303,25 @@ def recheck_live(manifest: dict, entries: list[dict], model_hash_of, store, addr
                 if model is not None and (candidate is None or float((candidate - model).abs().max()) > MODEL_TOLERANCE):
                     problem(round_no, None, "rerunning the aggregation does not give the published model")
     return {"valid": not problems and checked > 0, "rounds_checked": checked, "votes_checked": votes, "files_checked": files, "decisions_differ": differ,
-            "refused_updates": len(manifest["refused"]), "problems": problems}
+            "refused_updates": len(manifest["refused"]), "problems": problems} | ({"zk": zk_result} if proved else {})
 
 
-def start_verifying(coord, agents: dict, folder: Path, ipfs: bool) -> dict:
+def start_verifying(coord, agents: dict, folder: Path, ipfs: bool, proofs: dict | None = None) -> dict:
     """Give every device its own key and attach a RunAudit to the coordinator. Returns what verify_run needs later."""
     keys = {d: DeviceKey() for d in agents}
     for d, agent in agents.items():
         agent.key = keys[d]
     store = UpdateStore(Path(folder) / "store", IpfsClient(DEFAULT_IPFS_API) if ipfs else None)
     coord.attach_audit(RunAudit(store, {d: k.address for d, k in keys.items()}))
-    return {"keys": keys, "bundle": coord.bundle, "folder": Path(folder)}
+    chain_rpc = ""
+    if proofs:   # {"mode", "enforce", "prover", "chain_rpc"}: devices also prove their updates in zero knowledge
+        from distributed.zkphase import RoundProofs, chain_registry
+
+        chain_rpc = proofs.get("chain_rpc") or ""
+        registry = chain_registry(chain_rpc, proofs["mode"]) if chain_rpc else None
+        coord.proofs = coord.audit.proofs = RoundProofs(proofs["mode"], proofs.get("enforce", "off"), store, coord.cfg.ratio_max ** 2, coord.cfg.cos_min,
+                                                        registry, proofs.get("prover", "snarkjs"))
+    return {"keys": keys, "bundle": coord.bundle, "folder": Path(folder), "zk_chain": chain_rpc}
 
 
 def verify_run(coord, started: dict) -> dict:
@@ -288,5 +345,10 @@ def verify_run(coord, started: dict) -> dict:
         entries, read = local.entries, {m["round"]: m["model_hash"] for m in local.models}.get
         source = "the server's own ledger (no chain)"
     rows = {"anchor": coord.anchor, "anchor_by_device": coord.anchor_by_device, "attack_rows": coord.attack_rows}
-    result = recheck_live(audit.manifest(), entries, read, audit.store, audit.addresses, started["bundle"], rows, keys)
+    chain = None
+    if started.get("zk_chain"):
+        from distributed.zkphase import chain_account
+
+        chain = chain_account(started["zk_chain"])
+    result = recheck_live(audit.manifest(), entries, read, audit.store, audit.addresses, started["bundle"], rows, keys, chain)
     return {**result, "ledger_read_from": source, "ipfs_files": audit.store.ipfs_files, "local_files": audit.store.local_files}

@@ -31,6 +31,11 @@ def receive(links: dict, d: int, round_no: int, count: int, keys=None, lie_about
     except (wire.Closed, TypeError):
         links.pop(d).close()
         return None, None
+    return check(header, d, round_no, count, keys, lie_about)
+
+
+def check(header: dict, d: int, round_no: int, count: int, keys=None, lie_about=()) -> tuple[list | None, dict | None]:
+    """What a device answered, as `receive` returns it, whatever carried the answer."""
     if header.get("type") != "zkproof" or header.get("round") != round_no or not isinstance(header.get("proofs"), list) or len(header["proofs"]) != count:
         return None, None
     if d in lie_about:
@@ -63,16 +68,99 @@ def announce_to(links: dict, present: list[int], announce: dict, payload: bytes 
                 gone.close()
 
 
-def run(links: dict, present: list[int], updates: np.ndarray, round_no: int, ratio: float, store, registry=None, layout: zk.Layout = zk.CHUNKED, keys=None, lie_about=(), relayed: bool = False) -> tuple[dict[int, dict], dict]:
+def _collect(links, present, announce, payload, round_no, count, keys, lie_about, relayed, exchange):
+    """Announce the round's bounds and take the answers: over the devices' sockets, or through `exchange(present, announce, payload)`,
+    which returns {device: its answer} for another transport (the live system, Flower)."""
+    if exchange is None:
+        announce_to(links, present, announce, payload, relayed)
+        answers = {d: receive(links, d, round_no, count, keys, lie_about) for d in present}
+    else:
+        told = exchange(present, announce, payload)
+        answers = {d: check(told.get(d) or {}, d, round_no, count, keys, lie_about) for d in present}
+    return {d: a[0] for d, a in answers.items()}, {d: a[1] for d, a in answers.items()}
+
+
+def answer(update: np.ndarray, announce: dict, payload: bytes, key, domain: str, device: int, prover: str = "snarkjs") -> dict:
+    """A device's side without sockets: prove its own update against what was announced, and sign what it hands in."""
+    from bcfl_ids.signing import KIND_PROOF
+
+    layout = zk.LAYOUTS[announce.get("layout") or announce["mode"]]
+    chunks = zk.quantise(update, float(announce["step"]), layout)
+    if layout.aligned:
+        m = np.frombuffer(payload, dtype=np.int16).reshape(int(announce["chunks"]), zk.CHUNK).astype(np.int64).tolist()
+        results = zk.prove_align(chunks, m, layout, prover)
+    else:
+        results = zk.prove(chunks, [int(b) for b in announce["bounds"]], layout, prover)
+    round_no = int(announce["round"])
+    signature = key.sign(domain, KIND_PROOF, round_no, device, zk.submission_hash(results))
+    return {"type": "zkproof", "device": device, "round": round_no, "proofs": results, "signature": signature.hex()}
+
+
+class RoundProofs:
+    """The zero-knowledge step for a coordinator that is not the socket server: one call per round, with what the audit needs kept."""
+
+    def __init__(self, mode: str, enforce: str, store, ratio: float, cos_min: float, registry=None, prover: str = "snarkjs", slots: int = 2) -> None:
+        if mode not in zk.LAYOUTS or enforce not in zk.ENFORCE_MODES:
+            raise ValueError(f"unknown zero-knowledge mode {mode!r} or enforcement {enforce!r}")
+        if not zk.available(zk.LAYOUTS[mode]):
+            raise RuntimeError("the zero-knowledge tools are not built (zk/scripts/build.ps1)")
+        if prover == "native" and not zk.native_available():
+            raise RuntimeError("the native prover is not available (tools/rapidsnark and a running Docker)")
+        self.layout, self.enforce, self.store, self.ratio, self.cos_min = zk.LAYOUTS[mode], enforce, store, ratio, cos_min
+        self.registry, self.prover, self.slots = registry, prover, max(1, slots)
+        self.rounds: list[dict] = []
+
+    def round(self, round_no: int, devices: list[int], rows: np.ndarray, keys, ask) -> dict[int, dict]:
+        """`ask(device, announce, payload)` returns that device's answer (see `answer`). A device that fails to answer is unproven."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        def one(d, announce, payload):
+            try:
+                return ask(d, announce, payload)
+            except Exception as exc:  # a device that cannot prove must not stop the round
+                print(f"round {round_no}: device {d} gave no proof: {type(exc).__name__}: {exc}", flush=True)
+                return None
+
+        def exchange(present, announce, payload):
+            announce = {**announce, "mode": self.layout.name, "prover": self.prover}
+            with ThreadPoolExecutor(max_workers=self.slots) as pool:
+                answers = {d: pool.submit(one, d, announce, payload) for d in present}
+            return {d: f.result() for d, f in answers.items()}
+
+        if self.layout.aligned:
+            fields, totals = run_align({}, devices, rows, round_no, self.ratio, self.cos_min, self.store, self.registry, keys, exchange=exchange)
+        else:
+            fields, totals = run({}, devices, rows, round_no, self.ratio, self.store, self.registry, self.layout, keys, exchange=exchange)
+        self.rounds.append({"round": round_no, **totals})
+        return fields
+
+    def summary(self) -> dict:
+        """The "zk" part of a run's outcome, as the audit reads it."""
+        return {"rounds": self.rounds, "registry": self.registry.address if self.registry else None, "gas": self.registry.gas if self.registry else 0,
+                "layout": self.layout.name, "enforce": self.enforce, "keys": zk.key_id(self.layout.verify_key), "receipts": None}
+
+
+def chain_registry(rpc: str, mode: str):
+    """A verifier contract on a local chain, and what an auditor needs to read it again."""
+    ledger = chain_account(rpc)
+    return (zk.AlignRegistry if zk.LAYOUTS[mode].aligned else zk.NormProofRegistry)(ledger, zk.LAYOUTS[mode])
+
+
+def chain_account(rpc: str):
+    from types import SimpleNamespace
+
+    from web3 import Web3
+
+    w3 = Web3(Web3.HTTPProvider(rpc))
+    return SimpleNamespace(w3=w3, account=w3.eth.accounts[0])
+
+
+def run(links: dict, present: list[int], updates: np.ndarray, round_no: int, ratio: float, store, registry=None, layout: zk.Layout = zk.CHUNKED, keys=None, lie_about=(), relayed: bool = False, exchange=None) -> tuple[dict[int, dict], dict]:
     """`updates` has one row per present device, in the order of `present`. Returns the "zk" field of every device's record and totals."""
     step = zk.choose_step(updates)
     bounds = zk.chunk_bounds(updates, step, ratio, layout)
     announce = {"type": "zkbounds", "round": round_no, "step": step, "bounds": [str(b) for b in bounds]}
-    announce_to(links, present, announce, relayed=relayed)
-    received: dict[int, list[dict] | None] = {}
-    submissions: dict[int, dict | None] = {}
-    for d in present:
-        received[d], submissions[d] = receive(links, d, round_no, len(bounds), keys, lie_about)
+    received, submissions = _collect(links, present, announce, b"", round_no, len(bounds), keys, lie_about, relayed, exchange)
 
     flat = [(d, j, p) for d, proofs in received.items() if proofs for j, p in enumerate(proofs) if p.get("ok") and "proof" in p and "publicSignals" in p]
     verdicts = dict(zip([(d, j) for d, j, _ in flat], zk.verify([p for _, _, p in flat], layout))) if flat else {}
@@ -116,7 +204,7 @@ def cosine_fraction(cos_min: float) -> tuple[int, int]:
     return fraction.numerator, fraction.denominator
 
 
-def run_align(links: dict, present: list[int], updates: np.ndarray, round_no: int, ratio: float, cos_min: float, store, registry=None, keys=None, lie_about=(), relayed: bool = False) -> tuple[dict[int, dict], dict]:
+def run_align(links: dict, present: list[int], updates: np.ndarray, round_no: int, ratio: float, cos_min: float, store, registry=None, keys=None, lie_about=(), relayed: bool = False, exchange=None) -> tuple[dict[int, dict], dict]:
     """The aligned layout (norm_align.circom): the proofs show what each device's update is, against the round's reference (the
     coordinate median of the updates, as the gate uses). Size and direction are then decided from the public numbers with integers, by
     the server and, with a registry, by the contract. A device that fails a rule can still prove; it cannot hide that it fails."""
@@ -130,11 +218,7 @@ def run_align(links: dict, present: list[int], updates: np.ndarray, round_no: in
         registry.set_reference(round_no, ref_commits, bound, cos_num, cos_den)
     announce = {"type": "zkbounds", "round": round_no, "step": step, "layout": layout.name, "bound": str(bound), "cos": [cos_num, cos_den], "chunks": len(ref_chunks)}
     payload = np.asarray(ref_chunks, dtype=np.int16).tobytes()
-    announce_to(links, present, announce, payload, relayed)
-    received: dict[int, list[dict] | None] = {}
-    submissions: dict[int, dict | None] = {}
-    for d in present:
-        received[d], submissions[d] = receive(links, d, round_no, len(ref_chunks), keys, lie_about)
+    received, submissions = _collect(links, present, announce, payload, round_no, len(ref_chunks), keys, lie_about, relayed, exchange)
 
     flat = [(d, j, p) for d, proofs in received.items() if proofs for j, p in enumerate(proofs) if isinstance(p, dict) and p.get("ok") and "proof" in p and "publicSignals" in p]
     verdicts = dict(zip([(d, j) for d, j, _ in flat], zk.verify([p for _, _, p in flat], layout))) if flat else {}

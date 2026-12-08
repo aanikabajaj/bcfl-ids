@@ -325,6 +325,17 @@ class EdgeAgent:
 
         if self.key is not None and update.device == self.device:
             update.signature = self.key.sign(domain, KIND_UPDATE, round_no, self.device, sha256_hex(update_bytes(update.delta)))
+            self.signed_update = (round_no, update.delta.clone())   # what a zero-knowledge proof for this round is about
+
+    signed_update = None
+
+    def prove_update(self, announce: dict, payload: bytes, domain: str) -> dict | None:
+        """Prove, from the update this device signed, what the coordinator announced (only when proofs are on)."""
+        from distributed.zkphase import answer
+
+        if self.key is None or self.signed_update is None or self.signed_update[0] != int(announce["round"]):
+            return None
+        return answer(self.signed_update[1].numpy(), announce, payload, self.key, domain, self.device, announce.get("prover", "snarkjs"))
 
     def sign_report(self, report: dict, domain: str, round_no: int) -> bytes | None:
         """Sign this device's error statistics of a candidate model, which the threshold vote and the safety guard rest on."""

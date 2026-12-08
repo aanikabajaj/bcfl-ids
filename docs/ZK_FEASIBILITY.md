@@ -61,7 +61,7 @@ commitment changed.
   recompute the Poseidon commitment from it and compare. This is not built.
 - **The setup used for the measurements in this first test was for testing only**, made on this laptop by one contributor. The keys have
   since been rebuilt from a public ceremony's file, with a second contributor; see "The setup" below.
-- Done afterwards (see the next section): an on-chain verifier, the link to the stored update, and a run inside the separate-programs system. Still not done: the gate's own relative test (norm against the median) as one proof, and the live system, Flower and fog.
+- Done afterwards (see the next section): an on-chain verifier, the link to the stored update, and a run inside the separate-programs system. Still not done: the gate's own relative test (norm against the median) as one proof, and the live system, Flower and fog (all three added later, see below).
 - `npm audit` reports 3 high-severity warnings in a dependency of snarkjs (a crash on crafted input); the tool only reads local files here.
 
 ## Reproduce
@@ -117,7 +117,7 @@ sending reversed updates, they could not prove their updates, the other six did,
   (`--zk-ratio` overrides it). A device the gate accepts on size is therefore proved too, whatever the data; a data set that needs a larger
   limit needs a different gate calibration, not a separate proof setting. A proof shows an update fits what the server declared. The step is
   the server's too, so a device cannot shrink its numbers by choosing one.
-- Devices talking to the server directly, or through fog nodes (below); not the dashboard simulator, the live system or the Flower run. The dashboard's Proofs tab shows saved runs and audits them again; it makes no proofs.
+- Devices talking to the server directly, or through fog nodes (below); not the dashboard simulator. The live system and the Flower run have them too (below). The dashboard's Proofs tab shows saved runs and audits them again; it makes no proofs.
 - The single proof is built for **this model's 23,819 numbers** (a test checks it against the detector): a shorter update is padded, a longer
   one needs a new circuit, key and verifier. `chunks` and `align` take **any size** (see "Other model sizes"). The verifier contract is `SingleNormVerifier` (the same `NormProofRegistry` serves both layouts).
 - The setup is trusted **only as far as its two contributors** (see "The setup" below). Rebuilding a key means
@@ -229,6 +229,19 @@ train the fixed detector, so a different model needs model code, not proof code.
   refused on that chunk alone. `align` adds the chunks up before applying the rule and does not have this problem; prefer it for other
   sizes. At this model's size the last chunk holds 3,819 numbers.
 - Proving time and gas grow with the number of chunks.
+
+## In the live system and over Flower
+
+Off by default. Both need `--verify`, because a proof is tied to the signed, stored update.
+
+    python -m live.lab_run --model artifacts/ae_lab --split test --federate --verify --zk align --zk-enforce proof
+    python -m bcfl_ids.flower_app --rounds 3 --verify --zk align --zk-enforce rules
+
+- The same proof, verification and audit code as the separate-programs system (`distributed/zkphase.py`, `RoundProofs`). Live rounds work with direct calls and over the Flower bus; `--zk-chain` adds the verifier contract.
+- The re-check at the end verifies the proofs, ties each one to the update and the record hash on the ledger, and replays the same exclusions.
+- Live lab, 900 s of recorded traffic at 5x speed, safeguards off so rounds happen, `align` with snarkjs, everything on one laptop: 75 proofs verified, none missing, re-check valid. A round of 6 devices took 118 s against 2.2 s without proofs. Packet processing while a round ran: p99 56 ms against 8.5 ms (the proofs compete for the same processor; one run each). Rounds run beside packet processing, so detection continues, but the new model arrives minutes later.
+- With the default safeguards, a round is skipped when the traffic has not drifted, and then nothing is proved.
+- Not in these two: the devices' own published copies of their submissions and the on-chain receipts, so they cannot show that a server dropped a proof. The live dashboard does not display proofs. Devices here are threads or processes on one computer.
 
 ## The setup
 

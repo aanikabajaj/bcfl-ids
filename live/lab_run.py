@@ -91,7 +91,10 @@ class Run:
             if getattr(a, "verify", False):
                 from .audit import start_verifying
 
-                self.verifying = start_verifying(coord, self.agents, Path(a.registry), bool(getattr(a, "ipfs", False)))
+                proofs = None
+                if getattr(a, "zk", ""):
+                    proofs = {"mode": a.zk, "enforce": a.zk_enforce, "prover": a.zk_prover, "chain_rpc": a.chain_rpc if a.zk_chain else ""}
+                self.verifying = start_verifying(coord, self.agents, Path(a.registry), bool(getattr(a, "ipfs", False)), proofs)
                 self.keys = self.verifying["keys"]
             self.fed = LiveFederation(coord, self.agents, a.round_seconds, self.t0 + a.round_seconds)
             self.fed.drift_min = getattr(a, "drift_min", 0.0) or None
@@ -459,6 +462,10 @@ def main() -> None:
     p.add_argument("--federate", action="store_true", help="live federated rounds, with the safeguards of --profile hardened applied by default")
     p.add_argument("--verify", action="store_true", help="with --federate: devices sign their updates, updates and models are stored by hash, and the rounds are re-checked at the end (live/audit.py; off by default)")
     p.add_argument("--ipfs", action="store_true", help="with --verify: store on the private IPFS node (a local folder if it is down)")
+    p.add_argument("--zk", choices=("chunks", "align"), default="", help="with --verify: devices also prove their updates in zero knowledge (a round then takes minutes; off by default)")
+    p.add_argument("--zk-enforce", choices=("off", "proof", "rules"), default="off", help="with --zk: leave an update out of the aggregation without a proof, or also when its proved numbers break the rules")
+    p.add_argument("--zk-prover", choices=("snarkjs", "native"), default="snarkjs")
+    p.add_argument("--zk-chain", action="store_true", help="with --zk and --chain-rpc: a contract verifies the proofs too")
     p.add_argument("--allow-rounds", action="store_true", help="with --federate: run federated rounds despite the safeguards default of keeping them off. Without it no round changes the model, and --operator-confirm-after gives the drift-repair local re-baseline instead")
     p.add_argument("--no-safeguards", action="store_true", help="with --federate: leave the safeguards out (the behaviour before they became the default; unguarded rounds destroyed detection in the 24-hour soak)")
     p.add_argument("--round-seconds", type=float, default=120.0, help="stream seconds between federated rounds")

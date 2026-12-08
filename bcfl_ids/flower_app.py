@@ -21,6 +21,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from . import zk
 from .chain import ChainLedger, audit
 from .config import DEFENCES, DEMO_DIR, RUNTIME_DIR, SimConfig
 from .defences import aggregate, score_updates
@@ -74,8 +75,17 @@ def run_client(device: int, address: str = ADDRESS, verify_dir: str | None = Non
 
     class Client(fl.client.NumPyClient):
         scaled = None
+        signed_update = None
 
         def get_properties(self, config):
+            if "announce" in config:   # prove the update this client signed for that round
+                from distributed.zkphase import answer
+
+                announce = json.loads(config["announce"])
+                if key is None or self.signed_update is None or self.signed_update[0] != announce["round"]:
+                    return {}
+                reply = answer(self.signed_update[1], announce, config["payload"], key, config["domain"], device, announce.get("prover", "snarkjs"))
+                return {"answer": json.dumps(reply)}
             s = client_stats(client.x_train)
             if key is not None:
                 data = stats_bytes(s)
@@ -94,13 +104,14 @@ def run_client(device: int, address: str = ADDRESS, verify_dir: str | None = Non
             update = local_train(model, w, self.scaled, self.labels, cfg, gen)
             if key is not None:  # the change itself, so the signed bytes are not altered by adding and subtracting the model
                 signature = key.sign(config["domain"], KIND_UPDATE, int(config["round"]), device, sha256_hex(update_bytes(update)))
+                self.signed_update = (int(config["round"]), update.numpy().copy())
                 return to_arrays(update), len(self.labels), {"device": device, "signature": signature}
             return to_arrays(w + update), len(self.labels), {"device": device}
 
     fl.client.start_client(server_address=address, client=Client().to_client())
 
 
-def run_server(rounds: int, n_clients: int = 9, address: str = ADDRESS, ledger=None, store=None) -> dict:
+def run_server(rounds: int, n_clients: int = 9, address: str = ADDRESS, ledger=None, store=None, proofs: dict | None = None) -> dict:
     """With a `store`, clients must sign: the run is recorded so that bcfl_ids.reverify can replay it."""
     import flwr as fl
     from flwr.common import FitIns, GetPropertiesIns, ndarrays_to_parameters, parameters_to_ndarrays
@@ -113,6 +124,14 @@ def run_server(rounds: int, n_clients: int = 9, address: str = ADDRESS, ledger=N
     outcome: dict = {"rounds": []}
     addresses: dict[int, str] = {}
     records: list[dict] = []
+    prover = None
+    if proofs:   # {"mode", "enforce", "prover", "chain_rpc"}
+        if not verify:
+            raise ValueError("zero-knowledge proofs need a store (--verify)")
+        from distributed.zkphase import RoundProofs, chain_registry
+
+        registry = chain_registry(proofs["chain_rpc"], proofs["mode"]) if proofs.get("chain_rpc") else None
+        prover = RoundProofs(proofs["mode"], proofs.get("enforce", "off"), store, cfg.ratio_max ** 2, cfg.cos_min, registry, proofs.get("prover", "snarkjs"))
 
     class TrustStrategy(fl.server.strategy.Strategy):
         scale_sent: dict | None = None
@@ -171,21 +190,37 @@ def run_server(rounds: int, n_clients: int = 9, address: str = ADDRESS, ledger=N
             else:
                 updates = torch.stack([to_flat(parameters_to_ndarrays(r[1].parameters)) - self.w for r in results])
             verdicts = score_updates(updates, cfg.cos_min, cfg.ratio_max)
+            fields = None
+            if prover is not None:
+                proxies = {int(r[1].metrics["device"]): r[0] for r in results}
+
+                def ask(d, announce, payload):
+                    config = {"announce": json.dumps(announce), "payload": payload, "domain": ledger.domain}
+                    told = proxies[d].get_properties(GetPropertiesIns(config), timeout=900, group_id="zk").properties
+                    return json.loads(told["answer"]) if told.get("answer") else None
+
+                fields = prover.round(server_round, devices, updates.numpy(), (ledger.domain, addresses), ask)
             keep = []
             for i, (device, v) in enumerate(zip(devices, verdicts)):
+                admitted, why = zk.admits(prover.enforce, fields[device]) if fields is not None else (True, "")
                 on_probation = ledger.on_probation(device)
                 record = {"round": server_round, "client": device, "cosine": v.cosine, "norm_ratio": v.norm_ratio, "score": v.score, "gate_passed": v.passed, "on_probation": on_probation}
                 if verify:
                     included = v.passed and not on_probation
                     record |= {"fog": None, "included": included, "reason": v.reason if not on_probation or not v.passed else "passed the gate, but on probation",
                                "update_hash": weights_hash(updates[i])}
+                    if fields is not None:
+                        if included and not admitted:
+                            record["included"] = False
+                            record["reason"] += f"; left out by the zero-knowledge enforcement: {why}"
+                        record["zk"] = fields[device]
                     record_hash = canonical_hash(record)
                     store.put(update_bytes(updates[i]))
                     ledger.submit(server_round, device, v.score, record["update_hash"], record_hash, bytes(results[i][1].metrics["signature"]))
                     records.append({**record, "record_hash": record_hash})
                 else:
                     ledger.submit(server_round, device, v.score, weights_hash(updates[i]), canonical_hash(record))
-                if v.passed and not on_probation:
+                if v.passed and not on_probation and admitted:
                     keep.append(i)
             sizes = torch.tensor([float(r[1].num_examples) for r in results])
             if keep:
@@ -214,17 +249,34 @@ def run_server(rounds: int, n_clients: int = 9, address: str = ADDRESS, ledger=N
     outcome["reputation"] = {d: ledger.reputation(d) for d in sorted(clients)}
     if verify:
         outcome |= {"config": cfg.to_dict(), "records": records}
+    if prover is not None:
+        outcome["zk"] = prover.summary()
     return outcome
 
 
-def check_run(outcome: dict, ledger, store, run_dir: Path) -> dict:
+def check_run(outcome: dict, ledger, store, run_dir: Path, zk_chain: str = "") -> dict:
     """Re-check from the ledger and the store, with the addresses the devices published (not the server's)."""
     published = {}
     for f in (Path(run_dir) / "published").glob("*.json"):
         told = json.loads(f.read_text())
         published[told["device"]] = told["address"]
-    result = recheck_run(outcome["config"], ledger.entries, ledger.models, outcome["sizes"], store, ledger.scale, ledger.device_keys, published)
+    proved = outcome.get("zk")
+    excluded = set()
+    if proved and proved["enforce"] != "off":
+        excluded = {(r["round"], r["client"]) for r in outcome["records"] if not zk.admits(proved["enforce"], r.get("zk"))[0]}
+    result = recheck_run(outcome["config"], ledger.entries, ledger.models, outcome["sizes"], store, ledger.scale, ledger.device_keys, published, also_excluded=excluded)
     result["records_match_ledger"] = audit(outcome["records"], ledger.entries)["valid"]
+    if proved:
+        from distributed.run import audit_zk
+        from distributed.zkphase import chain_account
+
+        layout, key_set, key_problem = zk.audit_layout(zk.LAYOUTS[proved["layout"]], proved["keys"])
+        checked = audit_zk(None, outcome, store, chain_account(zk_chain) if zk_chain else None, layout)
+        result["zk"] = {**checked, "key_set": key_set}
+        problems = ([{"round": 0, "client": 0, "problem": key_problem}] if key_problem else []) + checked["problems"]
+        if problems:
+            result["problems"] += [{**p, "problem": "zero-knowledge: " + p["problem"]} for p in problems]
+            result["valid"] = False
     return result
 
 
@@ -235,10 +287,20 @@ def main() -> None:
     parser.add_argument("--verify", action="store_true", help="sign, store and re-check the run")
     parser.add_argument("--ipfs", action="store_true", help="with --verify: store on the private IPFS node (a local folder if it is down)")
     parser.add_argument("--chain", default="", help="with --verify: RPC address of a local chain; without it the ledger is kept in memory")
+    parser.add_argument("--zk", choices=sorted(zk.LAYOUTS), default="", help="with --verify: clients prove their updates in zero knowledge")
+    parser.add_argument("--zk-enforce", choices=zk.ENFORCE_MODES, default="off")
+    parser.add_argument("--zk-prover", choices=zk.PROVERS, default="snarkjs")
+    parser.add_argument("--zk-chain", action="store_true", help="with --zk and --chain: a contract verifies the proofs too")
     parser.add_argument("--run-dir", type=Path, default=RUNTIME_DIR / "flower")
     args = parser.parse_args()
     address = f"127.0.0.1:{args.port}"
-    ledger = store = None
+    ledger = store = proofs = None
+    if args.zk and not args.verify:
+        raise SystemExit("--zk needs --verify")
+    if args.zk_chain and not (args.zk and args.chain):
+        raise SystemExit("--zk-chain needs --zk and --chain")
+    if args.zk:
+        proofs = {"mode": args.zk, "enforce": args.zk_enforce, "prover": args.zk_prover, "chain_rpc": args.chain if args.zk_chain else ""}
     if args.verify:
         args.run_dir.mkdir(parents=True, exist_ok=True)
         for old in args.run_dir.glob("published/*.json"):
@@ -256,12 +318,15 @@ def main() -> None:
     import threading
 
     threading.Thread(target=launch, daemon=True).start()
-    outcome = run_server(args.rounds, address=address, ledger=ledger, store=store)
+    outcome = run_server(args.rounds, address=address, ledger=ledger, store=store, proofs=proofs)
     print("final:", {k: v for k, v in outcome.items() if k not in ("records", "config", "sizes")})
     if args.verify:
-        result = check_run(outcome, ledger, store, args.run_dir)
+        result = check_run(outcome, ledger, store, args.run_dir, args.chain if args.zk_chain else "")
         print(f"re-check valid: {result['valid']} | records match the ledger: {result['records_match_ledger']} | rounds: {result['rounds_checked']} | scale: {result['scale']} | "
               f"signatures: {result['signatures']} | files: {result['files_checked']} | on IPFS: {store.ipfs_files} | ledger: {ledger.backend}")
+        if args.zk:
+            z = result["zk"]
+            print(f"zero knowledge: {z['chunks_verified']} proofs verified, unproven {len(z['unproven'])}, enforcement {args.zk_enforce}")
         for problem in result["problems"][:5]:
             print("  problem:", problem)
     for w in workers:

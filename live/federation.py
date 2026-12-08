@@ -22,6 +22,7 @@ import torch
 
 from bcfl_ae.detect import DetectParams, agree_threshold
 from bcfl_ae.federated import ae_config
+from bcfl_ids import zk
 from bcfl_ids.config import ARTIFACTS_DIR, DEFENCES, REP_PROBATION, SimConfig
 from bcfl_ids.defences import GateVerdict, aggregate, score_updates
 from bcfl_ids.ledger import InMemoryLedger, canonical_hash
@@ -157,7 +158,11 @@ class LiveFederation:
                 a.sign_update(u, self.coord.audit.domain, self.coord.round_no + 1)
         if not updates:
             return {"round": n, "skipped": "no agent could contribute" if ready else "no agent had enough benign rows", "version": None, "records": [], "failed_agents": failed}
-        cand = self.coord.begin_round(updates)
+        ask = None
+        if self.coord.proofs is not None:
+            devices = {a.device: a for a, _ in got}
+            ask = lambda d, announce, payload: devices[d].prove_update(announce, payload, self.coord.audit.domain)
+        cand = self.coord.begin_round(updates, ask)
         stats, failed2 = ([], [])
         if cand is not None:
             answered, failed2 = self._gather([a for a, _ in got], lambda a: a.error_stats(cand), "statistics")
@@ -239,6 +244,7 @@ class Coordinator:
         self.attack_min = 0.9
         self.attack_gap: float | None = None     # with an anchor: reject when (error ratio on attack rows) - (ratio on normal rows) < -attack_gap; replaces attack_min
         self.rank_min: float | None = None       # reject an update whose first-layer energy is spread over many directions (random noise), see rank_share
+        self.proofs = None   # distributed.zkphase.RoundProofs: zero-knowledge proofs of each update (off by default, needs self.audit)
         self.audit = None   # live.audit.RunAudit: signed updates, the store and the manifest for a re-check (off by default)
         self.w =torch.from_numpy(np.asarray(bundle.weights, dtype=np.float32)).clone()
         self.round_no = 0
@@ -383,7 +389,7 @@ class Coordinator:
             out.append(float("inf") if not np.isfinite(e) else e / base[d])
         return out
 
-    def begin_round(self, updates: list[ClientUpdate]) -> torch.Tensor | None:
+    def begin_round(self, updates: list[ClientUpdate], ask=None) -> torch.Tensor | None:
         """Gate and aggregate. Returns the candidate weights, or None when nothing could be accepted."""
         self.round_no += 1
         n = self.round_no
@@ -401,6 +407,9 @@ class Coordinator:
                     self.ledger.register(u.device)
                 self._registered.add(u.device)
         stack = torch.stack([u.delta for u in updates])
+        zk_fields = None
+        if self.proofs is not None:
+            zk_fields = self.proofs.round(n, [u.device for u in updates], stack.numpy(), (self.audit.domain, self.audit.addresses) if self.audit is not None else None, ask)
         verdicts = score_updates(stack, self.cfg.cos_min, self.cfg.ratio_max) if len(updates) > 1 else [GateVerdict(1.0, 1.0, True, 100, "single client") for _ in updates]
         if not self.defence.gate:
             verdicts = [GateVerdict(v.cosine, v.norm_ratio, True, max(v.score, 50), "gate disabled") for v in verdicts]
@@ -445,11 +454,19 @@ class Coordinator:
             if anchor_ratio is not None:
                 rec["anchor_ratio"] = round(anchor_ratio[i], 4)
             rec["rank_share"] = round(shares[i], 4)
+            if zk_fields is not None:
+                admitted, why = zk.admits(self.proofs.enforce, zk_fields[u.device])
+                if included and not admitted:
+                    included = rec["included"] = False
+                    rec["reason"] += f"; left out by the zero-knowledge enforcement: {why}"
+                rec["zk"] = zk_fields[u.device]
             h = canonical_hash(rec)
             if self.audit is not None:
                 entry = self.ledger.submit(n, u.device, v.score, rec["update_hash"], h, u.signature)
             else:
                 entry = self.ledger.submit(n, u.device, v.score, rec["update_hash"], h)
+            if zk_fields is not None and self.audit is not None:
+                self.audit.proof_record(n, rec)
             records.append({**rec, "record_hash": h, "rep_before": entry["rep_before"], "rep_after": entry["rep_after"]})
             if included:
                 keep.append(i)

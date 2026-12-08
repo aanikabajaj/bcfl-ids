@@ -1,0 +1,80 @@
+"""Zero-knowledge proofs in the live system's rounds and over Flower, with real proofs."""
+import copy
+import json
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+
+from bcfl_ae.federated import ae_config
+from bcfl_ae.model import initial_weights
+from bcfl_ids import zk
+from bcfl_ids.config import ROOT
+from live import lab
+from live.audit import recheck_live, start_verifying, verify_run
+from live.edge import EdgeAgent
+from live.extractor import NAMES
+from live.federation import Coordinator, LiveFederation, ModelRegistry
+from live.scoring import ModelBundle
+
+pytestmark = pytest.mark.skipif(not (zk.available(zk.ALIGN) and zk.available(zk.CHUNKED)), reason="the zero-knowledge tools are not built")
+
+
+def run_round(tmp_path, mode, enforce, silent=(), chain_rpc=""):
+    bundle = ModelBundle(initial_weights(0).numpy(), np.zeros(115, np.float32), np.ones(115, np.float32), 1e9, 80, {}, list(NAMES))
+    agents = {d: EdgeAgent(d, bundle, seed=1) for d in (5, 6, 8)}
+    for d, agent in agents.items():
+        agent.process(lab.benign(d, 0, 0.0, 900.0).to_pkts())
+    coord = Coordinator(bundle, ModelRegistry(tmp_path / "registry"), ae_config(defence="proposed", lr=1e-4))
+    started = start_verifying(coord, agents, tmp_path, ipfs=False, proofs={"mode": mode, "enforce": enforce, "chain_rpc": chain_rpc})
+    for d in silent:
+        agents[d].prove_update = lambda *a: None
+    rec = LiveFederation(coord, agents, 60.0, 0.0)._round_direct(1)
+    return coord, started, rec
+
+
+def test_a_live_round_is_proved_and_rechecks(tmp_path):
+    coord, started, rec = run_round(tmp_path, "align", "proof", silent=(6,))
+    by_client = {r["client"]: r for r in rec["records"]}
+    assert by_client[5]["zk"]["proved"] and not by_client[6]["zk"]["proved"]
+    assert not by_client[6]["included"] and "zero-knowledge" in by_client[6]["reason"]
+    result = verify_run(coord, started)
+    assert result["valid"], result["problems"]
+    assert result["zk"]["updates_proved"] == 2 and [u["client"] for u in result["zk"]["unproven"]] == [6]
+
+    # a manifest changed afterwards no longer matches the ledger
+    manifest = copy.deepcopy(coord.audit.manifest())
+    manifest["rounds"][0]["records"][0]["zk"]["energy"] = 1
+    again = recheck_live(manifest, coord.ledger.entries, {m["round"]: m["model_hash"] for m in coord.ledger.models}.get, coord.audit.store, coord.audit.addresses, started["bundle"])
+    assert not again["valid"] and any("not the one whose hash is on the ledger" in p["problem"] for p in again["problems"])
+
+
+def test_the_chunk_layout_with_a_verifier_contract(tmp_path, node):
+    coord, started, _ = run_round(tmp_path, "chunks", "proof", chain_rpc=node)
+    result = verify_run(coord, started)
+    assert result["valid"], result["problems"]
+    assert result["zk"]["updates_proved"] == 3 and result["zk"]["registry"] and result["zk"]["registry_gas"] > 0
+
+
+def test_live_proofs_over_the_flower_bus():
+    pytest.importorskip("flwr")
+    proc = subprocess.run([sys.executable, "-m", "live.flower_selfcheck", "--verify", "--zk"], capture_output=True, text=True, timeout=900, cwd=str(ROOT))
+    line = next((l for l in proc.stdout.splitlines() if l.startswith("RESULT ")), None)
+    assert line, proc.stdout[-800:] + proc.stderr[-800:]
+    out = json.loads(line[7:])
+    assert "error" not in out, out
+    assert out["verify"]["valid"], out["verify"]["problems"]
+    assert out["verify"]["zk"]["updates_proved"] == 6 and not out["verify"]["zk"]["unproven"]
+
+
+def test_a_flower_run_with_proofs(tmp_path):
+    pytest.importorskip("flwr")
+    proc = subprocess.run([sys.executable, "-m", "bcfl_ids.flower_app", "--rounds", "1", "--verify", "--zk", "align", "--zk-enforce", "rules", "--port", "8094", "--run-dir", str(tmp_path)],
+                          capture_output=True, text=True, timeout=1500, cwd=str(ROOT))
+    text = proc.stdout + proc.stderr[-2000:]
+    assert "re-check valid: True | records match the ledger: True" in text, text
+    assert "unproven 0" in text, text
+
+
+from test_zk_integration import node  # noqa: E402,F401  (the local chain fixture)

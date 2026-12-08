@@ -1,6 +1,6 @@
 """Run real Flower rounds between three edge agents and a coordinator on localhost, then print what happened as JSON.
 
-    python -m live.flower_selfcheck
+    python -m live.flower_selfcheck [--verify] [--zk]     # --zk: with --verify, each update is also proved in zero knowledge
 
 Flower's gRPC server keeps non-daemon threads alive, so this exits with os._exit once it has printed its result.
 """
@@ -24,7 +24,7 @@ from live.federation import Coordinator, ModelRegistry
 from live.scoring import ModelBundle
 
 
-def main(port: int = 8097, verify: bool = False) -> dict:
+def main(port: int = 8097, verify: bool = False, zk: bool = False) -> dict:
     from live.flower_bus import FlowerBus
 
     lab_model = ARTIFACTS_DIR / "ae_lab"
@@ -40,7 +40,7 @@ def main(port: int = 8097, verify: bool = False) -> dict:
     if verify:  # signed updates and reports over Flower, then a re-check
         from live.audit import start_verifying, verify_run
 
-        started = start_verifying(coord, agents, reg, ipfs=False)
+        started = start_verifying(coord, agents, reg, ipfs=False, proofs={"mode": "align", "enforce": "proof"} if zk else None)
     bus = FlowerBus(coord, agents, port=port, round_timeout=60.0)
     bus.start(connect_timeout=40.0)
     rounds = []
@@ -56,7 +56,7 @@ def main(port: int = 8097, verify: bool = False) -> dict:
 
 if __name__ == "__main__":
     try:
-        result = main(verify="--verify" in sys.argv)
+        result = main(verify="--verify" in sys.argv, zk="--zk" in sys.argv)
     except Exception as exc:  # noqa: BLE001
         result = {"error": f"{type(exc).__name__}: {exc}"}
     print("RESULT " + json.dumps(result), flush=True)

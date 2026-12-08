@@ -27,6 +27,7 @@ class FlowerBus:
         self.request = threading.Event()
         self.results: queue.Queue = queue.Queue()
         self.round_no = 0
+        self.proof_timeout = 900.0   # how long one device may take to prove; only used with coord.proofs
         self.closing = False
         self.started = False
         self._server_error: str | None = None
@@ -83,7 +84,17 @@ class FlowerBus:
                 if not updates:
                     bus.results.put({"round": self.n, "skipped": "no agent could contribute", "version": None, "records": [], "failed_agents": len(failures)})
                     return None, {}
-                self.candidate = bus.coord.begin_round(updates)
+                ask = None
+                if bus.coord.proofs is not None:   # the proof is asked for over the same connection, as a property of the device
+                    proxies = self.proxies
+
+                    def ask(d, announce, payload):
+                        from flwr.common import GetPropertiesIns
+
+                        config = {"announce": json.dumps(announce), "payload": payload, "domain": bus.coord.audit.domain}
+                        told = proxies[d].get_properties(GetPropertiesIns(config), timeout=bus.proof_timeout, group_id="zk").properties
+                        return json.loads(told["answer"]) if told.get("answer") else None
+                self.candidate = bus.coord.begin_round(updates, ask)
                 if self.candidate is None:
                     rec = bus.coord.finish_round([])
                     rec["participants"] = self.participants
@@ -145,6 +156,12 @@ class FlowerBus:
         bus = self
 
         class AgentClient(fl.client.NumPyClient):
+            def get_properties(self, config):
+                if "announce" not in config:
+                    return {}
+                reply = bus.agents[device].prove_update(json.loads(config["announce"]), config["payload"], str(config["domain"]))
+                return {"answer": json.dumps(reply)} if reply else {}
+
             def fit(self, parameters, config):
                 agent = bus.agents[device]                  # looked up each round: the agent may have been restarted
                 if not agent.ready():
@@ -181,7 +198,8 @@ class FlowerBus:
         self.round_no = n
         self.request.set()
         try:
-            rec = self.results.get(timeout=self.round_timeout + 15)
+            extra = self.proof_timeout * len(self.agents) if self.coord.proofs is not None else 0
+            rec = self.results.get(timeout=self.round_timeout + 15 + extra)
         except queue.Empty:
             raise TimeoutError(f"no answer from the Flower bus within {self.round_timeout + 15:g} s") from None
         if rec.get("error"):
