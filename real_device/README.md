@@ -28,4 +28,6 @@ The iPhone's attacks remain unresolved after a second, deliberately spaced-out r
 
 Android now also federates a real round through the live dashboard ("real phones" mode, `live/real_engine.py`): the project's own trust gate, ledger, signing and (locally, without an IPFS node) file store, starting from Android's own fitted model, replayed on its own captured attack-run traffic - 13 rounds, 11 accepted, end-of-run re-check passed with 0 disagreements. See report section 10.21 and the results document; screenshots are under `real_device/screenshots/`.
 
-The iPhone stays on its own model, outside federation (by design: a device whose normal traffic the shared model cannot separate from attacks). A chain-backed ledger, a real IPFS node and zero-knowledge proofs of the updates are not turned on yet.
+Android's updates are also proved in zero knowledge now, live, with the faster native prover: 11 rounds, all 11 proved, re-check verified all 55 proof chunks again with 0 problems. Screenshot: `real_device/screenshots/dashboard_zk_proof.jpg`.
+
+The iPhone stays on its own model, outside federation (by design: a device whose normal traffic the shared model cannot separate from attacks). A chain-backed ledger, a real IPFS node and a chain contract that also verifies the proofs are not turned on yet.

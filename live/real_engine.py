@@ -41,6 +41,8 @@ class RealEngine:
         self.source = ""                                # a captures/<name> folder; "" = auto-detect the newest one
         self.federate = False                           # android joins a real federated round (trust gate, signing, ledger, IPFS)
         self.verify = False                              # sign updates and re-check the rounds afterwards (needs federate)
+        self.zk = ""                                      # "evidence" | "required" | "": each update is also proved in zero knowledge (needs verify)
+        self.zk_prover = "snarkjs"                        # "native": rapidsnark in a container, faster (needs Docker)
         self._reset()
 
     def _reset(self) -> None:
@@ -62,13 +64,28 @@ class RealEngine:
         self.fed = None
         self.verifying: dict | None = None
 
-    def configure(self, source: str | None = None, federate: bool | None = None, verify: bool | None = None) -> None:
+    def configure(self, source: str | None = None, federate: bool | None = None, verify: bool | None = None,
+                  zk: str | None = None, zk_prover: str | None = None) -> None:
         if source is not None and not self.running:
             self.source = source
         if federate is not None and not self.running:
             self.federate = bool(federate)
         if verify is not None and not self.running:
             self.verify = bool(verify)
+        if zk_prover is not None and not self.running:
+            from bcfl_ids import zk as zk_tools
+            if zk_prover not in zk_tools.PROVERS:
+                raise ValueError(f"unknown prover {zk_prover}")
+            if zk_prover == "native" and (zk if zk is not None else self.zk) and not zk_tools.native_available():
+                raise ValueError("the faster prover is not available: start Docker Desktop, or choose the standard prover")
+            self.zk_prover = zk_prover
+        if zk is not None and not self.running:
+            from bcfl_ids import zk as zk_tools
+            if zk not in ("", "evidence", "required"):
+                raise ValueError(f"unknown proof mode {zk}")
+            if zk and not zk_tools.available(zk_tools.ALIGN):
+                raise ValueError("the zero-knowledge tools are not built (zk/scripts/build.ps1)")
+            self.zk = zk
 
     def recent_rates(self) -> dict:
         tp, attack, fp, normal = (sum(r[i] for r in self.recent) for i in (1, 2, 3, 4))
@@ -227,6 +244,9 @@ class RealEngine:
                                 self.version = max(ag.scorer.version for ag in agents.values())
                                 self.threshold = agents[FEDERATE_DEVICE].threshold
                             events.append(ev)
+                        if self.zk and fed.busy and fed.future is not st.get("proving"):
+                            st["proving"] = fed.future
+                            events.append({"type": "proving"})
                     e2e = (time.perf_counter() - tick_start) * 1000.0
                     self.lat.append(e2e)
                     if tick:
@@ -271,7 +291,8 @@ class RealEngine:
         fed.agent_timeout = 90.0   # training competes with this process's own packet-scoring threads for the GIL; the lab's 30 s default is tight here
         if self.verify:
             from .audit import start_verifying
-            self.verifying = start_verifying(coord, {agent.device: agent}, REGISTRY_REAL, ipfs=True)
+            proofs = {"mode": "align", "enforce": {"": "off", "evidence": "off", "required": "proof"}[self.zk], "prover": self.zk_prover} if self.zk else None
+            self.verifying = start_verifying(coord, {agent.device: agent}, REGISTRY_REAL, ipfs=True, proofs=proofs)
         return fed
 
     def _recheck(self, fed) -> dict:

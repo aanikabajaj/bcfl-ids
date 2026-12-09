@@ -100,7 +100,7 @@ def _configure(eng, req: StartRequest) -> None:
         if eng is lab_engine:
             eng.configure(scenario=req.scenario, speed=req.speed, federate=req.federate, round_seconds=req.round_seconds, attack=req.attack, n_attackers=req.n_attackers, safeguards=req.safeguards, extra_rules=req.extra_rules, verify=req.verify, zk=req.zk, zk_prover=req.zk_prover, new_destinations=req.new_destinations)
         elif eng is real_engine:
-            eng.configure(source=req.source, federate=req.federate, verify=req.verify)
+            eng.configure(source=req.source, federate=req.federate, verify=req.verify, zk=req.zk, zk_prover=req.zk_prover)
         else:
             eng.configure(req.rate, req.devices, req.scenario, req.loop)
     except ValueError as exc:
