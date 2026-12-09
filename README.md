@@ -114,7 +114,7 @@ The full tables, method and limits are in [docs/RESULTS.md](docs/RESULTS.md).
 - Model updates reach the server unencrypted. There is no secure aggregation or differential privacy.
 - Runs repeat exactly only with the same thread count on the same kind of machine, so gaps of about 0.03 between defences are noise.
 - Fog nodes run in one process and are assumed honest. When attackers share a node, its gate stops catching them and can reject an honest device.
-- Zero-knowledge verification is not implemented.
+- Zero-knowledge proofs are optional and cover only the size and direction rules. They slow a round sharply (a live round of 6 devices took 2.2 s without proofs and 118 s with them).
 
 ## What is in the repository
 
