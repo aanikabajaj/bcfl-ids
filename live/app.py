@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from bcfl_ids.config import CLASSES, DEVICES, ROOT
 
 from .lab_engine import AE_LAB, LAB_SCENARIOS, OPEN_SCENARIOS, LabEngine
+from .real_engine import RealEngine
 from .scoring import AE_DIR, ModelBundle, Scorer
 from .stream import SCENARIOS, Engine, ReplaySource
 
@@ -29,7 +30,8 @@ app = FastAPI(title="BCFL-IDS live", version="0.2")
 scorer = Scorer(ModelBundle.load())
 engine = Engine(scorer, ReplaySource())
 lab_engine = LabEngine()
-ENGINES = {"replay": engine, "lab": lab_engine}
+real_engine = RealEngine()
+ENGINES = {"replay": engine, "lab": lab_engine, "real": real_engine}
 current = {"mode": "replay"}
 
 
@@ -54,6 +56,7 @@ class StartRequest(BaseModel):
     zk: str | None = None
     zk_prover: str | None = None
     new_destinations: bool | None = None
+    source: str | None = None   # real mode: a real_device/captures/<name> folder; "" or unset auto-detects the newest capture
 
 
 class ConfirmRequest(BaseModel):
@@ -64,6 +67,8 @@ def status_of(eng) -> dict:
     if eng is lab_engine:
         meta = json.loads((AE_LAB / "meta.json").read_text()) if (AE_LAB / "meta.json").exists() else {}
         return {**eng.status(), "model": meta, "window": eng.window}
+    if eng is real_engine:
+        return {**eng.status(), "model": {"description": "One autoencoder per phone, fitted to that phone's own normal traffic (real_device/)."}, "window": eng.window}
     return {**eng.status(), "mode": "replay", "model": scorer.meta, "window": scorer.window}
 
 
@@ -77,6 +82,9 @@ def options(mode: str = "replay") -> dict:
     if mode == "lab":
         return {"mode": "lab", "scenarios": {k: [{"family": v[1], "seconds": v[0][1] - v[0][0]}] for k, v in LAB_SCENARIOS.items()},
                 "devices": [{"id": d, "name": lab_engine.names[d]} for d in lab_engine.devices], "classes": list(CLASSES), "open_scenarios": OPEN_SCENARIOS}
+    if mode == "real":
+        return {"mode": "real", "scenarios": {}, "open_scenarios": {"live": "whatever real_device/live_capture.ps1 is recording now, or the most recent finished capture"},
+                "devices": [{"id": n, "name": real_engine.names[n]} for n in real_engine.devices], "classes": [], "families_by_device": {}}
     return {
         "mode": "replay",
         "scenarios": {k: [{"family": f, "seconds": s} for f, s in v] for k, v in SCENARIOS.items()},
@@ -90,6 +98,8 @@ def _configure(eng, req: StartRequest) -> None:
     try:
         if eng is lab_engine:
             eng.configure(scenario=req.scenario, speed=req.speed, federate=req.federate, round_seconds=req.round_seconds, attack=req.attack, n_attackers=req.n_attackers, safeguards=req.safeguards, extra_rules=req.extra_rules, verify=req.verify, zk=req.zk, zk_prover=req.zk_prover, new_destinations=req.new_destinations)
+        elif eng is real_engine:
+            eng.configure(source=req.source)
         else:
             eng.configure(req.rate, req.devices, req.scenario, req.loop)
     except ValueError as exc:

@@ -1,0 +1,79 @@
+"""Small bridge from real_device/ (capture, own-model agents) into the live dashboard (live/real_engine.py).
+
+Kept separate from real_device/ itself so real_device stays a standalone, runnable toolkit (see its README) with no
+import of live.real_engine; this module is the only place that imports both ways.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from bcfl_ids.config import ARTIFACTS_DIR
+from live.edge import EdgeAgent
+from live.scoring import ModelBundle, TimedVote
+from real_device.pcaplite import read_headers_pcap
+
+REAL_DIR = ARTIFACTS_DIR / "real_models"
+PHONES = {"android": ("192.168.1.14", 1), "iphone": ("192.168.1.33", 2)}
+CAPTURES = Path(__file__).resolve().parent.parent / "real_device" / "captures"
+
+
+def make_agents(vote_rows: int = 800, vote_seconds: float = 2.0, min_rows: int = 200) -> dict:
+    agents = {}
+    for name, (_ip, dev) in PHONES.items():
+        a = EdgeAgent(dev, ModelBundle.load(REAL_DIR / name), threshold_mode="global", own_model=True)
+        a.vote = TimedVote(vote_rows, vote_seconds, min_rows)
+        a.min_rows = 10**12
+        agents[name] = a
+    return agents
+
+
+def find_capture() -> Path | None:
+    """The captures/<name> folder whose chunks were written to most recently (the capture in progress, if any)."""
+    best, best_t = None, -1.0
+    if not CAPTURES.exists():
+        return None
+    for d in CAPTURES.iterdir():
+        chunks = d / "chunks"
+        if not chunks.is_dir():
+            continue
+        for f in chunks.glob("chunk_*.pcap"):
+            t = f.stat().st_mtime
+            if t > best_t:
+                best, best_t = d, t
+    return best
+
+
+def load_attack_segments(path: Path) -> dict:
+    """real_device.attacks.py's attack_log.jsonl -> {phone: [{"kind", "start", "end"}, ...]}. Empty if there is none yet."""
+    if not path.exists():
+        return {}
+    ip2name = {ip: n for n, (ip, _d) in PHONES.items()}
+    starts: dict = {}
+    out: dict = {n: [] for n in PHONES}
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        e = json.loads(line)
+        name = ip2name.get(e.get("target"))
+        if name is None:
+            continue
+        if e["event"] == "start":
+            starts[(name, e["attack"])] = e["t"]
+        elif e["event"] == "stop":
+            t0 = starts.pop((name, e["attack"]), None)
+            if t0 is not None:
+                out[name].append({"kind": e["attack"], "start": t0, "end": e["t"]})
+    return out
+
+
+def read_piece(path: Path, agents: dict) -> tuple[list, dict]:
+    """One capture piece's packets, in order, plus the same packets grouped by phone name."""
+    ip2name = {ip: n for n, (ip, _d) in PHONES.items()}
+    pkts = list(read_headers_pcap(path))
+    by_name: dict[str, list] = {n: [] for n in agents}
+    for p in pkts:
+        n = ip2name.get(p.src_ip) or ip2name.get(p.dst_ip)
+        if n is not None:
+            by_name[n].append(p)
+    return pkts, by_name

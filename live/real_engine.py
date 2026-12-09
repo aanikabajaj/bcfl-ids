@@ -1,0 +1,215 @@
+"""Live-page engine for the two real phones (real_device/): the project's own edge agent, each phone's own model
+(artifacts/real_models/<name>), fed from a real_device.live_capture.ps1 capture's chunk folder, read as the pieces
+appear (or, for a finished capture, as fast as they can be read - the same code path either way).
+
+Same WebSocket events as the other two modes (tick, alert, delay, state), so the existing live page works with a
+third "real" option in its mode select; no federation, trust gate, chain or IPFS yet (see live/lab_engine.py for
+those, which need more than one device sharing a model to mean anything; real_device/README.md tracks this as not
+done). Ground truth, where known, comes from real_device/attacks.py's attack_log.jsonl in the same capture folder,
+not from a label a person assigned by hand.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from collections import deque
+from pathlib import Path
+
+import numpy as np
+
+from .explain_alert import explain_alert
+from .real_source import PHONES, find_capture, load_attack_segments, make_agents, read_piece
+
+RECENT_SECONDS = 300.0
+
+
+class RealEngine:
+    def __init__(self) -> None:
+        self.running = False
+        self.task: asyncio.Task | None = None
+        self.listeners: set = set()
+        self.devices = list(PHONES)                    # ["android", "iphone"]
+        LABEL = {"android": "Android phone", "iphone": "iPhone"}
+        self.names = {n: f"{LABEL.get(n, n)} (DroidCam, {ip})" for n, (ip, _dev) in PHONES.items()}
+        self.source = ""                                # a captures/<name> folder; "" = auto-detect the newest one
+        self._reset()
+
+    def _reset(self) -> None:
+        self.elapsed = 0.0
+        self.counters = {"rows": 0, "tp": 0, "fn": 0, "fp": 0, "tn": 0, "alerts": 0}
+        self.by_family: dict[str, list[int]] = {}
+        self.lat: deque = deque(maxlen=600)
+        self.delays: list[dict] = []
+        self.rows_per_s = 0.0
+        self.agents: dict = {}
+        self.version = 1
+        self.threshold = 0.0
+        self.window = 80
+        self.now = 0.0
+        self.recent: deque = deque()
+        self.found_source = ""
+
+    def configure(self, source: str | None = None) -> None:
+        if source is not None and not self.running:
+            self.source = source
+
+    def recent_rates(self) -> dict:
+        tp, attack, fp, normal = (sum(r[i] for r in self.recent) for i in (1, 2, 3, 4))
+        return {"seconds": RECENT_SECONDS, "tp": tp, "attack_rows": attack, "fp": fp, "benign_rows": normal}
+
+    def start(self) -> None:
+        if self.running:
+            return
+        self._reset()
+        self.task = asyncio.get_running_loop().create_task(self._run())
+        self.running = True
+
+    async def stop(self) -> None:
+        self.running = False
+        if self.task:
+            await self.task
+            self.task = None
+
+    def status(self) -> dict:
+        lat = np.asarray(self.lat) if self.lat else np.zeros(1)
+        return {"running": self.running, "mode": "real", "source": self.found_source, "devices": self.devices,
+                "scenario": "live", "loop": False, "elapsed": round(self.elapsed, 2), "counters": self.counters,
+                "model_version": self.version, "threshold": self.threshold,
+                "latency_ms": {"p50": float(np.percentile(lat, 50)), "p95": float(np.percentile(lat, 95)), "p99": float(np.percentile(lat, 99))},
+                "rows_per_s": round(self.rows_per_s, 1), "delays": self.delays[-20:], "rounds": [],
+                "recent": self.recent_rates(), "slow": {"alerted": 0, "total": 0},
+                "by_family": {k: {"flagged": v[0], "total": v[1]} for k, v in self.by_family.items()},
+                "operator": {"stage": "ready", "seconds_left": None, "result": None, "mistakes": False}}
+
+    async def _emit(self, msg: dict) -> None:
+        text = json.dumps(msg, default=float)
+        for ws in list(self.listeners):
+            try:
+                await ws.send_text(text)
+            except Exception:
+                self.listeners.discard(ws)
+
+    def _score_piece(self, p: Path, agents: dict, segments: dict, st: dict) -> tuple[dict, list[dict]]:
+        """One piece, fully synchronous (no `await`): reading the file and every agent's scoring is CPU-bound pure
+        Python/numpy/torch work, run off the event loop's thread (see the call site) so a backlog of many pieces
+        does not also freeze the dashboard's own requests - the same reason live/lab_engine.py offloads its
+        CPU-bound steps the same way. Reads and writes `st` (gap_offset, raw_last_t, t0, prev_alert, last_err,
+        done_seg, n_rows): safe because the caller awaits one call at a time, never two at once."""
+        pkts, by_name = read_piece(p, agents)
+        if not pkts:
+            return {}, []
+        if st["raw_last_t"] is not None and pkts[0].t > st["raw_last_t"]:
+            st["gap_offset"] += pkts[0].t - st["raw_last_t"]
+        for pk in pkts:
+            pk.t -= st["gap_offset"]
+        st["raw_last_t"] = pkts[-1].t + st["gap_offset"]
+        if st["t0"] is None:
+            st["t0"] = pkts[0].t
+        t0 = st["t0"]
+        tally = [0, 0, 0, 0]
+        series, events, fam_now = [], [], "benign"
+        for name, ag in agents.items():
+            pk_list = by_name.get(name, [])
+            if not pk_list:
+                series.append({"device": name, "err_mean": st["last_err"][name], "err_max": st["last_err"][name], "alert_frac": 0.0, "family": "benign"})
+                continue
+            res = ag.process(pk_list)
+            errs, alert, times = res["error"], res["alert"], res["t"]
+            st["n_rows"] += len(pk_list)
+            y = np.zeros(len(pk_list), dtype=np.int8)
+            row_family = np.array(["benign"] * len(pk_list), dtype=object)
+            for s in segments.get(name, []):
+                m = (times >= s["start"]) & (times < s["end"])
+                if m.any():
+                    y[m] = 1; row_family[m] = s["kind"]
+            if (y == 1).any():
+                fam_now = str(row_family[y == 1][-1])
+            for k in (0, 1):
+                m = y == k
+                if not m.any():
+                    continue
+                label = "benign" if k == 0 else str(row_family[m][0])
+                flagged = int(alert[m].sum())
+                row = self.by_family.setdefault(label, [0, 0]); row[0] += flagged; row[1] += int(m.sum())
+                c = self.counters; c["rows"] += int(m.sum())
+                if k == 0:
+                    c["fp"] += flagged; c["tn"] += int(m.sum()) - flagged; tally[2] += flagged; tally[3] += int(m.sum())
+                else:
+                    c["tp"] += flagged; c["fn"] += int(m.sum()) - flagged; tally[0] += flagged; tally[1] += int(m.sum())
+            prev = np.concatenate([[st["prev_alert"][name]], alert[:-1]]) if len(alert) else np.empty(0, bool)
+            if len(alert):
+                st["prev_alert"][name] = bool(alert[-1])
+            onset = np.flatnonzero(alert & ~prev) if len(alert) else np.empty(0, dtype=int)
+            if len(onset):
+                j = int(onset[0])
+                self.counters["alerts"] += 1
+                events.append({"type": "alert", "device": name, "device_name": self.names[name],
+                               "true_family": str(row_family[j]), "error": float(errs[j]), "threshold": ag.threshold,
+                               "elapsed": round(times[j] - t0, 2), **explain_alert(ag, res, j)})
+            for s in segments.get(name, []):
+                key = (name, s["start"])
+                if key in st["done_seg"] or s["start"] > times[-1]:
+                    continue
+                inside = (times >= s["start"]) & (times < s["end"]) & alert
+                if inside.any():
+                    st["done_seg"].add(key)
+                    rec = {"device": name, "family": s["kind"], "seconds": round(float(times[np.flatnonzero(inside)[0]] - s["start"]), 3)}
+                    self.delays.append(rec); events.append({"type": "delay", **rec})
+            st["last_err"][name] = float(errs.mean())
+            series.append({"device": name, "err_mean": st["last_err"][name], "err_max": float(errs.max()), "alert_frac": float(alert.mean()), "family": str(row_family[-1])})
+        last_t = pkts[-1].t
+        self.elapsed = last_t - t0
+        self.recent.append((last_t, *tally))
+        while self.recent and self.recent[0][0] <= last_t - RECENT_SECONDS:
+            self.recent.popleft()
+        self.rows_per_s = st["n_rows"] / max(1e-6, time.perf_counter() - st["started"])
+        tick = {"type": "tick", "elapsed": round(self.elapsed, 2), "segment": {"family": fam_now, "remaining": None}, "series": series,
+                "threshold": self.threshold, "model_version": self.version, "counters": self.counters,
+                "rows_per_s": round(self.rows_per_s, 1), "recent": self.recent_rates(), "slow": {"alerted": 0, "total": 0},
+                "operator": {"stage": "ready", "seconds_left": None, "result": None, "mistakes": False}}
+        return tick, events
+
+    async def _run(self) -> None:
+        await self._emit({"type": "state", "running": True, "scenario": "live", "mode": "real"})
+        loop = asyncio.get_running_loop()
+        try:
+            cap = Path(self.source) if self.source else find_capture()
+            if cap is None:
+                await self._emit({"type": "notice", "text": "No real_device capture found. Start real_device/live_capture.ps1 first."})
+                return
+            self.found_source = str(cap)
+            chunks = cap / "chunks"
+            segments = load_attack_segments(cap / "attack_log.jsonl")   # {phone: [{"kind","start","end"}, ...]}
+            self.agents = agents = make_agents()
+            self.threshold = max(ag.threshold for ag in agents.values())
+            self.window = max(ag.vote.window_rows for ag in agents.values())
+            st = {"gap_offset": 0.0, "raw_last_t": None, "t0": None, "n_rows": 0, "started": time.perf_counter(),
+                  "prev_alert": {n: False for n in agents}, "last_err": {n: 0.0 for n in agents}, "done_seg": set()}
+            seen: set[str] = set()
+            stop_marker = cap / "STOP"
+            await self._emit({"type": "notice", "text": f"Reading {cap}"})
+            while self.running:
+                new = sorted(p for p in chunks.glob("chunk_*.pcap") if p.name not in seen)
+                if not new:
+                    if stop_marker.exists():
+                        break
+                    await asyncio.sleep(0.5)
+                    continue
+                for p in new:
+                    tick_start = time.perf_counter()
+                    tick, events = await loop.run_in_executor(None, self._score_piece, p, agents, segments, st)
+                    seen.add(p.name)
+                    e2e = (time.perf_counter() - tick_start) * 1000.0
+                    self.lat.append(e2e)
+                    if tick:
+                        tick["latency_ms"] = round(e2e, 3)
+                        await self._emit(tick)
+                    for ev in events:
+                        await self._emit(ev)
+                    if not self.running:     # a Stop request arrived while this piece was being scored in the thread pool
+                        break
+                await asyncio.sleep(0.02)
+        finally:
+            self.running = False
+            await self._emit({"type": "state", "running": False, "mode": "real"})

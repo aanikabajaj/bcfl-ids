@@ -72,11 +72,13 @@
     state.mode = mode;
     $("mode").value = mode;
     $("labOpts").hidden = mode !== "lab";
-    $("rateWrap").hidden = mode === "lab";
+    $("rateWrap").hidden = mode !== "replay";
     $("roundsPanel").hidden = mode !== "lab";
     showScenario();
     $("modeNote").textContent = mode === "lab"
       ? "Packets from the virtual lab go through the feature extractor and a lab-trained autoencoder, one edge agent per device. The traffic is simulated; every other stage is the real pipeline."
+      : mode === "real"
+      ? "Real packets from the user's own phones (real_device/), each scored by a detector fitted to that phone's own normal traffic. Reads the newest real_device capture, live if one is running. No federated rounds, trust gate, chain or IPFS yet: one phone, one model, no sharing."
       : "Recorded N-BaIoT traffic replayed through the autoencoder at a chosen rate. The pipeline is live; the traffic is a recording.";
   }
 
@@ -278,7 +280,7 @@
         body.verify = $("verify").checked; body.zk = $("zk").value; body.zk_prover = $("zkProver").value;
         if ($("atk").value !== "") $("fed").checked = true;
       }
-      else body.rate = Number($("rate").value);
+      else if (state.mode === "replay") body.rate = Number($("rate").value);
       try { await api("/api/live/start", { method: "POST", body: JSON.stringify(body) }); $("notice").textContent = ""; }
       catch (e) { $("notice").textContent = e.message; }
     };
