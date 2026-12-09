@@ -139,7 +139,7 @@ The demo does not need the dataset. To regenerate the results, download [N-BaIoT
 python -m bcfl_ids.data                 # unpack and convert, checks row counts
 python -m experiments.calibrate         # gate thresholds, validation split only
 python -m experiments.tune              # training settings, validation split only
-python -m experiments.audit_data        # how hard is the dataset?
+python -m experiments.audit_data --frac 0.03   # how hard is the dataset? (the saved results used 3%)
 python -m experiments.run_grid          # every attack against every defence, resumable
 python -m experiments.summarise_grid
 python -m experiments.explain_eval
