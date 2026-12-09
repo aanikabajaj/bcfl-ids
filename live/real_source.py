@@ -28,6 +28,18 @@ def make_agents(vote_rows: int = 800, vote_seconds: float = 2.0, min_rows: int =
     return agents
 
 
+def make_federating_agent(name: str, vote_rows: int = 800, vote_seconds: float = 2.0, min_rows: int = 200, train_min_rows: int = 2000):
+    """A real phone as an ordinary federating EdgeAgent (not the own-model bypass `make_agents` builds): it starts from
+    its own fitted bundle, but accumulates training rows from the real traffic and can take part in a federated round
+    with live/federation.py's Coordinator, exactly as a lab device does. Used for the walkthrough that exercises the
+    trust gate, signing, the ledger and IPFS on a real device (real_device/README.md)."""
+    _ip, dev = PHONES[name]
+    a = EdgeAgent(dev, ModelBundle.load(REAL_DIR / name), threshold_mode="global", seed=0)
+    a.vote = TimedVote(vote_rows, vote_seconds, min_rows)
+    a.min_rows = train_min_rows
+    return a
+
+
 def find_capture() -> Path | None:
     """The captures/<name> folder whose chunks were written to most recently (the capture in progress, if any)."""
     best, best_t = None, -1.0

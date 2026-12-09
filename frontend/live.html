@@ -38,6 +38,10 @@
       <label>Mode <select id="mode"><option value="replay">dataset replay</option><option value="lab">lab packets</option><option value="real">real phones</option></select></label>
       <label>Scenario <select id="scenario"></select></label>
       <label id="rateWrap">Rate <input id="rate" type="range" min="10" max="2000" step="10" value="200"> <span id="rateLabel">200</span>/s per device</label>
+      <span id="realOpts" hidden>
+        <label title="Android joins a real federated round (the project's own trust gate, ledger, signing) over its own real traffic, starting from its own fitted model"><input id="realFed" type="checkbox"> android federates a real round</label>
+        <label title="Sign updates and re-check the round afterwards, with the model stored by hash and on IPFS"><input id="realVerify" type="checkbox"> sign and re-check, with IPFS</label>
+      </span>
       <span id="labOpts" hidden>
         <label>Speed <select id="speed"><option value="1">1x (real time)</option><option value="5">5x</option><option value="10" selected>10x</option><option value="20">20x</option></select></label>
         <label><input id="fed" type="checkbox"> live federated rounds</label>
@@ -97,7 +101,7 @@
   </div>
 
   <div class="panel" id="roundsPanel" hidden>
-    <h2>Live federated rounds (lab mode): each round the agents fine-tune on their own normal traffic, the server gates and averages, and the new model is swapped in without stopping</h2>
+    <h2>Live federated rounds: each round the agents fine-tune on their own normal traffic, the server gates and averages, and the new model is swapped in without stopping (lab mode: simulated traffic; real mode: Android's own real traffic)</h2>
     <p class="note">With safeguards on, federated rounds are off and the model does not change: in testing, no live round did better than not running it. "Rounds forced" runs them anyway, to show the update checks; accepted rounds can lower detection a lot. "Off" is unsafe and for comparison only.</p>
     <p id="proofStatus" role="status" hidden></p>
     <p id="verifyResult" role="status" hidden></p>

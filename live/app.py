@@ -84,7 +84,8 @@ def options(mode: str = "replay") -> dict:
                 "devices": [{"id": d, "name": lab_engine.names[d]} for d in lab_engine.devices], "classes": list(CLASSES), "open_scenarios": OPEN_SCENARIOS}
     if mode == "real":
         return {"mode": "real", "scenarios": {}, "open_scenarios": {"live": "whatever real_device/live_capture.ps1 is recording now, or the most recent finished capture"},
-                "devices": [{"id": n, "name": real_engine.names[n]} for n in real_engine.devices], "classes": [], "families_by_device": {}}
+                "devices": [{"id": n, "name": real_engine.names[n]} for n in real_engine.devices], "classes": [], "families_by_device": {},
+                "name_aliases": real_engine.names}   # also keyed by the numeric federation device id: live/federation.py round records use that, not the string name
     return {
         "mode": "replay",
         "scenarios": {k: [{"family": f, "seconds": s} for f, s in v] for k, v in SCENARIOS.items()},
@@ -99,7 +100,7 @@ def _configure(eng, req: StartRequest) -> None:
         if eng is lab_engine:
             eng.configure(scenario=req.scenario, speed=req.speed, federate=req.federate, round_seconds=req.round_seconds, attack=req.attack, n_attackers=req.n_attackers, safeguards=req.safeguards, extra_rules=req.extra_rules, verify=req.verify, zk=req.zk, zk_prover=req.zk_prover, new_destinations=req.new_destinations)
         elif eng is real_engine:
-            eng.configure(source=req.source)
+            eng.configure(source=req.source, federate=req.federate, verify=req.verify)
         else:
             eng.configure(req.rate, req.devices, req.scenario, req.loop)
     except ValueError as exc:

@@ -24,6 +24,8 @@
     $("guard").disabled = running;
     $("extra").disabled = running;
     $("newDest").disabled = running;
+    $("realFed").disabled = running;
+    $("realVerify").disabled = running;
     showScenario();
     if (!running) showOperator(null);
   }
@@ -72,13 +74,14 @@
     state.mode = mode;
     $("mode").value = mode;
     $("labOpts").hidden = mode !== "lab";
+    $("realOpts").hidden = mode !== "real";
     $("rateWrap").hidden = mode !== "replay";
-    $("roundsPanel").hidden = mode !== "lab";
+    $("roundsPanel").hidden = mode !== "lab" && mode !== "real";
     showScenario();
     $("modeNote").textContent = mode === "lab"
       ? "Packets from the virtual lab go through the feature extractor and a lab-trained autoencoder, one edge agent per device. The traffic is simulated; every other stage is the real pipeline."
       : mode === "real"
-      ? "Real packets from the user's own phones (real_device/), each scored by a detector fitted to that phone's own normal traffic. Reads the newest real_device capture, live if one is running. No federated rounds, trust gate, chain or IPFS yet: one phone, one model, no sharing."
+      ? "Real packets from the user's own phones (real_device/), each scored by a detector fitted to that phone's own normal traffic. Reads the newest real_device capture, live if one is running. With \"android federates a real round\" on, Android also takes part in an ordinary federated round (the project's own trust gate, ledger and, with the second box, signing and IPFS), starting from its own fitted model; the iPhone always stays on its own model, outside federation."
       : "Recorded N-BaIoT traffic replayed through the autoencoder at a chosen rate. The pipeline is live; the traffic is a recording.";
   }
 
@@ -239,7 +242,7 @@
       else if (m.type === "state") setControls(m.running);
       else if (m.type === "notice") $("notice").textContent = m.text;
       else if (m.type === "operator") showOperator(m);
-      else if (m.type === "hello") { setMode(m.status.mode || "replay"); setControls(m.status.running); $("ver").textContent = "v" + m.status.model_version; $("verSub").textContent = `threshold ${m.status.threshold.toPrecision(3)}`; }
+      else if (m.type === "hello") { setMode(m.status.mode || "replay"); loadOptions(state.mode); setControls(m.status.running); $("ver").textContent = "v" + m.status.model_version; $("verSub").textContent = `threshold ${m.status.threshold.toPrecision(3)}`; }
     };
   }
 
@@ -247,6 +250,7 @@
     const o = await api("/api/live/options?mode=" + mode);
     state.names = {};
     for (const d of o.devices) state.names[d.id] = d.name;
+    Object.assign(state.names, o.name_aliases || {});
     state.devices = o.devices.map((d) => d.id);
     $("legend").innerHTML = o.devices.map((d, k) => `<span><i style="background:${COLORS[k % COLORS.length]}"></i>${d.name}</span>`).join("") + `<span><i style="background:var(--bad)"></i>threshold</span>`;
     $("scenario").innerHTML = Object.entries(o.scenarios).map(([k, v]) => `<option value="${k}">${k.replace(/_/g, " ")} (${v.reduce((a, s) => a + s.seconds, 0)}s)</option>`).join("")
@@ -281,6 +285,7 @@
         if ($("atk").value !== "") $("fed").checked = true;
       }
       else if (state.mode === "replay") body.rate = Number($("rate").value);
+      else if (state.mode === "real") { body.source = ""; body.federate = $("realFed").checked; body.verify = $("realVerify").checked; }
       try { await api("/api/live/start", { method: "POST", body: JSON.stringify(body) }); $("notice").textContent = ""; }
       catch (e) { $("notice").textContent = e.message; }
     };

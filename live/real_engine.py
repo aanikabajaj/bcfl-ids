@@ -19,9 +19,12 @@ from pathlib import Path
 import numpy as np
 
 from .explain_alert import explain_alert
-from .real_source import PHONES, find_capture, load_attack_segments, make_agents, read_piece
+from .real_source import PHONES, find_capture, load_attack_segments, make_agents, make_federating_agent, read_piece
 
 RECENT_SECONDS = 300.0
+FEDERATE_DEVICE = "android"   # the one real phone this walkthrough federates; its own model is the starting point
+from bcfl_ids.config import ARTIFACTS_DIR
+REGISTRY_REAL = ARTIFACTS_DIR / "registry_real"
 
 
 class RealEngine:
@@ -32,7 +35,12 @@ class RealEngine:
         self.devices = list(PHONES)                    # ["android", "iphone"]
         LABEL = {"android": "Android phone", "iphone": "iPhone"}
         self.names = {n: f"{LABEL.get(n, n)} (DroidCam, {ip})" for n, (ip, _dev) in PHONES.items()}
+        # live/federation.py round records key reputation/rejected/checks by the numeric PHONES id (1, 2, ...), not the
+        # string name used everywhere else here: the same dict carries both, so either kind of lookup finds the name.
+        self.names.update({dev: self.names[n] for n, (_ip, dev) in PHONES.items()})
         self.source = ""                                # a captures/<name> folder; "" = auto-detect the newest one
+        self.federate = False                           # android joins a real federated round (trust gate, signing, ledger, IPFS)
+        self.verify = False                              # sign updates and re-check the rounds afterwards (needs federate)
         self._reset()
 
     def _reset(self) -> None:
@@ -49,10 +57,18 @@ class RealEngine:
         self.now = 0.0
         self.recent: deque = deque()
         self.found_source = ""
+        self.rounds: list[dict] = []
+        self.verify_result: dict | None = None
+        self.fed = None
+        self.verifying: dict | None = None
 
-    def configure(self, source: str | None = None) -> None:
+    def configure(self, source: str | None = None, federate: bool | None = None, verify: bool | None = None) -> None:
         if source is not None and not self.running:
             self.source = source
+        if federate is not None and not self.running:
+            self.federate = bool(federate)
+        if verify is not None and not self.running:
+            self.verify = bool(verify)
 
     def recent_rates(self) -> dict:
         tp, attack, fp, normal = (sum(r[i] for r in self.recent) for i in (1, 2, 3, 4))
@@ -77,7 +93,8 @@ class RealEngine:
                 "scenario": "live", "loop": False, "elapsed": round(self.elapsed, 2), "counters": self.counters,
                 "model_version": self.version, "threshold": self.threshold,
                 "latency_ms": {"p50": float(np.percentile(lat, 50)), "p95": float(np.percentile(lat, 95)), "p99": float(np.percentile(lat, 99))},
-                "rows_per_s": round(self.rows_per_s, 1), "delays": self.delays[-20:], "rounds": [],
+                "rows_per_s": round(self.rows_per_s, 1), "delays": self.delays[-20:], "rounds": self.rounds[-10:],
+                "federate": self.federate, "verify": self.verify, "verify_result": self.verify_result,
                 "recent": self.recent_rates(), "slow": {"alerted": 0, "total": 0},
                 "by_family": {k: {"flagged": v[0], "total": v[1]} for k, v in self.by_family.items()},
                 "operator": {"stage": "ready", "seconds_left": None, "result": None, "mistakes": False}}
@@ -182,13 +199,16 @@ class RealEngine:
             chunks = cap / "chunks"
             segments = load_attack_segments(cap / "attack_log.jsonl")   # {phone: [{"kind","start","end"}, ...]}
             self.agents = agents = make_agents()
+            fed = None
+            if self.federate:
+                fed = await loop.run_in_executor(None, self._build_federation, agents)
             self.threshold = max(ag.threshold for ag in agents.values())
             self.window = max(ag.vote.window_rows for ag in agents.values())
             st = {"gap_offset": 0.0, "raw_last_t": None, "t0": None, "n_rows": 0, "started": time.perf_counter(),
                   "prev_alert": {n: False for n in agents}, "last_err": {n: 0.0 for n in agents}, "done_seg": set()}
             seen: set[str] = set()
             stop_marker = cap / "STOP"
-            await self._emit({"type": "notice", "text": f"Reading {cap}"})
+            await self._emit({"type": "notice", "text": f"Reading {cap}" + (" (android federates a real round every 90 s of its own stream time)" if fed else "")})
             while self.running:
                 new = sorted(p for p in chunks.glob("chunk_*.pcap") if p.name not in seen)
                 if not new:
@@ -200,16 +220,63 @@ class RealEngine:
                     tick_start = time.perf_counter()
                     tick, events = await loop.run_in_executor(None, self._score_piece, p, agents, segments, st)
                     seen.add(p.name)
+                    if fed is not None and st["t0"] is not None and tick:
+                        for ev in await loop.run_in_executor(None, fed.poll, st["t0"] + self.elapsed):
+                            if ev["type"] == "round":
+                                self.rounds.append(ev)
+                                self.version = max(ag.scorer.version for ag in agents.values())
+                                self.threshold = agents[FEDERATE_DEVICE].threshold
+                            events.append(ev)
                     e2e = (time.perf_counter() - tick_start) * 1000.0
                     self.lat.append(e2e)
                     if tick:
                         tick["latency_ms"] = round(e2e, 3)
+                        tick["threshold"] = self.threshold; tick["model_version"] = self.version
                         await self._emit(tick)
                     for ev in events:
                         await self._emit(ev)
                     if not self.running:     # a Stop request arrived while this piece was being scored in the thread pool
                         break
                 await asyncio.sleep(0.02)
+            if fed is not None:
+                await loop.run_in_executor(None, fed.drain)
+                if self.verify and fed.coord.audit is not None:
+                    self.verify_result = await loop.run_in_executor(None, self._recheck, fed)
+                    await self._emit({"type": "verify", **self.verify_result})
         finally:
             self.running = False
             await self._emit({"type": "state", "running": False, "mode": "real"})
+
+    def _build_federation(self, agents: dict):
+        """Replace android's agent with a real federating one (make_federating_agent): starts from its own fitted
+        model, but can take part in an ordinary live/federation.py round with the project's real gate, ledger and
+        (with verify) signing and IPFS - exactly the lab's mechanism, run here on one real device's real traffic
+        instead of simulated packets. iPhone is left scoring with its own bypass agent, unaffected."""
+        import shutil
+
+        from bcfl_ae.federated import ae_config
+
+        from .federation import Coordinator, LiveFederation, ModelRegistry
+        from .real_source import REAL_DIR
+        from .scoring import ModelBundle
+
+        agent = make_federating_agent(FEDERATE_DEVICE)
+        agent.max_update_rows = 8000   # bound one round's training time regardless of how much traffic piled up meanwhile
+        agents[FEDERATE_DEVICE] = agent
+        if REGISTRY_REAL.exists():
+            shutil.rmtree(REGISTRY_REAL)
+        bundle = ModelBundle.load(REAL_DIR / FEDERATE_DEVICE)
+        coord = Coordinator(bundle, ModelRegistry(REGISTRY_REAL), ae_config(defence="proposed", rounds=1, seed=0, lr=1e-4, local_epochs=1))
+        fed = LiveFederation(coord, {agent.device: agent}, round_seconds=90.0, first_at=90.0)
+        fed.agent_timeout = 90.0   # training competes with this process's own packet-scoring threads for the GIL; the lab's 30 s default is tight here
+        if self.verify:
+            from .audit import start_verifying
+            self.verifying = start_verifying(coord, {agent.device: agent}, REGISTRY_REAL, ipfs=True)
+        return fed
+
+    def _recheck(self, fed) -> dict:
+        from .audit import verify_run
+        try:
+            return verify_run(fed.coord, self.verifying)
+        except Exception as exc:
+            return {"valid": False, "rounds_checked": 0, "problems": [{"round": 0, "client": None, "problem": f"{type(exc).__name__}: {exc}"}]}
