@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "live",
+      "runtimeExecutable": "C:\\Dev\\bcfl-ids\\.venv\\Scripts\\python.exe",
+      "runtimeArgs": ["-m", "live.app"],
+      "port": 8001
+    },
+    {
+      "name": "live-test",
+      "runtimeExecutable": "C:\\Dev\\bcfl-ids\\.venv\\Scripts\\python.exe",
+      "runtimeArgs": ["-m", "uvicorn", "live.app:app", "--host", "127.0.0.1", "--port", "8023"],
+      "port": 8023
+    },
+    {
+      "name": "dashboard",
+      "runtimeExecutable": "C:\\Dev\\bcfl-ids\\.venv\\Scripts\\python.exe",
+      "runtimeArgs": ["-m", "uvicorn", "backend.app:app", "--host", "127.0.0.1", "--port", "8022"],
+      "port": 8022
+    }
+  ]
+}
