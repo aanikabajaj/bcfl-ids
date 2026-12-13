@@ -10,32 +10,35 @@ from pathlib import Path
 
 from bcfl_ids.config import ARTIFACTS_DIR
 from live.edge import EdgeAgent
-from live.scoring import ModelBundle, TimedVote
+from live.scoring import ModelBundle
 from real_device.pcaplite import read_headers_pcap
 
 REAL_DIR = ARTIFACTS_DIR / "real_models"
-PHONES = {"android": ("192.168.1.7", 1), "iphone": ("192.168.1.33", 2)}   # the phones' DHCP leases can change; update here and in the capture command's -PhoneIp if so
+# name -> (ip, numeric federation device id). The phones' DHCP leases can change; update here and in the capture
+# command's -PhoneIp if so. Each device's own vote (row-count or time-windowed, and its window) is read from its
+# saved model (real_device/fit_eval_normal.py's SPARSE_DEVICES), not fixed here - a fast device (phone video) and a
+# slow one (a voice assistant) need very different windows; see real_device/README.md.
+PHONES = {"android": ("192.168.1.7", 1), "iphone": ("192.168.1.33", 2), "alexa": ("192.168.137.136", 3)}
 CAPTURES = Path(__file__).resolve().parent.parent / "real_device" / "captures"
 
 
-def make_agents(vote_rows: int = 800, vote_seconds: float = 2.0, min_rows: int = 200) -> dict:
+def make_agents() -> dict:
     agents = {}
     for name, (_ip, dev) in PHONES.items():
         a = EdgeAgent(dev, ModelBundle.load(REAL_DIR / name), threshold_mode="global", own_model=True)
-        a.vote = TimedVote(vote_rows, vote_seconds, min_rows)
         a.min_rows = 10**12
         agents[name] = a
     return agents
 
 
-def make_federating_agent(name: str, vote_rows: int = 800, vote_seconds: float = 2.0, min_rows: int = 200, train_min_rows: int = 2000):
-    """A real phone as an ordinary federating EdgeAgent (not the own-model bypass `make_agents` builds): it starts from
-    its own fitted bundle, but accumulates training rows from the real traffic and can take part in a federated round
-    with live/federation.py's Coordinator, exactly as a lab device does. Used for the walkthrough that exercises the
-    trust gate, signing, the ledger and IPFS on a real device (real_device/README.md)."""
+def make_federating_agent(name: str, train_min_rows: int = 2000):
+    """A real device as an ordinary federating EdgeAgent (not the own-model bypass `make_agents` builds): it starts
+    from its own fitted bundle (vote included - see `make_agents`), but accumulates training rows from the real
+    traffic and can take part in a federated round with live/federation.py's Coordinator, exactly as a lab device
+    does. Used for the walkthrough that exercises the trust gate, signing, the ledger and IPFS on a real device
+    (real_device/README.md)."""
     _ip, dev = PHONES[name]
     a = EdgeAgent(dev, ModelBundle.load(REAL_DIR / name), threshold_mode="global", seed=0)
-    a.vote = TimedVote(vote_rows, vote_seconds, min_rows)
     a.min_rows = train_min_rows
     return a
 

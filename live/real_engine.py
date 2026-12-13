@@ -1,12 +1,13 @@
-"""Live-page engine for the two real phones (real_device/): the project's own edge agent, each phone's own model
-(artifacts/real_models/<name>), fed from a real_device.live_capture.ps1 capture's chunk folder, read as the pieces
-appear (or, for a finished capture, as fast as they can be read - the same code path either way).
+"""Live-page engine for the real devices (real_device/): the project's own edge agent, each device's own model
+(artifacts/real_models/<name>), fed from a real_device capture's chunk folder, read as the pieces appear (or, for a
+finished capture, as fast as they can be read - the same code path either way).
 
 Same WebSocket events as the other two modes (tick, alert, delay, state), so the existing live page works with a
-third "real" option in its mode select; no federation, trust gate, chain or IPFS yet (see live/lab_engine.py for
-those, which need more than one device sharing a model to mean anything; real_device/README.md tracks this as not
-done). Ground truth, where known, comes from real_device/attacks.py's attack_log.jsonl in the same capture folder,
-not from a label a person assigned by hand.
+third "real" option in its mode select. One chosen device (`federate_device`) can also join an ordinary federated
+round - the trust gate, signing, the ledger, IPFS and zero-knowledge proofs, exactly as the lab does - while every
+other device keeps scoring with its own bypass agent. Ground truth, where known, comes from an attack_log.jsonl in
+the same capture folder (real_device/attacks.py's format, or a hand-written one with the same fields), not from a
+label a person assigned by hand.
 """
 from __future__ import annotations
 
@@ -22,7 +23,10 @@ from .explain_alert import explain_alert
 from .real_source import PHONES, find_capture, load_attack_segments, make_agents, make_federating_agent, read_piece
 
 RECENT_SECONDS = 300.0
-FEDERATE_DEVICE = "android"   # the one real phone this walkthrough federates; its own model is the starting point
+# A device's own round length: how much of its own stream time passes between federated rounds. A slow device (a
+# voice assistant, tens of packets/s) needs far longer than a phone's video (1,000+ packets/s) to collect enough
+# training rows; see real_device/fit_eval_normal.py's SPARSE_DEVICES for its own vote window, same idea.
+ROUND_SECONDS = {"": 90.0, "alexa": 300.0}
 from bcfl_ids.config import ARTIFACTS_DIR
 REGISTRY_REAL = ARTIFACTS_DIR / "registry_real"
 
@@ -33,8 +37,8 @@ class RealEngine:
         self.task: asyncio.Task | None = None
         self.listeners: set = set()
         self.devices = list(PHONES)                    # ["android", "iphone"]
-        LABEL = {"android": "Android phone", "iphone": "iPhone"}
-        self.names = {n: f"{LABEL.get(n, n)} (DroidCam, {ip})" for n, (ip, _dev) in PHONES.items()}
+        LABEL = {"android": "Android phone", "iphone": "iPhone", "alexa": "Amazon Echo"}
+        self.names = {n: f"{LABEL.get(n, n)} ({ip})" for n, (ip, _dev) in PHONES.items()}
         # live/federation.py round records key reputation/rejected/checks by the numeric PHONES id (1, 2, ...), not the
         # string name used everywhere else here: the same dict carries both, so either kind of lookup finds the name.
         self.names.update({dev: self.names[n] for n, (_ip, dev) in PHONES.items()})
@@ -44,6 +48,7 @@ class RealEngine:
         self.zk = ""                                      # "evidence" | "required" | "": each update is also proved in zero knowledge (needs verify)
         self.zk_prover = "snarkjs"                        # "native": rapidsnark in a container, faster (needs Docker)
         self.chain_rpc = ""                                # a real chain's RPC URL (e.g. http://127.0.0.1:8545, started by real_device/start_backing.py); "" = the in-memory ledger only
+        self.federate_device = "android"                   # which real device federates; the rest keep scoring with their own bypass agent, unaffected
         self._reset()
 
     def _reset(self) -> None:
@@ -66,9 +71,13 @@ class RealEngine:
         self.verifying: dict | None = None
 
     def configure(self, source: str | None = None, federate: bool | None = None, verify: bool | None = None,
-                  zk: str | None = None, zk_prover: str | None = None, chain_rpc: str | None = None) -> None:
+                  zk: str | None = None, zk_prover: str | None = None, chain_rpc: str | None = None, federate_device: str | None = None) -> None:
         if chain_rpc is not None and not self.running:
             self.chain_rpc = chain_rpc
+        if federate_device is not None and not self.running:
+            if federate_device not in PHONES:
+                raise ValueError(f"unknown device {federate_device}")
+            self.federate_device = federate_device
         if source is not None and not self.running:
             self.source = source
         if federate is not None and not self.running:
@@ -223,12 +232,12 @@ class RealEngine:
             if self.federate:
                 fed = await loop.run_in_executor(None, self._build_federation, agents)
             self.threshold = max(ag.threshold for ag in agents.values())
-            self.window = max(ag.vote.window_rows for ag in agents.values())
+            self.window = max(getattr(ag.vote, "window_rows", None) or getattr(ag.vote, "window", 0) for ag in agents.values())
             st = {"gap_offset": 0.0, "raw_last_t": None, "t0": None, "n_rows": 0, "started": time.perf_counter(),
                   "prev_alert": {n: False for n in agents}, "last_err": {n: 0.0 for n in agents}, "done_seg": set()}
             seen: set[str] = set()
             stop_marker = cap / "STOP"
-            await self._emit({"type": "notice", "text": f"Reading {cap}" + (" (android federates a real round every 90 s of its own stream time)" if fed else "")})
+            await self._emit({"type": "notice", "text": f"Reading {cap}" + (f" ({self.federate_device} federates a real round every {ROUND_SECONDS.get(self.federate_device, ROUND_SECONDS['']):g} s of its own stream time)" if fed else "")})
             while self.running:
                 new = sorted(p for p in chunks.glob("chunk_*.pcap") if p.name not in seen)
                 if not new:
@@ -245,7 +254,7 @@ class RealEngine:
                             if ev["type"] == "round":
                                 self.rounds.append(ev)
                                 self.version = max(ag.scorer.version for ag in agents.values())
-                                self.threshold = agents[FEDERATE_DEVICE].threshold
+                                self.threshold = agents[self.federate_device].threshold
                             elif ev["type"] == "round_failed":   # otherwise invisible to status(): the round crashed outright, not just "skipped"
                                 self.rounds.append({"type": "round", "round": None, "skipped": f"CRASHED: {ev['error']}", "version": None})
                             events.append(ev)
@@ -260,11 +269,28 @@ class RealEngine:
                         await self._emit(tick)
                     for ev in events:
                         await self._emit(ev)
+                    if fed is not None:
+                        await asyncio.sleep(0.05)   # a fast replay can otherwise race through every piece before a round's own
+                                                     # background thread gets a fair share of the GIL to finish its training
                     if not self.running:     # a Stop request arrived while this piece was being scored in the thread pool
                         break
                 await asyncio.sleep(0.02)
             if fed is not None:
-                await loop.run_in_executor(None, fed.drain)
+                # Not fed.drain(): it waits for a still-running round but discards the result, so a round that
+                # finishes exactly as a fast replay runs out of pieces (common here - a real round takes a second or
+                # two, replaying a whole finished capture can take less) would complete correctly yet never appear
+                # in self.rounds. Poll instead: same wait, but the normal completion path records and emits it.
+                while fed.future is not None:
+                    for ev in await loop.run_in_executor(None, fed.poll, st["t0"] + self.elapsed):
+                        if ev["type"] == "round":
+                            self.rounds.append(ev)
+                            self.version = max(ag.scorer.version for ag in agents.values())
+                            self.threshold = agents[self.federate_device].threshold
+                        elif ev["type"] == "round_failed":
+                            self.rounds.append({"type": "round", "round": None, "skipped": f"CRASHED: {ev['error']}", "version": None})
+                        await self._emit(ev)
+                    if fed.future is not None:
+                        await asyncio.sleep(0.2)
                 if self.verify and fed.coord.audit is not None:
                     self.verify_result = await loop.run_in_executor(None, self._recheck, fed)
                     await self._emit({"type": "verify", **self.verify_result})
@@ -273,10 +299,10 @@ class RealEngine:
             await self._emit({"type": "state", "running": False, "mode": "real"})
 
     def _build_federation(self, agents: dict):
-        """Replace android's agent with a real federating one (make_federating_agent): starts from its own fitted
-        model, but can take part in an ordinary live/federation.py round with the project's real gate, ledger and
-        (with verify) signing and IPFS - exactly the lab's mechanism, run here on one real device's real traffic
-        instead of simulated packets. iPhone is left scoring with its own bypass agent, unaffected."""
+        """Replace the chosen device's agent with a real federating one (make_federating_agent): starts from its own
+        fitted model, but can take part in an ordinary live/federation.py round with the project's real gate, ledger
+        and (with verify) signing and IPFS - exactly the lab's mechanism, run here on one real device's real traffic
+        instead of simulated packets. Every other device is left scoring with its own bypass agent, unaffected."""
         import shutil
 
         from bcfl_ae.federated import ae_config
@@ -285,18 +311,20 @@ class RealEngine:
         from .real_source import REAL_DIR
         from .scoring import ModelBundle
 
-        agent = make_federating_agent(FEDERATE_DEVICE)
+        device = self.federate_device
+        agent = make_federating_agent(device)
         agent.max_update_rows = 8000   # bound one round's training time regardless of how much traffic piled up meanwhile
-        agents[FEDERATE_DEVICE] = agent
+        agents[device] = agent
         if REGISTRY_REAL.exists():
             shutil.rmtree(REGISTRY_REAL)
-        bundle = ModelBundle.load(REAL_DIR / FEDERATE_DEVICE)
+        bundle = ModelBundle.load(REAL_DIR / device)
         ledger = None
         if self.chain_rpc:
             from .chainqueue import BatchedChainLedger
             ledger = BatchedChainLedger(self.chain_rpc, REGISTRY_REAL / "chain_outbox")
         coord = Coordinator(bundle, ModelRegistry(REGISTRY_REAL), ae_config(defence="proposed", rounds=1, seed=0, lr=1e-4, local_epochs=1), ledger=ledger)
-        fed = LiveFederation(coord, {agent.device: agent}, round_seconds=90.0, first_at=90.0)
+        round_seconds = ROUND_SECONDS.get(device, ROUND_SECONDS[""])
+        fed = LiveFederation(coord, {agent.device: agent}, round_seconds=round_seconds, first_at=round_seconds)
         fed.agent_timeout = 90.0   # training competes with this process's own packet-scoring threads for the GIL; the lab's 30 s default is tight here
         if self.verify:
             from .audit import start_verifying

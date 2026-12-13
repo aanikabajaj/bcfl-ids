@@ -47,3 +47,13 @@ A voice assistant, not a phone: it talks directly to Amazon's cloud, never to th
 Found and fixed a real bug: the phones' alert rule (vote over the last 2 seconds / 800 rows) assumes 1,000+ packets/s; at the Echo's ~20 packets/s it could never reach enough rows to vote at all. Switched to a plain row-count vote (20 rows), added as a `SPARSE_DEVICES` override in `fit_eval_normal.py`. A second bug surfaced while fixing the first: `save_own`'s own `window=80` default silently overrode the fit's actual window, so the override never reached the saved model until that was passed through explicitly too.
 
 Baseline (45 min): 0 false alerts in the unseen test window. Attacks (scan, flood to port 443, UDP burst): scan caught (46s), UDP caught (19s), flood **not caught** - genuinely zero anomalous rows, not a vote artifact, most likely because port 443 is already the Echo's normal channel to Amazon. See report section 10.22 and the results document.
+
+### Alexa given the same walkthrough as Android (13 December 2026)
+
+Federation is now generic (`live/real_engine.py`'s `federate_device`, no longer hardcoded to Android): any real device with its own fitted model can join a federated round, picked from the dashboard's device dropdown. Alexa's 45-minute baseline capture, replayed: 2 rounds accepted (model v1->v3), both signed, both hash-checked against the real chain, both proved in zero knowledge - independently confirmed via `AlignProofRegistry.resultOf()` and the chain ledger's `modelHash()` directly, and the model bytes fetched from the real IPFS node (76,364 bytes). End-of-run re-check: 0 disagreements.
+
+Two more real bugs found and fixed along the way:
+- `real_source.make_agents()` (the ordinary, non-federating scoring path) hardcoded the phones' vote for every device, which would have silently undone the Alexa vote fix the moment it ran through the live dashboard rather than the offline script. Fixed to use each device's own saved vote.
+- A capture replayed all at once (a finished file, not a live one) can race far ahead of a federated round's own background computation; `fed.drain()` waited for a round to finish but discarded its result, so a round that completed exactly as the replay ran out of pieces silently vanished. Fixed by polling instead of draining, so the normal completion path always records it.
+
+Not done due to a session usage limit: a browser screenshot of this run (the chain/IPFS/ZK results above are independently verified directly against the contracts, not just the dashboard's own report).

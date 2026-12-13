@@ -25,6 +25,7 @@
     $("extra").disabled = running;
     $("newDest").disabled = running;
     $("realFed").disabled = running;
+    $("realFedDevice").disabled = running;
     $("realVerify").disabled = running;
     $("realZk").disabled = running;
     $("realZkProver").disabled = running;
@@ -84,7 +85,7 @@
     $("modeNote").textContent = mode === "lab"
       ? "Packets from the virtual lab go through the feature extractor and a lab-trained autoencoder, one edge agent per device. The traffic is simulated; every other stage is the real pipeline."
       : mode === "real"
-      ? "Real packets from the user's own phones (real_device/), each scored by a detector fitted to that phone's own normal traffic. Reads the newest real_device capture, live if one is running. With \"android federates a real round\" on, Android also takes part in an ordinary federated round (the project's own trust gate, ledger and, with the second box, signing and IPFS), starting from its own fitted model; the iPhone always stays on its own model, outside federation."
+      ? "Real packets from the user's own devices (real_device/), each scored by a detector fitted to that device's own normal traffic. Reads the newest real_device capture, live if one is running. With \"federate a real round\" on, the chosen device also takes part in an ordinary federated round (the project's own trust gate, ledger and, with the second box, signing and IPFS), starting from its own fitted model; every other device always stays on its own model, outside federation."
       : "Recorded N-BaIoT traffic replayed through the autoencoder at a chosen rate. The pipeline is live; the traffic is a recording.";
   }
 
@@ -288,7 +289,7 @@
         if ($("atk").value !== "") $("fed").checked = true;
       }
       else if (state.mode === "replay") body.rate = Number($("rate").value);
-      else if (state.mode === "real") { body.source = ""; body.federate = $("realFed").checked; body.verify = $("realVerify").checked; body.zk = $("realZk").value; body.zk_prover = $("realZkProver").value; body.chain_rpc = $("realChain").checked ? "http://127.0.0.1:8545" : ""; }
+      else if (state.mode === "real") { body.source = ""; body.federate = $("realFed").checked; body.federate_device = $("realFedDevice").value; body.verify = $("realVerify").checked; body.zk = $("realZk").value; body.zk_prover = $("realZkProver").value; body.chain_rpc = $("realChain").checked ? "http://127.0.0.1:8545" : ""; }
       try { await api("/api/live/start", { method: "POST", body: JSON.stringify(body) }); $("notice").textContent = ""; }
       catch (e) { $("notice").textContent = e.message; }
     };
