@@ -55,6 +55,17 @@ class Bundle:
     def predict_raw(self, raw: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         return self.predict_scaled(self.scale.apply(signed_log(raw.astype(np.float32))))
 
+    @torch.no_grad()
+    def reliability_for_raw(self, raw: np.ndarray) -> dict | None:
+        """Same check already shown beside an explanation (bcfl_ids/reliability.py), for a single raw record:
+        how often a verdict this confident has been right before, and whether the record itself looks unlike
+        anything the model trained on. None if no reliability.json was built for this demo model."""
+        if self.reliability is None:
+            return None
+        x = self.scale.apply(signed_log(raw.astype(np.float32)))
+        probs = torch.softmax(self.model(torch.from_numpy(x)), dim=1).numpy()
+        return self.reliability.assess(x, probs)
+
     def explain(self, device: int, index: int, top: int = 10) -> dict:
         c = self.by_device[device]
         x = torch.from_numpy(self.scale.apply(c.x_test[index : index + 1]))

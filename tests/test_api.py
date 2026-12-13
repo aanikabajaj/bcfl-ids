@@ -131,3 +131,12 @@ def test_predict_validates_shape_and_values(client):
     assert client.post("/api/detect/predict", json={"features": [0.0] * 3}).status_code == 422
     ok = client.post("/api/detect/predict", json={"features": [1.0] * 115})
     assert ok.status_code == 200 and "predicted" in ok.json()
+
+
+def test_predict_flags_nonsense_input(client):
+    """A record unlike anything the model trained on gets a confident verdict - but now also a warning,
+    not silence (bcfl_ids/reliability.py's existing check, now wired into this endpoint too)."""
+    nonsense = client.post("/api/detect/predict", json={"features": [1.0] * 115}).json()
+    assert nonsense["reliability"] is not None
+    assert nonsense["reliability"]["unfamiliar"] is True
+    assert nonsense["reliability"]["warn"] is True

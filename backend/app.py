@@ -230,7 +230,10 @@ def predict(req: PredictRequest) -> dict:
     if not np.isfinite(raw).all():
         raise HTTPException(422, "Features must be finite numbers")
     pred, conf = bundle.predict_raw(raw)
-    return {"predicted": CLASSES[int(pred[0])], "confidence": float(conf[0]), "flagged": int(pred[0]) != 0}
+    return {
+        "predicted": CLASSES[int(pred[0])], "confidence": float(conf[0]), "flagged": int(pred[0]) != 0,
+        "reliability": bundle.reliability_for_raw(raw),
+    }
 
 
 @app.get("/api/chain/status")
