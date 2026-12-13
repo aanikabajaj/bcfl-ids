@@ -39,3 +39,11 @@ A chain contract now also verifies Android's zero-knowledge proofs itself (`Alig
 (Pointing a run explicitly at the older `live2` capture found zero Android packets: it was made under the phone's old address `192.168.1.14`, before the IP change, so the current mapping doesn't recognise it - not a bug, just a reminder an IP change only applies going forward.)
 
 The iPhone stays on its own model, outside federation (by design: a device whose normal traffic the shared model cannot separate from attacks). Left: a real blockchain network beyond the local chain used here.
+
+## A third real device: an Amazon Echo (13 December 2026)
+
+A voice assistant, not a phone: it talks directly to Amazon's cloud, never to this laptop, so this laptop's own `pktmon` capture was useless for it (the same problem the air purifier ran into). Solved with a second laptop (with its own admin access this time) hosting a Mobile Hotspot; the Echo re-paired onto it through the Alexa app, and `pktmon` ran directly on that laptop (the hotspot's own gateway, so no cross-network routing needed). Its own attacks run as plain PowerShell on that laptop too, not `real_device/attacks.py`, since the project isn't installed there.
+
+Found and fixed a real bug: the phones' alert rule (vote over the last 2 seconds / 800 rows) assumes 1,000+ packets/s; at the Echo's ~20 packets/s it could never reach enough rows to vote at all. Switched to a plain row-count vote (20 rows), added as a `SPARSE_DEVICES` override in `fit_eval_normal.py`. A second bug surfaced while fixing the first: `save_own`'s own `window=80` default silently overrode the fit's actual window, so the override never reached the saved model until that was passed through explicitly too.
+
+Baseline (45 min): 0 false alerts in the unseen test window. Attacks (scan, flood to port 443, UDP burst): scan caught (46s), UDP caught (19s), flood **not caught** - genuinely zero anomalous rows, not a vote artifact, most likely because port 443 is already the Echo's normal channel to Amazon. See report section 10.22 and the results document.

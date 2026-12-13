@@ -1,0 +1,12 @@
+{
+ "description": "Autoencoder fitted to one device's own normal traffic (live/own_model.py).",
+ "params": {
+  "q": 0.9995,
+  "window": 20,
+  "vote_seconds": 0.0,
+  "min_rows": 1
+ },
+ "train_rows": 15436,
+ "epochs": 15,
+ "seed": 0
+}
