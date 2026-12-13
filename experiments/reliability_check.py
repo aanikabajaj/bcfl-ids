@@ -562,7 +562,9 @@ def save_partial(key: str, value) -> None:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--part", choices=("deployed", "retrained", "all"), default="all")
+    p.add_argument("--threads", type=int, default=2)  # matches run_grid.py's default, for repeatable results
     args = p.parse_args()
+    torch.set_num_threads(args.threads)
     started = time.time()
 
     if args.part in ("deployed", "all"):

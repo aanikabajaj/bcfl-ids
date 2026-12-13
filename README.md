@@ -109,10 +109,10 @@ The full tables, method and limits are in [docs/RESULTS.md](docs/RESULTS.md).
 
 - The system is built for up to 3 attackers of 9. With 4, the adaptive, Fang and statistics-poisoning attacks defeat it.
 - Attack versus benign is easy on this dataset: a depth-3 decision tree reaches about 99.8%. Performance under attack is the meaningful result.
-- The results come from one dataset, captured in 2018. No physical device was tested.
+- The results come from one dataset, captured in 2018. (Real physical devices - Android, iPhone and an Amazon Echo - were tested separately; see `real_device/README.md`.)
 - The chain is a single local node, and the server is the only oracle. Records are tamper-evident, but the scoring is not decentralised.
 - Model updates reach the server unencrypted. There is no secure aggregation or differential privacy.
-- Runs repeat exactly only with the same thread count on the same kind of machine, so gaps of about 0.03 between defences are noise.
+- Runs repeat exactly only with the same thread count on the same kind of machine, so gaps of about 0.03 between defences are noise. `run_grid.py`, `calibrate.py`, `tune.py`, `fog_eval.py`, `reliability_check.py` and `timestamp_check.py` all default `--threads` to 2 now (13 December 2026), so a fresh run of any of them matches the others; the thread count still is not fixed across different machines.
 - Fog nodes run in one process and are assumed honest. When attackers share a node, its gate stops catching them and can reject an honest device.
 - Zero-knowledge proofs are optional and cover only the size and direction rules. They slow a round sharply (a live round of 6 devices took 2.2 s without proofs and 118 s with them).
 

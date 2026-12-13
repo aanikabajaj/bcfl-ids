@@ -1,6 +1,10 @@
 """Compare training settings on the validation split, with a calibration seed."""
 from __future__ import annotations
 
+import argparse
+
+import torch
+
 from bcfl_ids.config import SimConfig
 from bcfl_ids.data import load_clients
 from bcfl_ids.simulator import run_simulation
@@ -9,6 +13,10 @@ from .common import save_json
 
 
 def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--threads", type=int, default=2)  # matches run_grid.py's default, for repeatable results
+    args = p.parse_args()
+    torch.set_num_threads(args.threads)
     clients = load_clients(frac=0.05, split="val", test_frac=0.25)
     rows = []
     for epochs, batch, lr in ((1, 256, 1e-3), (2, 256, 1e-3), (1, 128, 1e-3), (2, 128, 1e-3), (1, 256, 3e-3), (3, 256, 1e-3)):

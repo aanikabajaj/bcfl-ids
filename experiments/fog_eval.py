@@ -6,7 +6,10 @@ are the existing ones; none is tailored to fog nodes. Run `python -m experiments
 """
 from __future__ import annotations
 
+import argparse
+
 import numpy as np
+import torch
 
 from bcfl_ids.config import ATTACKS, FOG_OF, RESULTS_DIR, SimConfig
 from bcfl_ids.data import load_clients
@@ -18,6 +21,10 @@ METRICS = ("macro_f1", "macro_f1_merged", "attack_recall", "benign_recall", "wor
 
 
 def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--threads", type=int, default=2)  # matches run_grid.py's default, for repeatable results
+    args = p.parse_args()
+    torch.set_num_threads(args.threads)
     clients = load_clients(frac=0.05, split="test")
     out: dict = {"seeds": [1, 2, 3], "train_fraction": 0.05, "rounds": 20, "cells": []}
     for attack in ATTACKS:

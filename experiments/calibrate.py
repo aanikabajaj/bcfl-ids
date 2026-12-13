@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 
 import numpy as np
+import torch
 
 from bcfl_ids.config import SimConfig
 from bcfl_ids.data import load_clients
@@ -20,7 +21,9 @@ CALIBRATION_SEEDS = (101, 102)
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--frac", type=float, default=0.05)
+    p.add_argument("--threads", type=int, default=2)  # matches run_grid.py's default, for repeatable results
     args = p.parse_args()
+    torch.set_num_threads(args.threads)
     clients = load_clients(frac=args.frac, split="val", test_frac=0.25)
     out = {"frac": args.frac, "seeds": CALIBRATION_SEEDS}
 

@@ -4,6 +4,7 @@ Run `python -m experiments.timestamp_check` (needs data/processed). Results go t
 """
 from __future__ import annotations
 
+import argparse
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -28,6 +29,10 @@ def utc(ts: float) -> str:
 
 
 def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--threads", type=int, default=2)  # matches run_grid.py's default, for repeatable results
+    args = p.parse_args()
+    torch.set_num_threads(args.threads)
     names = json.loads((DEMO_DIR / "features.json").read_text())
     saved = np.load(DEMO_DIR / "model.npz")
     scale = Scale(saved["mean"], saved["std"])

@@ -46,3 +46,7 @@ The rerun central-gate figures in the fog table equal the main grid's (for examp
 | Native prover run (R10) | 378 s, F1 0.626 | 373 s, F1 0.626, 5 devices left out, gas 45.13 M | Reproduces |
 | One proof per circuit, snarkjs (size 4,000 / all 23,819 / size and direction) | 2.3 / 16.0 / 4.5 s | 4.1 / 20.5 / 6.7 s | Slower, measured with a different harness including start-up; ordering and proof sizes (about 740 bytes) agree |
 | One proof per circuit, native | 0.63 / 6.4 / 1.45 s | 1.6 / 4.9 / 2.3 s | Same ordering, native 2.5 to 4 times faster than snarkjs |
+
+## Fixed on 13 December 2026: the thread-count mismatch above
+
+The "different, because these scripts do not fix the thread count" table above was the known cause of `calibrate.py`, `tune.py`, `fog_eval.py`, `reliability_check.py` and `timestamp_check.py` not reproducing `run_grid.py`'s figures exactly. All five now default `--threads` to 2, matching `run_grid.py`. This makes a fresh run of any of them consistent with the others again; it does not change any already-saved result, and does not fix drift across different machines (that remains a stated limit, not a bug).
