@@ -14,7 +14,7 @@ from live.scoring import ModelBundle, TimedVote
 from real_device.pcaplite import read_headers_pcap
 
 REAL_DIR = ARTIFACTS_DIR / "real_models"
-PHONES = {"android": ("192.168.1.14", 1), "iphone": ("192.168.1.33", 2)}
+PHONES = {"android": ("192.168.1.7", 1), "iphone": ("192.168.1.33", 2)}   # the phones' DHCP leases can change; update here and in the capture command's -PhoneIp if so
 CAPTURES = Path(__file__).resolve().parent.parent / "real_device" / "captures"
 
 

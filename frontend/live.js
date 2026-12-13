@@ -28,6 +28,7 @@
     $("realVerify").disabled = running;
     $("realZk").disabled = running;
     $("realZkProver").disabled = running;
+    $("realChain").disabled = running;
     showScenario();
     if (!running) showOperator(null);
   }
@@ -287,7 +288,7 @@
         if ($("atk").value !== "") $("fed").checked = true;
       }
       else if (state.mode === "replay") body.rate = Number($("rate").value);
-      else if (state.mode === "real") { body.source = ""; body.federate = $("realFed").checked; body.verify = $("realVerify").checked; body.zk = $("realZk").value; body.zk_prover = $("realZkProver").value; }
+      else if (state.mode === "real") { body.source = ""; body.federate = $("realFed").checked; body.verify = $("realVerify").checked; body.zk = $("realZk").value; body.zk_prover = $("realZkProver").value; body.chain_rpc = $("realChain").checked ? "http://127.0.0.1:8545" : ""; }
       try { await api("/api/live/start", { method: "POST", body: JSON.stringify(body) }); $("notice").textContent = ""; }
       catch (e) { $("notice").textContent = e.message; }
     };

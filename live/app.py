@@ -57,6 +57,7 @@ class StartRequest(BaseModel):
     zk_prover: str | None = None
     new_destinations: bool | None = None
     source: str | None = None   # real mode: a real_device/captures/<name> folder; "" or unset auto-detects the newest capture
+    chain_rpc: str | None = None   # real mode: a real chain's RPC URL (real_device/start_backing.py); "" or unset = the in-memory ledger only
 
 
 class ConfirmRequest(BaseModel):
@@ -100,7 +101,7 @@ def _configure(eng, req: StartRequest) -> None:
         if eng is lab_engine:
             eng.configure(scenario=req.scenario, speed=req.speed, federate=req.federate, round_seconds=req.round_seconds, attack=req.attack, n_attackers=req.n_attackers, safeguards=req.safeguards, extra_rules=req.extra_rules, verify=req.verify, zk=req.zk, zk_prover=req.zk_prover, new_destinations=req.new_destinations)
         elif eng is real_engine:
-            eng.configure(source=req.source, federate=req.federate, verify=req.verify, zk=req.zk, zk_prover=req.zk_prover)
+            eng.configure(source=req.source, federate=req.federate, verify=req.verify, zk=req.zk, zk_prover=req.zk_prover, chain_rpc=req.chain_rpc)
         else:
             eng.configure(req.rate, req.devices, req.scenario, req.loop)
     except ValueError as exc:

@@ -43,6 +43,7 @@ class RealEngine:
         self.verify = False                              # sign updates and re-check the rounds afterwards (needs federate)
         self.zk = ""                                      # "evidence" | "required" | "": each update is also proved in zero knowledge (needs verify)
         self.zk_prover = "snarkjs"                        # "native": rapidsnark in a container, faster (needs Docker)
+        self.chain_rpc = ""                                # a real chain's RPC URL (e.g. http://127.0.0.1:8545, started by real_device/start_backing.py); "" = the in-memory ledger only
         self._reset()
 
     def _reset(self) -> None:
@@ -65,7 +66,9 @@ class RealEngine:
         self.verifying: dict | None = None
 
     def configure(self, source: str | None = None, federate: bool | None = None, verify: bool | None = None,
-                  zk: str | None = None, zk_prover: str | None = None) -> None:
+                  zk: str | None = None, zk_prover: str | None = None, chain_rpc: str | None = None) -> None:
+        if chain_rpc is not None and not self.running:
+            self.chain_rpc = chain_rpc
         if source is not None and not self.running:
             self.source = source
         if federate is not None and not self.running:
@@ -286,7 +289,11 @@ class RealEngine:
         if REGISTRY_REAL.exists():
             shutil.rmtree(REGISTRY_REAL)
         bundle = ModelBundle.load(REAL_DIR / FEDERATE_DEVICE)
-        coord = Coordinator(bundle, ModelRegistry(REGISTRY_REAL), ae_config(defence="proposed", rounds=1, seed=0, lr=1e-4, local_epochs=1))
+        ledger = None
+        if self.chain_rpc:
+            from .chainqueue import BatchedChainLedger
+            ledger = BatchedChainLedger(self.chain_rpc, REGISTRY_REAL / "chain_outbox")
+        coord = Coordinator(bundle, ModelRegistry(REGISTRY_REAL), ae_config(defence="proposed", rounds=1, seed=0, lr=1e-4, local_epochs=1), ledger=ledger)
         fed = LiveFederation(coord, {agent.device: agent}, round_seconds=90.0, first_at=90.0)
         fed.agent_timeout = 90.0   # training competes with this process's own packet-scoring threads for the GIL; the lab's 30 s default is tight here
         if self.verify:

@@ -30,4 +30,8 @@ Android now also federates a real round through the live dashboard ("real phones
 
 Android's updates are also proved in zero knowledge now, live, with the faster native prover: 11 rounds, all 11 proved, re-check verified all 55 proof chunks again with 0 problems. Screenshot: `real_device/screenshots/dashboard_zk_proof.jpg`.
 
-The iPhone stays on its own model, outside federation (by design: a device whose normal traffic the shared model cannot separate from attacks). A chain-backed ledger, a real IPFS node and a chain contract that also verifies the proofs are not turned on yet.
+Android's federation now runs against a **real chain and a real IPFS node**, not the fallbacks: `real_device/start_backing.py` starts a local Hardhat chain with the `TrustLayerBatch` contract already deployed, and a private IPFS node with no network access, reusing the project's own `scripts/start_demo.py`. Checked independently of the dashboard's own report: queried the deployed contract for `modelHash(1)` directly (matched exactly) and fetched the stored model's bytes from IPFS by its content address (76,364 bytes, matching). End-of-run re-check: 13 rounds, 0 disagreements, ledger read from the chain, 105 of 105 files on IPFS (0 local fallback), all 13 zero-knowledge proofs verified again. Screenshot: `real_device/screenshots/dashboard_real_chain_ipfs.jpg`.
+
+(The phone's Wi-Fi address changed since the first run, from `192.168.1.14` to `192.168.1.7`; updated in `live/real_source.py`.)
+
+The iPhone stays on its own model, outside federation (by design: a device whose normal traffic the shared model cannot separate from attacks). A chain contract that also verifies the zero-knowledge proofs itself is not turned on yet (the chain anchors models and verdicts; the proofs are re-checked off-chain).
