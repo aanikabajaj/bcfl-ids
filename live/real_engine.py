@@ -246,6 +246,8 @@ class RealEngine:
                                 self.rounds.append(ev)
                                 self.version = max(ag.scorer.version for ag in agents.values())
                                 self.threshold = agents[FEDERATE_DEVICE].threshold
+                            elif ev["type"] == "round_failed":   # otherwise invisible to status(): the round crashed outright, not just "skipped"
+                                self.rounds.append({"type": "round", "round": None, "skipped": f"CRASHED: {ev['error']}", "version": None})
                             events.append(ev)
                         if self.zk and fed.busy and fed.future is not st.get("proving"):
                             st["proving"] = fed.future
@@ -298,7 +300,9 @@ class RealEngine:
         fed.agent_timeout = 90.0   # training competes with this process's own packet-scoring threads for the GIL; the lab's 30 s default is tight here
         if self.verify:
             from .audit import start_verifying
-            proofs = {"mode": "align", "enforce": {"": "off", "evidence": "off", "required": "proof"}[self.zk], "prover": self.zk_prover} if self.zk else None
+            # chain_rpc here also makes the proof registry contract itself verify each proof on chain (AlignProofRegistry.sol),
+            # not just record it off-chain as the lab's own default does; see live/chainqueue.py for the model/verdict ledger.
+            proofs = {"mode": "align", "enforce": {"": "off", "evidence": "off", "required": "proof"}[self.zk], "prover": self.zk_prover, "chain_rpc": self.chain_rpc} if self.zk else None
             self.verifying = start_verifying(coord, {agent.device: agent}, REGISTRY_REAL, ipfs=True, proofs=proofs)
         return fed
 

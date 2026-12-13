@@ -34,4 +34,8 @@ Android's federation now runs against a **real chain and a real IPFS node**, not
 
 (The phone's Wi-Fi address changed since the first run, from `192.168.1.14` to `192.168.1.7`; updated in `live/real_source.py`.)
 
-The iPhone stays on its own model, outside federation (by design: a device whose normal traffic the shared model cannot separate from attacks). A chain contract that also verifies the zero-knowledge proofs itself is not turned on yet (the chain anchors models and verdicts; the proofs are re-checked off-chain).
+A chain contract now also verifies Android's zero-knowledge proofs itself (`AlignProofRegistry.sol`/`AlignVerifier.sol`, reused unchanged; only `chain_rpc` needed passing through). Checked independently: `resultOf(round, device)` on the deployed registry returned `recorded`/`size_ok`/`direction_ok` all `True`, matching the dashboard. 3,284,534 gas used. Screenshot: `real_device/screenshots/dashboard_zk_on_chain.jpg`.
+
+(Pointing a run explicitly at the older `live2` capture found zero Android packets: it was made under the phone's old address `192.168.1.14`, before the IP change, so the current mapping doesn't recognise it - not a bug, just a reminder an IP change only applies going forward.)
+
+The iPhone stays on its own model, outside federation (by design: a device whose normal traffic the shared model cannot separate from attacks). Left: a real blockchain network beyond the local chain used here.
