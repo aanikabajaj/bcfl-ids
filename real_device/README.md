@@ -59,3 +59,22 @@ Two more real bugs found and fixed along the way:
 - A capture replayed all at once (a finished file, not a live one) can race far ahead of a federated round's own background computation; `fed.drain()` waited for a round to finish but discarded its result, so a round that completed exactly as the replay ran out of pieces silently vanished. Fixed by polling instead of draining, so the normal completion path always records it.
 
 See report section 10.23 and the results document. Two screenshots confirm both halves through the actual dashboard, not just offline scripts: `real_device/screenshots/dashboard_alexa_attacks.jpg` (the scan and UDP burst caught live, with explanations and the delay table; flood at 0.0% flagged) and `real_device/screenshots/dashboard_alexa_federation.jpg` (a round checked against the real chain, with a zero-knowledge proof).
+
+## A real external blockchain: the public Sepolia testnet (13 December 2026)
+
+Every chain result up to this point ran on a local Hardhat node - a real smart-contract chain, but a private simulator running on this one laptop, not a genuine distributed network. To see the federation ledger on an actual external network, Android's federation was re-run with `chain_rpc` pointed at **Sepolia**, Ethereum's public test network, instead of `http://127.0.0.1:8545`.
+
+**Privacy note, agreed with the user first:** a public testnet makes every hash and record it is given permanently public and traceable to the sending address, unlike the project's deliberately private local chain + offline IPFS design. This was done with a fresh, throwaway wallet holding only free test ETH (no monetary value, not exchangeable for real money), used for nothing else.
+
+What changed:
+- `bcfl_ids/chain_wallet.py` (new): `ensure_signing(w3)` - a no-op on the local chain (returns `w3.eth.accounts[0]` exactly as before), but on a chain with no locally-unlocked accounts, like Sepolia, signs every transaction with a key from `BCFL_CHAIN_PRIVATE_KEY`.
+- `distributed/zkphase.py` and `live/chainqueue.py`: both of the project's `w3.eth.accounts[0]` call sites now go through `ensure_signing()`.
+- `real_device/make_wallet.py`: generates the throwaway wallet (`real_device/sepolia_wallet.json`, gitignored, key never printed or committed).
+- `real_device/start_sepolia.py`: starts the local IPFS node and reports the wallet's balance.
+- The dashboard's "real chain + IPFS" checkbox became a dropdown (off / local chain / Sepolia), so this is reachable from the UI, not just scripts.
+
+Result: Android's federation (source `real_device/captures/live4`) ran 13 rounds against the real Sepolia contract `0xA72404103f805219d0fd9381258597bece7882a9`, reaching model v14, all signed and batched to the chain for real. Independently confirmed three ways, not just the dashboard's own report: (1) `modelHash(round)` queried directly against the deployed contract via `web3.py` matched the locally saved model hash exactly for rounds 3, 7 and 11; (2) the same contract viewed on **Sepolia Etherscan** (`sepolia.etherscan.io/address/0xA72404103f805219d0fd9381258597bece7882a9`) shows 13 transactions from the project's wallet, matching the 13 rounds; (3) the contract's deployed bytecode on Sepolia matched the project's own `TrustLayerBatch.sol` ABI.
+
+One real-world quirk worth recording: on a real chain, commits only land after real block confirmations (seconds, not instant like the local chain), and `BatchedChainLedger`'s batching worker can lag noticeably behind a fast replay - the dashboard's own round text said "not yet confirmed on the chain" for rounds checked before the worker caught up, which is accurate (a point-in-time check), not a bug. The independent `modelHash()` query run afterwards is what actually confirms the chain settled.
+
+Screenshots: `real_device/screenshots/dashboard_sepolia_federation.jpg` (the live dashboard mid-run) and `real_device/screenshots/etherscan_sepolia_transactions.jpg` (the public block explorer showing the same 13 transactions). See report section 10.24 and the results document.

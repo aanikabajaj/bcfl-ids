@@ -173,8 +173,11 @@ def chain_account(rpc: str):
 
     from web3 import Web3
 
+    from bcfl_ids.chain_wallet import ensure_signing
+
     w3 = Web3(Web3.HTTPProvider(rpc))
-    return SimpleNamespace(w3=w3, account=w3.eth.accounts[0])
+    w3, address = ensure_signing(w3)
+    return SimpleNamespace(w3=w3, account=address)
 
 
 def run(links: dict, present: list[int], updates: np.ndarray, round_no: int, ratio: float, store, registry=None, layout: zk.Layout = zk.CHUNKED, keys=None, lie_about=(), relayed: bool = False, exchange=None) -> tuple[dict[int, dict], dict]:

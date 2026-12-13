@@ -51,6 +51,7 @@ class BatchedChainLedger:
         self._idle = threading.Event(); self._idle.set()
         self.w3 = self.contract = None
         self.address: str | None = None
+        self.account: str | None = None   # the signing account; w3.eth.accounts[0] on the local chain, a real address with ensure_signing
         self.online = False
         self.last_error: str | None = None
         self.commits: list[dict] = []
@@ -141,10 +142,13 @@ class BatchedChainLedger:
     def _connect(self) -> None:
         from web3 import HTTPProvider, Web3
 
+        from bcfl_ids.chain_wallet import ensure_signing
+
         # no built-in retries: this worker has its own back-off, and the default retry loop would hide a dead chain for seconds
         w3 = Web3(HTTPProvider(self.rpc_url, request_kwargs={"timeout": 10}, exception_retry_configuration=None))
         if not w3.is_connected():
             raise ConnectionError(f"no chain at {self.rpc_url}")
+        w3, self.account = ensure_signing(w3)
         art = json.loads(ARTIFACT_BATCH.read_text())
         state_file = self.outbox / "contract.json"
         address = None
@@ -154,7 +158,7 @@ class BatchedChainLedger:
                 address = saved["address"]
         if address is None:                                   # first run, or the chain was reset: deploy a fresh contract
             factory = w3.eth.contract(abi=art["abi"], bytecode=art["bytecode"])
-            receipt = w3.eth.wait_for_transaction_receipt(factory.constructor().transact({"from": w3.eth.accounts[0]}), timeout=60)
+            receipt = w3.eth.wait_for_transaction_receipt(factory.constructor().transact({"from": self.account}), timeout=120)
             address = receipt.contractAddress
             state_file.write_text(json.dumps({"rpc": self.rpc_url, "address": address}))
             self._registered_on_chain = set()
@@ -163,7 +167,7 @@ class BatchedChainLedger:
         self.online = True
 
     def _send(self, call) -> dict:
-        receipt = self.w3.eth.wait_for_transaction_receipt(call.transact({"from": self.w3.eth.accounts[0]}), timeout=60)
+        receipt = self.w3.eth.wait_for_transaction_receipt(call.transact({"from": self.account}), timeout=120)
         if receipt.status != 1:
             raise RuntimeError("transaction reverted")
         return {"tx_hash": receipt.transactionHash.hex(), "block": receipt.blockNumber, "gas": receipt.gasUsed}
