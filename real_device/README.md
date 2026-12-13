@@ -56,4 +56,4 @@ Two more real bugs found and fixed along the way:
 - `real_source.make_agents()` (the ordinary, non-federating scoring path) hardcoded the phones' vote for every device, which would have silently undone the Alexa vote fix the moment it ran through the live dashboard rather than the offline script. Fixed to use each device's own saved vote.
 - A capture replayed all at once (a finished file, not a live one) can race far ahead of a federated round's own background computation; `fed.drain()` waited for a round to finish but discarded its result, so a round that completed exactly as the replay ran out of pieces silently vanished. Fixed by polling instead of draining, so the normal completion path always records it.
 
-Not done due to a session usage limit: a browser screenshot of this run (the chain/IPFS/ZK results above are independently verified directly against the contracts, not just the dashboard's own report).
+See report section 10.23 and the results document. (No browser screenshot of this particular run; the chain/IPFS/ZK results above are independently verified directly against the contracts, not just the dashboard's own report.)
