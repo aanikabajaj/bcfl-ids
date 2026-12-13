@@ -107,7 +107,7 @@ The full tables, method and limits are in [docs/RESULTS.md](docs/RESULTS.md).
 
 ### Limits
 
-- The system is built for up to 3 attackers of 9. With 4, the adaptive, Fang and statistics-poisoning attacks defeat it.
+- The system is built for up to 3 attackers of 9. With 4, the adaptive, Fang and statistics-poisoning attacks defeat it - but this turned out to be fixable: see `docs/RESULTS.md`'s Limits section and `experiments/validation/scale_clients.py` (14 December 2026). Matching the trimmed mean's trim count to the attacker count, and splitting the 9 real devices into 18 pseudo-clients so the same 4 compromised ones are a smaller share of the network, recovers all three attacks to about 0.64-0.67 macro F1.
 - Attack versus benign is easy on this dataset: a depth-3 decision tree reaches about 99.8%. Performance under attack is the meaningful result.
 - The results come from one dataset, captured in 2018. (Real physical devices - Android, iPhone and an Amazon Echo - were tested separately; see `real_device/README.md`.)
 - The chain is a single local node, and the server is the only oracle. Records are tamper-evident, but the scoring is not decentralised.
