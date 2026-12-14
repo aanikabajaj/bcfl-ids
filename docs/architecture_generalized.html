@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: 1400px 960px; margin: 0; }
+  @media print { html, body { width: 1400px; } }
+  body { margin: 0; background: #0b0d10; font-family: -apple-system, "Segoe UI", Arial, sans-serif; }
+  .page { width: 1320px; padding: 36px 40px 40px; color: #e7e7e5; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 8px; color: #fff; }
+  .sub { font-size: 13.5px; line-height: 1.55; color: #b8bab f; color: #b9bbc0; max-width: 1240px; margin: 0 0 22px; }
+  .cols { display: flex; gap: 16px; align-items: flex-start; }
+  .col { background: #141720; border: 1px solid #2a2f3a; border-radius: 10px; padding: 14px 16px 18px; }
+  .col-head { font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 2px; }
+  .col-sub { font-size: 11.5px; color: #8b8f99; margin-bottom: 12px; }
+  .edge { width: 300px; }
+  .fog { width: 190px; }
+  .agg { width: 330px; }
+  .audit { width: 330px; }
+  .devgroup { background: #1b1f2a; border: 1px solid #2a2f3a; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  .dev { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #d6d8dc; padding: 3px 0; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #4f8df0; flex: none; }
+  .dot.real { background: #e0a93e; }
+  .devgroup .label { font-size: 10.5px; color: #8b8f99; margin-bottom: 6px; }
+  .poison-note { background: #2a1414; border: 1px solid #5a2323; border-radius: 8px; padding: 8px 10px; font-size: 11px; color: #e8a0a0; margin: 10px 0; line-height: 1.5; }
+  .round-box { background: #1b1f2a; border: 1px solid #2a2f3a; border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
+  .round-box .label { font-size: 10.5px; color: #8b8f99; margin-bottom: 8px; }
+  .flow { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #cfd1d6; flex-wrap: wrap; }
+  .flow .step { background: #232838; border-radius: 5px; padding: 4px 8px; }
+  .arrow { color: #5a5f6b; }
+  .fognode { background: #1b1f2a; border: 1px solid #2a2f3a; border-radius: 8px; padding: 10px; margin-bottom: 10px; text-align: center; font-size: 12px; color: #d6d8dc; }
+  .fognode .label { font-size: 10.5px; color: #8b8f99; }
+  .fog-arrow { text-align: center; color: #5a5f6b; font-size: 16px; margin: 2px 0; }
+  .block { background: #1b1f2a; border: 1px solid #2a2f3a; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  .block .title { font-size: 12px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+  .block .detail { font-size: 11px; color: #a9acb3; line-height: 1.5; }
+  .pill { display: inline-block; background: #232838; color: #cfd1d6; border-radius: 4px; padding: 1px 6px; font-size: 10.5px; margin: 1px 2px 1px 0; }
+  .newtag { display: inline-block; background: #1d3a2a; color: #6fd79a; border: 1px solid #2f5a42; border-radius: 4px; padding: 1px 6px; font-size: 10px; font-weight: 600; margin-left: 6px; vertical-align: middle; }
+  .chip-row { display: flex; gap: 8px; margin-top: 6px; }
+  .chip { flex: 1; background: #232838; border-radius: 6px; padding: 6px 8px; font-size: 10.5px; color: #cfd1d6; text-align: center; }
+  .footer-note { margin-top: 18px; font-size: 11px; color: #7a7d85; line-height: 1.6; max-width: 1240px; }
+  .legend { display: flex; gap: 16px; margin-top: 4px; font-size: 10.5px; color: #8b8f99; align-items: center; }
+  .legend .dot { display: inline-block; margin-right: 4px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>BCFL-IDS: the whole system, illustrated (generalized)</h1>
+  <div class="sub">
+    N IoT devices train one botnet detector without sharing traffic &mdash; demonstrated with 9 simulated N-BaIoT devices, scaled up to 18 clients in validation, and tested on three real devices (Android, iPhone, Amazon Echo). Signed updates pass optional fog routers, a trust gate rejects poisoned ones, a trimmed mean builds the new model, every verdict goes onto a chain of blocks (a local chain, or the public Sepolia testnet), and every file goes to IPFS so anyone can re-check the server.
+  </div>
+  <div class="cols">
+
+    <div class="col edge">
+      <div class="col-head">Edge: N devices</div>
+      <div class="col-sub">any count; shown here with 9 simulated + 3 real</div>
+      <div class="devgroup">
+        <div class="label">Simulated (N-BaIoT dataset)</div>
+        <div class="dev"><span class="dot"></span>Device 1 &middot; doorbell</div>
+        <div class="dev"><span class="dot"></span>Device 2 &middot; thermostat</div>
+        <div class="dev"><span class="dot"></span>Device 3 &middot; doorbell</div>
+        <div class="dev"><span class="dot"></span>&hellip; up to device 9</div>
+      </div>
+      <div class="devgroup">
+        <div class="label">Real devices <span class="newtag">NEW</span></div>
+        <div class="dev"><span class="dot real"></span>Android phone</div>
+        <div class="dev"><span class="dot real"></span>iPhone</div>
+        <div class="dev"><span class="dot real"></span>Amazon Echo</div>
+      </div>
+      <div class="poison-note">
+        Red: an example poisoning device.<br>
+        Tolerates roughly f of N clients &mdash; shown as 3 of 9, and verified to hold at 4 of 18 with more clients (14 Dec 2026 finding).
+      </div>
+      <div class="round-box">
+        <div class="label">Inside every device, every round</div>
+        <div class="flow">
+          <span class="step">own traffic stays here</span><span class="arrow">&rarr;</span>
+          <span class="step">train model</span><span class="arrow">&rarr;</span>
+          <span class="step">signed &Delta;k sent up</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col fog">
+      <div class="col-head">Fog tier (optional)</div>
+      <div class="col-sub">any number of groups</div>
+      <div class="fognode">Fog A<div class="label">gates its group</div></div>
+      <div class="fog-arrow">&bull;</div>
+      <div class="fognode">Fog B<div class="label">gates its group</div></div>
+      <div class="fog-arrow">&bull;</div>
+      <div class="fognode">Fog M<div class="label">gates its group</div></div>
+    </div>
+
+    <div class="col agg">
+      <div class="col-head">Aggregation server</div>
+      <div class="col-sub">works the same at any N</div>
+      <div class="block">
+        <div class="title">Shared feature scale</div>
+        <div class="detail">trimmed &mu;, &sigma; from all N devices</div>
+      </div>
+      <div class="block">
+        <div class="title">Trust gate</div>
+        <div class="detail">cos &ge; 0.1 &middot; size &le; 2 &times; median<br>poisoned updates rejected</div>
+      </div>
+      <div class="block">
+        <div class="title">Reputation</div>
+        <div class="detail">start 70 &middot; +2 pass &middot; &minus;10 fail &middot; below 50 = probation</div>
+      </div>
+      <div class="block">
+        <div class="title">Trimmed mean</div>
+        <div class="detail">drop f low, f high &middot; average the rest</div>
+      </div>
+      <div class="chip-row">
+        <div class="chip">Global model w(t+1)</div>
+        <div class="chip">Dashboard (FastAPI)</div>
+      </div>
+      <div class="block" style="margin-top:10px">
+        <div class="title">Explainable AI</div>
+        <div class="detail">feature attributions per verdict, with a reliability check alongside <span class="newtag">NEW</span></div>
+      </div>
+    </div>
+
+    <div class="col audit">
+      <div class="col-head">Audit and verification</div>
+      <div class="col-sub">unchanged for N devices or 3</div>
+      <div class="block">
+        <div class="title">Blockchain <span class="newtag">NEW</span></div>
+        <div class="detail">TrustLayer contract, on either:<br>
+          <span class="pill">local Hardhat chain</span><span class="pill">public Sepolia testnet</span><br>
+          verdicts + model hashes anchored; verified against the real chain and the public Etherscan explorer
+        </div>
+      </div>
+      <div class="block">
+        <div class="title">Private IPFS store</div>
+        <div class="detail">every update and model, at the CID of its SHA-256</div>
+      </div>
+      <div class="block">
+        <div class="title">Auditor re-check</div>
+        <div class="detail">fetches files from IPFS, reruns gate + trimmed mean, compares every verdict and model with the chain</div>
+      </div>
+      <div class="block">
+        <div class="title">Reliability check <span class="newtag">NEW</span></div>
+        <div class="detail">flags input unlike anything trained on &mdash; a warning, not a refusal (wired into /api/detect/predict, 14 Dec 2026)</div>
+      </div>
+      <div class="block">
+        <div class="title">Zero-knowledge proofs</div>
+        <div class="detail">device proves its update obeys the size/direction rule without showing it; receipt posted on chain</div>
+      </div>
+      <div class="block">
+        <div class="title">Live detection lab</div>
+        <div class="detail">federated autoencoder scores live traffic from replayed, simulated, Docker-container, and real-device captures <span class="newtag">NEW</span></div>
+      </div>
+    </div>
+
+  </div>
+  <div class="legend">
+    <span><span class="dot" style="background:#4f8df0"></span>simulated device</span>
+    <span><span class="dot" style="background:#e0a93e"></span>real device</span>
+    <span><span class="newtag" style="margin:0">NEW</span>&nbsp;added or generalized this session (13&ndash;14 Dec 2026)</span>
+  </div>
+  <div class="footer-note">
+    Generalized from the original 9-device illustration: device count, fog-group count and attacker tolerance are now parameters (N, M, f), not fixed numbers, following the attacker-scaling finding (experiments/validation/scale_clients.py). The chain, reliability check and live detection lab were updated to reflect the Sepolia testnet connection, the nonsense-input warning fix, and the real-device (Android/iPhone/Alexa) work completed this session.
+  </div>
+</div>
+</body>
+</html>
