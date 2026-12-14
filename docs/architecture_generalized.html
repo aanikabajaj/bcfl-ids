@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <style>
-  @page { size: 1400px 1060px; margin: 0; }
+  @page { size: 1400px 1080px; margin: 0; }
   @media print { html, body { width: 1400px; } }
   body { margin: 0; background: #0b0d10; font-family: -apple-system, "Segoe UI", Arial, sans-serif; }
   .page { width: 1320px; padding: 36px 40px 40px; color: #e7e7e5; }
@@ -17,32 +17,35 @@
   .fog { width: 190px; }
   .agg { width: 330px; }
   .audit { width: 330px; }
-  .icon { flex: none; width: 18px; height: 18px; stroke: #9aa0ab; fill: none; stroke-width: 1.4; }
-  .icon.real { stroke: #e0a93e; }
-  .icon.accent { stroke: #7fa8e8; }
-  .icon.shield { stroke: #e2555a; }
-  .icon.warn { stroke: #e2555a; fill: none; }
+  .badge { flex: none; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .badge svg { width: 16px; height: 16px; stroke-width: 1.6; fill: none; }
+  .badge.sm { width: 24px; height: 24px; }
+  .badge.sm svg { width: 13px; height: 13px; }
+  .b-blue { background: #1f3a63; } .b-blue svg { stroke: #7fb0f0; }
+  .b-teal { background: #0f3f3a; } .b-teal svg { stroke: #4fd1bd; }
+  .b-coral { background: #4a2420; } .b-coral svg { stroke: #ef8a72; }
+  .b-gold { background: #4a3615; } .b-gold svg { stroke: #e8b24e; }
+  .b-purple { background: #2f2650; } .b-purple svg { stroke: #b49bf0; }
+  .b-gray { background: #2a2d35; } .b-gray svg { stroke: #b9bbc0; }
   .devgroup { background: #1b1f2a; border: 1px solid #2a2f3a; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
-  .dev { display: flex; align-items: center; gap: 9px; font-size: 12px; color: #d6d8dc; padding: 4px 0; }
+  .dev { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #d6d8dc; padding: 4px 0; }
   .devgroup .label { font-size: 10.5px; color: #8b8f99; margin-bottom: 6px; }
-  .poison-note { background: #2a1414; border: 1px solid #5a2323; border-radius: 8px; padding: 8px 10px; font-size: 11px; color: #e8a0a0; margin: 10px 0; line-height: 1.5; display: flex; gap: 8px; }
+  .poison-note { background: #2a1414; border: 1px solid #5a2323; border-radius: 8px; padding: 8px 10px; font-size: 11px; color: #e8a0a0; margin: 10px 0; line-height: 1.5; display: flex; gap: 10px; align-items: flex-start; }
   .round-box { background: #1b1f2a; border: 1px solid #2a2f3a; border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
   .round-box .label { font-size: 10.5px; color: #8b8f99; margin-bottom: 8px; }
   .flow { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #cfd1d6; flex-wrap: wrap; }
-  .flow .step { background: #232838; border-radius: 5px; padding: 4px 8px; display: flex; align-items: center; gap: 5px; }
-  .flow .step .icon { width: 13px; height: 13px; }
+  .flow .step { background: #232838; border-radius: 5px; padding: 4px 8px 4px 5px; display: flex; align-items: center; gap: 6px; }
   .arrow { color: #5a5f6b; }
   .fognode { background: #1b1f2a; border: 1px solid #2a2f3a; border-radius: 8px; padding: 10px; margin-bottom: 10px; text-align: center; font-size: 12px; color: #d6d8dc; }
-  .fognode .icon { margin: 0 auto 4px; }
+  .fognode .badge { margin: 0 auto 6px; }
   .fognode .label { font-size: 10.5px; color: #8b8f99; }
   .fog-arrow { text-align: center; color: #5a5f6b; font-size: 16px; margin: 2px 0; }
-  .block { background: #1b1f2a; border: 1px solid #2a2f3a; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; display: flex; gap: 10px; }
-  .block .icon { margin-top: 1px; }
+  .block { background: #1b1f2a; border: 1px solid #2a2f3a; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; display: flex; gap: 11px; align-items: flex-start; }
   .block .title { font-size: 12px; font-weight: 600; color: #fff; margin-bottom: 4px; }
   .block .detail { font-size: 11px; color: #a9acb3; line-height: 1.5; }
   .pill { display: inline-block; background: #232838; color: #cfd1d6; border-radius: 4px; padding: 1px 6px; font-size: 10.5px; margin: 1px 2px 1px 0; }
   .newtag { display: inline-block; background: #1d3a2a; color: #6fd79a; border: 1px solid #2f5a42; border-radius: 4px; padding: 1px 6px; font-size: 10px; font-weight: 600; margin-left: 6px; vertical-align: middle; }
-  .chip-row { display: flex; gap: 8px; margin-top: 6px; margin-left: 28px; }
+  .chip-row { display: flex; gap: 8px; margin-top: 6px; margin-left: 41px; }
   .chip { flex: 1; background: #232838; border-radius: 6px; padding: 6px 8px; font-size: 10.5px; color: #cfd1d6; text-align: center; }
   .loopbar { margin-top: 18px; width: 846px; border-top: 1px dashed #3a3f4b; position: relative; padding-top: 10px; display: flex; align-items: center; gap: 8px; font-size: 11px; color: #9aa0ab; }
   .footer-note { margin-top: 18px; font-size: 11px; color: #7a7d85; line-height: 1.6; max-width: 1240px; }
@@ -63,27 +66,27 @@
       <div class="col-sub">any count; shown here with 9 simulated + 3 real</div>
       <div class="devgroup">
         <div class="label">Simulated (N-BaIoT dataset)</div>
-        <div class="dev"><svg class="icon" viewBox="0 0 20 20"><rect x="5" y="2" width="10" height="16" rx="3"/><circle cx="10" cy="7" r="1.6"/></svg>Device 1 &middot; doorbell</div>
-        <div class="dev"><svg class="icon" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 10 L10 5.5 M10 10 L13 12"/></svg>Device 2 &middot; thermostat</div>
-        <div class="dev"><svg class="icon" viewBox="0 0 20 20"><rect x="5" y="2" width="10" height="16" rx="3"/><circle cx="10" cy="7" r="1.6"/></svg>Device 3 &middot; doorbell</div>
-        <div class="dev"><svg class="icon" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2"/><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="4.5" stroke-dasharray="1.5 2"/></svg>&hellip; up to device 9</div>
+        <div class="dev"><span class="badge sm b-blue"><svg viewBox="0 0 20 20"><rect x="5" y="2" width="10" height="16" rx="3"/><circle cx="10" cy="7" r="1.6"/></svg></span>Device 1 &middot; doorbell</div>
+        <div class="dev"><span class="badge sm b-blue"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 10 L10 5.5 M10 10 L13 12"/></svg></span>Device 2 &middot; thermostat</div>
+        <div class="dev"><span class="badge sm b-blue"><svg viewBox="0 0 20 20"><rect x="5" y="2" width="10" height="16" rx="3"/><circle cx="10" cy="7" r="1.6"/></svg></span>Device 3 &middot; doorbell</div>
+        <div class="dev"><span class="badge sm b-blue"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2"/><circle cx="10" cy="10" r="7"/></svg></span>&hellip; up to device 9</div>
       </div>
       <div class="devgroup">
         <div class="label">Real devices <span class="newtag">NEW</span></div>
-        <div class="dev"><svg class="icon real" viewBox="0 0 20 20"><rect x="6" y="2" width="8" height="16" rx="2"/><line x1="8.5" y1="15.5" x2="11.5" y2="15.5"/></svg>Android phone</div>
-        <div class="dev"><svg class="icon real" viewBox="0 0 20 20"><rect x="6" y="2" width="8" height="16" rx="2"/><line x1="8.5" y1="15.5" x2="11.5" y2="15.5"/></svg>iPhone</div>
-        <div class="dev"><svg class="icon real" viewBox="0 0 20 20"><rect x="5" y="7" width="10" height="11" rx="2"/><path d="M7.5 7V5a2.5 2.5 0 0 1 5 0v2"/><circle cx="10" cy="12.5" r="1.8"/></svg>Amazon Echo</div>
+        <div class="dev"><span class="badge sm b-gold"><svg viewBox="0 0 20 20"><rect x="6" y="2" width="8" height="16" rx="2"/><line x1="8.5" y1="15.5" x2="11.5" y2="15.5"/></svg></span>Android phone</div>
+        <div class="dev"><span class="badge sm b-gold"><svg viewBox="0 0 20 20"><rect x="6" y="2" width="8" height="16" rx="2"/><line x1="8.5" y1="15.5" x2="11.5" y2="15.5"/></svg></span>iPhone</div>
+        <div class="dev"><span class="badge sm b-gold"><svg viewBox="0 0 20 20"><rect x="5" y="7" width="10" height="11" rx="2"/><path d="M7.5 7V5a2.5 2.5 0 0 1 5 0v2"/><circle cx="10" cy="12.5" r="1.8"/></svg></span>Amazon Echo</div>
       </div>
       <div class="poison-note">
-        <svg class="icon warn" style="margin-top:1px" viewBox="0 0 20 20"><path d="M10 2 2 17h16z"/><line x1="10" y1="8" x2="10" y2="12"/><circle cx="10" cy="14.5" r="0.6" fill="#e2555a" stroke="none"/></svg>
+        <span class="badge sm b-coral"><svg viewBox="0 0 20 20"><path d="M10 2 2 17h16z"/><line x1="10" y1="8" x2="10" y2="12"/><circle cx="10" cy="14.5" r="0.6" fill="#ef8a72" stroke="none"/></svg></span>
         <span>Red: an example poisoning device.<br>Tolerates roughly f of N clients &mdash; shown as 3 of 9, and verified to hold at 4 of 18 with more clients (14 Dec 2026 finding).</span>
       </div>
       <div class="round-box">
         <div class="label">Inside every device, every round</div>
         <div class="flow">
-          <span class="step"><svg class="icon" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 7h14"/></svg>own traffic stays here</span><span class="arrow">&rarr;</span>
-          <span class="step"><svg class="icon" viewBox="0 0 20 20"><circle cx="5" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="10" cy="14" r="1.6"/><path d="M5 6l5 8M15 6l-5 8M5 6h10"/></svg>train model</span><span class="arrow">&rarr;</span>
-          <span class="step"><svg class="icon accent" viewBox="0 0 20 20"><path d="M3 6l7 5 7-5"/><rect x="3" y="4" width="14" height="12" rx="2"/></svg>signed &Delta;k sent up</span>
+          <span class="step"><span class="badge sm b-gray"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 7h14"/></svg></span>own traffic stays here</span><span class="arrow">&rarr;</span>
+          <span class="step"><span class="badge sm b-blue"><svg viewBox="0 0 20 20"><circle cx="5" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="10" cy="14" r="1.6"/><path d="M5 6l5 8M15 6l-5 8M5 6h10"/></svg></span>train model</span><span class="arrow">&rarr;</span>
+          <span class="step"><span class="badge sm b-gold"><svg viewBox="0 0 20 20"><path d="M3 6l7 5 7-5"/><rect x="3" y="4" width="14" height="12" rx="2"/></svg></span>signed &Delta;k sent up</span>
         </div>
       </div>
     </div>
@@ -92,17 +95,17 @@
       <div class="col-head">Fog tier (optional)</div>
       <div class="col-sub">any number of groups</div>
       <div class="fognode">
-        <svg class="icon" style="display:block;margin:0 auto 4px" viewBox="0 0 20 20"><path d="M10 11V3M6 7a5.7 5.7 0 0 1 8 0M3.5 4.3a9.2 9.2 0 0 1 13 0"/><rect x="4" y="11" width="12" height="6" rx="1.5"/></svg>
+        <span class="badge b-teal"><svg viewBox="0 0 20 20"><path d="M10 11V3M6 7a5.7 5.7 0 0 1 8 0M3.5 4.3a9.2 9.2 0 0 1 13 0"/><rect x="4" y="11" width="12" height="6" rx="1.5"/></svg></span>
         Fog A<div class="label">gates its group</div>
       </div>
       <div class="fog-arrow">&bull;</div>
       <div class="fognode">
-        <svg class="icon" style="display:block;margin:0 auto 4px" viewBox="0 0 20 20"><path d="M10 11V3M6 7a5.7 5.7 0 0 1 8 0M3.5 4.3a9.2 9.2 0 0 1 13 0"/><rect x="4" y="11" width="12" height="6" rx="1.5"/></svg>
+        <span class="badge b-teal"><svg viewBox="0 0 20 20"><path d="M10 11V3M6 7a5.7 5.7 0 0 1 8 0M3.5 4.3a9.2 9.2 0 0 1 13 0"/><rect x="4" y="11" width="12" height="6" rx="1.5"/></svg></span>
         Fog B<div class="label">gates its group</div>
       </div>
       <div class="fog-arrow">&bull;</div>
       <div class="fognode">
-        <svg class="icon" style="display:block;margin:0 auto 4px" viewBox="0 0 20 20"><path d="M10 11V3M6 7a5.7 5.7 0 0 1 8 0M3.5 4.3a9.2 9.2 0 0 1 13 0"/><rect x="4" y="11" width="12" height="6" rx="1.5"/></svg>
+        <span class="badge b-teal"><svg viewBox="0 0 20 20"><path d="M10 11V3M6 7a5.7 5.7 0 0 1 8 0M3.5 4.3a9.2 9.2 0 0 1 13 0"/><rect x="4" y="11" width="12" height="6" rx="1.5"/></svg></span>
         Fog M<div class="label">gates its group</div>
       </div>
     </div>
@@ -111,19 +114,19 @@
       <div class="col-head">Aggregation server</div>
       <div class="col-sub">works the same at any N</div>
       <div class="block">
-        <svg class="icon accent" viewBox="0 0 20 20"><path d="M2 15 Q6 4 10 15 Q14 4 18 15"/></svg>
+        <span class="badge b-blue"><svg viewBox="0 0 20 20"><path d="M2 15 Q6 4 10 15 Q14 4 18 15"/></svg></span>
         <div><div class="title">Shared feature scale</div><div class="detail">trimmed &mu;, &sigma; from all N devices</div></div>
       </div>
       <div class="block">
-        <svg class="icon shield" viewBox="0 0 20 20"><path d="M10 2l7 3v5c0 5-3.5 7.5-7 8-3.5-.5-7-3-7-8V5z"/><path d="M7 10l2 2 4-4"/></svg>
+        <span class="badge b-coral"><svg viewBox="0 0 20 20"><path d="M10 2l7 3v5c0 5-3.5 7.5-7 8-3.5-.5-7-3-7-8V5z"/><path d="M7 10l2 2 4-4"/></svg></span>
         <div><div class="title">Trust gate</div><div class="detail">cos &ge; 0.1 &middot; size &le; 2 &times; median<br>poisoned updates rejected</div></div>
       </div>
       <div class="block">
-        <svg class="icon" viewBox="0 0 20 20"><rect x="2" y="9" width="16" height="4" rx="2"/><rect x="2" y="9" width="10" height="4" rx="2" fill="#5dcaa5" stroke="none"/></svg>
+        <span class="badge b-coral"><svg viewBox="0 0 20 20"><rect x="2" y="9" width="16" height="4" rx="2" fill="#4a2420" stroke="none"/><rect x="2" y="9" width="10" height="4" rx="2" fill="#ef8a72" stroke="none"/></svg></span>
         <div><div class="title">Reputation</div><div class="detail">start 70 &middot; +2 pass &middot; &minus;10 fail &middot; below 50 = probation</div></div>
       </div>
       <div class="block">
-        <svg class="icon" viewBox="0 0 20 20"><rect x="2" y="4" width="3" height="12" opacity="0.3"/><rect x="6" y="2" width="3" height="16"/><rect x="10" y="5" width="3" height="10"/><rect x="14" y="8" width="3" height="4" opacity="0.3"/></svg>
+        <span class="badge b-blue"><svg viewBox="0 0 20 20"><rect x="2" y="4" width="3" height="12" opacity="0.35"/><rect x="6" y="2" width="3" height="16"/><rect x="10" y="5" width="3" height="10"/><rect x="14" y="8" width="3" height="4" opacity="0.35"/></svg></span>
         <div><div class="title">Trimmed mean</div><div class="detail">drop f low, f high &middot; average the rest</div></div>
       </div>
       <div class="chip-row">
@@ -131,11 +134,11 @@
         <div class="chip">Dashboard (FastAPI)</div>
       </div>
       <div class="block" style="margin-top:10px">
-        <svg class="icon" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="11" rx="1.5"/><path d="M5 17h10M10 14v3"/><path d="M5 10l2.5-3 2 2 3.5-4"/></svg>
+        <span class="badge b-gray"><svg viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="11" rx="1.5"/><path d="M5 17h10M10 14v3"/><path d="M5 10l2.5-3 2 2 3.5-4"/></svg></span>
         <div><div class="title">Explainable AI</div><div class="detail">feature attributions per verdict, with a reliability check alongside <span class="newtag">NEW</span></div></div>
       </div>
       <div class="loopbar">
-        <svg class="icon" style="width:14px;height:14px" viewBox="0 0 20 20"><path d="M15 6a6 6 0 1 0 1.5 4"/><path d="M17 3v4h-4"/></svg>
+        <svg style="width:14px;height:14px;stroke:#9aa0ab;stroke-width:1.5;fill:none" viewBox="0 0 20 20"><path d="M15 6a6 6 0 1 0 1.5 4"/><path d="M17 3v4h-4"/></svg>
         next round: new global model sent back to every device
       </div>
     </div>
@@ -144,7 +147,7 @@
       <div class="col-head">Audit and verification</div>
       <div class="col-sub">unchanged for N devices or 3</div>
       <div class="block">
-        <svg class="icon" viewBox="0 0 20 20"><rect x="1.5" y="6" width="5" height="5" rx="1"/><rect x="7.5" y="6" width="5" height="5" rx="1"/><rect x="13.5" y="6" width="5" height="5" rx="1"/><path d="M6.5 8.5h1M12.5 8.5h1"/></svg>
+        <span class="badge b-gold"><svg viewBox="0 0 20 20"><rect x="1.5" y="6" width="5" height="5" rx="1"/><rect x="7.5" y="6" width="5" height="5" rx="1"/><rect x="13.5" y="6" width="5" height="5" rx="1"/><path d="M6.5 8.5h1M12.5 8.5h1"/></svg></span>
         <div>
           <div class="title">Blockchain <span class="newtag">NEW</span></div>
           <div class="detail">TrustLayer contract, on either:<br>
@@ -154,31 +157,31 @@
         </div>
       </div>
       <div class="block">
-        <svg class="icon" viewBox="0 0 20 20"><path d="M10 2 17 6v8l-7 4-7-4V6z"/><circle cx="10" cy="10" r="1.3"/><circle cx="6" cy="7.5" r="1.1"/><circle cx="14" cy="7.5" r="1.1"/><circle cx="6" cy="12.5" r="1.1"/><circle cx="14" cy="12.5" r="1.1"/><path d="M10 10L6 7.5M10 10l4-2.5M10 10L6 12.5M10 10l4 2.5"/></svg>
+        <span class="badge b-teal"><svg viewBox="0 0 20 20"><path d="M10 2 17 6v8l-7 4-7-4V6z"/><circle cx="10" cy="10" r="1.3"/><circle cx="6" cy="7.5" r="1.1"/><circle cx="14" cy="7.5" r="1.1"/><circle cx="6" cy="12.5" r="1.1"/><circle cx="14" cy="12.5" r="1.1"/><path d="M10 10L6 7.5M10 10l4-2.5M10 10L6 12.5M10 10l4 2.5"/></svg></span>
         <div><div class="title">Private IPFS store</div><div class="detail">every update and model, at the CID of its SHA-256</div></div>
       </div>
       <div class="block">
-        <svg class="icon" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><line x1="12.7" y1="12.7" x2="17" y2="17"/></svg>
+        <span class="badge b-gray"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><line x1="12.7" y1="12.7" x2="17" y2="17"/></svg></span>
         <div><div class="title">Auditor re-check</div><div class="detail">fetches files from IPFS, reruns gate + trimmed mean, compares every verdict and model with the chain</div></div>
       </div>
       <div class="block">
-        <svg class="icon" viewBox="0 0 20 20"><path d="M10 2 2 17h16z"/><line x1="10" y1="8" x2="10" y2="12"/><circle cx="10" cy="14.5" r="0.6" fill="#9aa0ab" stroke="none"/></svg>
+        <span class="badge b-coral"><svg viewBox="0 0 20 20"><path d="M10 2 2 17h16z"/><line x1="10" y1="8" x2="10" y2="12"/><circle cx="10" cy="14.5" r="0.6" fill="#ef8a72" stroke="none"/></svg></span>
         <div><div class="title">Reliability check <span class="newtag">NEW</span></div><div class="detail">flags input unlike anything trained on &mdash; a warning, not a refusal (wired into /api/detect/predict, 14 Dec 2026)</div></div>
       </div>
       <div class="block">
-        <svg class="icon" viewBox="0 0 20 20"><rect x="4" y="9" width="12" height="9" rx="1.5"/><path d="M6.5 9V6a3.5 3.5 0 0 1 7 0v3"/><circle cx="10" cy="13" r="1.3"/></svg>
+        <span class="badge b-purple"><svg viewBox="0 0 20 20"><rect x="4" y="9" width="12" height="9" rx="1.5"/><path d="M6.5 9V6a3.5 3.5 0 0 1 7 0v3"/><circle cx="10" cy="13" r="1.3"/></svg></span>
         <div><div class="title">Zero-knowledge proofs</div><div class="detail">device proves its update obeys the size/direction rule without showing it; receipt posted on chain</div></div>
       </div>
       <div class="block">
-        <svg class="icon" viewBox="0 0 20 20"><rect x="3" y="2.5" width="14" height="4.5" rx="1.2"/><rect x="3" y="8" width="14" height="4.5" rx="1.2"/><rect x="3" y="13.5" width="14" height="4.5" rx="1.2"/><circle cx="6" cy="4.75" r="0.6" fill="#9aa0ab" stroke="none"/><circle cx="6" cy="10.25" r="0.6" fill="#9aa0ab" stroke="none"/><circle cx="6" cy="15.75" r="0.6" fill="#5dcaa5" stroke="none"/></svg>
+        <span class="badge b-gold"><svg viewBox="0 0 20 20"><rect x="3" y="2.5" width="14" height="4.5" rx="1.2"/><rect x="3" y="8" width="14" height="4.5" rx="1.2"/><rect x="3" y="13.5" width="14" height="4.5" rx="1.2"/><circle cx="6" cy="4.75" r="0.6" fill="#e8b24e" stroke="none"/><circle cx="6" cy="10.25" r="0.6" fill="#e8b24e" stroke="none"/><circle cx="6" cy="15.75" r="0.6" fill="#6fd79a" stroke="none"/></svg></span>
         <div><div class="title">Live detection lab</div><div class="detail">federated autoencoder scores live traffic from replayed, simulated, Docker-container, and real-device captures <span class="newtag">NEW</span></div></div>
       </div>
     </div>
 
   </div>
   <div class="legend">
-    <span><span class="dot" style="background:#4f8df0"></span>simulated device</span>
-    <span><span class="dot" style="background:#e0a93e"></span>real device</span>
+    <span><span class="dot" style="background:#7fb0f0"></span>simulated device</span>
+    <span><span class="dot" style="background:#e8b24e"></span>real device</span>
     <span><span class="newtag" style="margin:0">NEW</span>&nbsp;added or generalized this session (13&ndash;14 Dec 2026)</span>
   </div>
   <div class="footer-note">
