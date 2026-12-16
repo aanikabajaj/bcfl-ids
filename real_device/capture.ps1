@@ -10,7 +10,7 @@ headers.pcap (headers and real sizes only) and the raw files are deleted unless 
 param(
   [Parameter(Mandatory)][ValidateSet('start', 'stop')][string]$Action,
   [string]$Name = 'test1',
-  [string[]]$PhoneIp = @('192.168.1.14', '192.168.1.33'),   # Android, iPhone; a packet matching any of them is recorded
+  [string[]]$PhoneIp = @('192.168.1.7', '192.168.1.98'),   # Android, iPhone; a packet matching any of them is recorded
   [switch]$KeepRaw
 )
 $ErrorActionPreference = 'Continue'   # pktmon writes harmless notices to stderr, which 'Stop' would turn into errors; exit codes are checked below

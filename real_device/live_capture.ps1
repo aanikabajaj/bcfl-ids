@@ -11,7 +11,7 @@ second), and the finished piece is converted to a headers-only pcap (chunk_00001
 param(
   [string]$Name = 'live1',
   [int]$ChunkSeconds = 10,
-  [string[]]$PhoneIp = @('192.168.1.14', '192.168.1.33')
+  [string[]]$PhoneIp = @('192.168.1.7', '192.168.1.98')
 )
 $ErrorActionPreference = 'Continue'
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)

@@ -1,7 +1,7 @@
 {
  "description": "Autoencoder fitted to one device's own normal traffic (live/own_model.py).",
  "params": {
-  "q": 0.9995,
+  "q": 0.9999,
   "window": 80,
   "vote_seconds": 2.0,
   "min_rows": 20

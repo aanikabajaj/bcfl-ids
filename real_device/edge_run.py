@@ -23,7 +23,7 @@ from live.scoring import ModelBundle, TimedVote
 from .pcaplite import read_headers_pcap
 
 REAL_DIR = ARTIFACTS_DIR / "real_models"
-PHONES = {"android": ("192.168.1.14", 1), "iphone": ("192.168.1.33", 2)}
+PHONES = {"android": ("192.168.1.7", 1), "iphone": ("192.168.1.98", 2)}
 
 
 def make_agents(vote_rows: int, vote_seconds: float, min_rows: int) -> dict:

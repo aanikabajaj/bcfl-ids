@@ -25,6 +25,11 @@ REAL_DIR = ARTIFACTS_DIR / "real_models"
 # fixed wall-clock window. Add a device's name here once its own normal packet rate is known to need this.
 SPARSE_DEVICES = {"alexa": {"window": 20, "vote_seconds": 0.0, "min_rows": 1}}
 
+# The iPhone's own normal traffic swings more over a longer stretch than the default quantile (0.9995, fit on
+# one hour) covers, producing long false-alert episodes unrelated to any attack (see real_device/README.md,
+# "iPhone's attacks remain unresolved"). A higher quantile raises the threshold to tolerate that swing.
+Q_OVERRIDES = {"iphone": 0.9999}
+
 
 def alerts(scorer: Scorer, bundle: ModelBundle, x, t):
     err = scorer.errors(x)
@@ -53,7 +58,10 @@ def main() -> None:
         span = t[-1] - t[0]
         tr = t < t[0] + 0.50 * span
         te = t >= t[0] + 0.55 * span
-        w, mean, std, thr, meta = fit_own(x[tr], **SPARSE_DEVICES.get(n, {}))
+        params = {**SPARSE_DEVICES.get(n, {})}
+        if n in Q_OVERRIDES:
+            params["q"] = Q_OVERRIDES[n]
+        w, mean, std, thr, meta = fit_own(x[tr], **params)
         # save_own has its own separate window= default (80): without passing it explicitly here, a device-specific
         # window from fit_own above (meta["params"]["window"]) would be computed but then silently NOT saved to
         # model.npz, which is what ModelBundle.load/make_vote actually reads - found exactly this happening for alexa.

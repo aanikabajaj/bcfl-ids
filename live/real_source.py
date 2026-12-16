@@ -18,7 +18,7 @@ REAL_DIR = ARTIFACTS_DIR / "real_models"
 # command's -PhoneIp if so. Each device's own vote (row-count or time-windowed, and its window) is read from its
 # saved model (real_device/fit_eval_normal.py's SPARSE_DEVICES), not fixed here - a fast device (phone video) and a
 # slow one (a voice assistant) need very different windows; see real_device/README.md.
-PHONES = {"android": ("192.168.1.7", 1), "iphone": ("192.168.1.33", 2), "alexa": ("192.168.137.136", 3)}
+PHONES = {"android": ("192.168.1.7", 1), "iphone": ("192.168.1.98", 2), "alexa": ("192.168.137.136", 3)}
 CAPTURES = Path(__file__).resolve().parent.parent / "real_device" / "captures"
 
 
