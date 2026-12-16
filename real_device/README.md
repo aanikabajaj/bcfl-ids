@@ -52,6 +52,16 @@ Tried quantile 0.9997 as a middle ground, hoping to also catch the flood/UDP: on
 
 Conclusion: the original false-alert episodes were driven by something unlogged in those two earlier runs (most likely manual interaction with the phone near each attack), not by the detector's threshold - avoiding that alone, on a clean new capture, already gave a clean result. The iPhone now: clean baseline false-alert rate, cleanly catches its port scan with a realistic delay and no false positives. Flood and UDP detection remain a separate, un-fixed limitation (the error never rises far enough above baseline for either, at any quantile tried) - not resolved by threshold tuning, the same conclusion reached for Alexa's flood earlier in this project. The iPhone still stays on its own model, outside federation.
 
+## The iPhone given the same federation walkthrough as Android, and why it stays out (16 December 2026)
+
+With the false-alert fix in place, the iPhone was put through the same real-chain, real-IPFS federation walkthrough already run for Android and Alexa (`live/real_engine.py`'s `federate_device`, now picking "iphone"), replaying its own clean attack-run capture (`captures/iphone_live2`) against a real local Hardhat chain and a real private IPFS node (`real_device/start_backing.py`).
+
+The federation **mechanics** worked exactly as they did for Android: 6 rounds ran, all 6 accepted, each hash-checked against the real chain; the end-of-run re-check passed with 0 disagreements, 19 of 19 files found on the real IPFS node (0 local fallback).
+
+The **detection result**, though, confirms exactly why the project's own design keeps the iPhone outside federation. Once the iPhone's agent switches from its own carefully-fit threshold to the federated model's shared, voted threshold, its false-positive rate collapsed from about 0.03% (its own model, clean) to roughly 52% of all traffic in this run - over half of ordinary traffic flagged. The scan, flood and UDP attacks were all nominally "caught" with very short delays (62 s, 0.04 s, 0.02 s), but that is not a meaningful result when the same detector is already flagging most normal traffic too.
+
+This was stopped deliberately at this point, without going on to prove these updates in zero knowledge: doing so would only prove that a badly degraded model meets the trust gate's size/direction rule, not a meaningful result. Conclusion: the iPhone's own per-device model is the right design for this device; joining federation like Android and Alexa did measurably makes its detection worse, not better - exactly the limitation the project's design already anticipated, now confirmed quantitatively rather than just asserted.
+
 ## A third real device: an Amazon Echo (13 December 2026)
 
 A voice assistant, not a phone: it talks directly to Amazon's cloud, never to this laptop, so this laptop's own `pktmon` capture was useless for it (the same problem the air purifier ran into). Solved with a second laptop (with its own admin access this time) hosting a Mobile Hotspot; the Echo re-paired onto it through the Alexa app, and `pktmon` ran directly on that laptop (the hotspot's own gateway, so no cross-network routing needed). Its own attacks run as plain PowerShell on that laptop too, not `real_device/attacks.py`, since the project isn't installed there.
