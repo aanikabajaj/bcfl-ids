@@ -13,6 +13,7 @@ from bcfl_ids import config as C
 from bcfl_ids.chain import ARTIFACT, ChainLedger, audit
 from bcfl_ids.ledger import InMemoryLedger
 from bcfl_ids.simulator import run_simulation
+from hardhat_node import stop_node
 
 PORT = 8599
 RPC = f"http://127.0.0.1:{PORT}"
@@ -23,7 +24,7 @@ pytestmark = pytest.mark.skipif(not NODE_MODULES.exists() or not ARTIFACT.exists
 @pytest.fixture(scope="module")
 def node():
     env = {**os.environ, "HARDHAT_DISABLE_TELEMETRY_PROMPT": "true"}
-    proc = subprocess.Popen([shutil.which("npx"), "hardhat", "node", "--hostname", "127.0.0.1", "--port", str(PORT)], cwd=C.BLOCKCHAIN_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+    proc = subprocess.Popen([shutil.which("npx"), "hardhat", "node", "--hostname", "127.0.0.1", "--port", str(PORT)], cwd=C.BLOCKCHAIN_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, start_new_session=True)
     deadline = time.time() + 60
     while time.time() < deadline:
         with socket.socket() as s:
@@ -35,11 +36,7 @@ def node():
         proc.kill()
         pytest.fail("Hardhat node did not start")
     yield RPC
-    if os.name == "nt":
-        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
-    else:
-        proc.terminate()
-    proc.wait(timeout=10)
+    stop_node(proc)
 
 
 def test_chain_ledger_matches_memory_ledger(node):

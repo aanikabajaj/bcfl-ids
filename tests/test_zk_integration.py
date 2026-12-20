@@ -18,6 +18,7 @@ from bcfl_ids.config import DEFENCES
 from bcfl_ids.chain import audit
 from bcfl_ids.ledger import canonical_hash
 from bcfl_ids.storage import UpdateStore, cid_from_hash
+from hardhat_node import stop_node
 
 pytestmark = pytest.mark.skipif(not zk.available(), reason="zero-knowledge tools not built")
 single = pytest.mark.skipif(not zk.available(zk.SINGLE), reason="the single-proof circuit is not built (zk/scripts/build.ps1)")
@@ -250,7 +251,7 @@ def node():
     if not npx or not (C.BLOCKCHAIN_DIR / "node_modules").exists():
         pytest.skip("blockchain tools not installed")
     proc = subprocess.Popen([npx, "hardhat", "node", "--hostname", "127.0.0.1", "--port", str(port)], cwd=C.BLOCKCHAIN_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                            env={**os.environ, "HARDHAT_DISABLE_TELEMETRY_PROMPT": "true"})
+                            env={**os.environ, "HARDHAT_DISABLE_TELEMETRY_PROMPT": "true"}, start_new_session=True)
     deadline = time.time() + 60
     while time.time() < deadline:
         with socket.socket() as s:
@@ -259,8 +260,7 @@ def node():
                 break
         time.sleep(0.3)
     yield f"http://127.0.0.1:{port}"
-    subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True) if os.name == "nt" else proc.terminate()
-    proc.wait(timeout=10)
+    stop_node(proc)
 
 
 def test_chain_receipts_tell_a_dropped_proof_from_a_late_one_and_the_round_is_rebuilt(tmp_path, node):

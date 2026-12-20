@@ -25,6 +25,7 @@ from live.chainqueue import BatchedChainLedger
 from live.edge import ClientUpdate, EdgeAgent
 from live.federation import Coordinator, ModelRegistry
 from live.scoring import ModelBundle
+from hardhat_node import stop_node
 
 NAMES = [f"f{i}" for i in range(115)]
 
@@ -150,7 +151,7 @@ def chain_node():
     if not NODE.exists() or not shutil.which("npx"):
         pytest.skip("blockchain tools not installed")
     env = {**os.environ, "HARDHAT_DISABLE_TELEMETRY_PROMPT": "true"}
-    proc = subprocess.Popen([shutil.which("npx"), "hardhat", "node", "--hostname", "127.0.0.1", "--port", "8598"], cwd=C.BLOCKCHAIN_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+    proc = subprocess.Popen([shutil.which("npx"), "hardhat", "node", "--hostname", "127.0.0.1", "--port", "8598"], cwd=C.BLOCKCHAIN_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, start_new_session=True)
     deadline = time.time() + 60
     while time.time() < deadline:
         with socket.socket() as s:
@@ -162,11 +163,7 @@ def chain_node():
         proc.kill()
         pytest.fail("Hardhat node did not start")
     yield "http://127.0.0.1:8598"
-    if os.name == "nt":
-        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
-    else:
-        proc.terminate()
-    proc.wait(timeout=10)
+    stop_node(proc)
 
 
 def test_the_batched_contract_checks_signatures_and_the_run_rechecks_from_it(chain_node, tmp_path):

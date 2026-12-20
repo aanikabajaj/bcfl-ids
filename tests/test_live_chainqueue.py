@@ -12,6 +12,7 @@ from bcfl_ids import config as C
 from bcfl_ids.chain import audit
 from bcfl_ids.ledger import InMemoryLedger, canonical_hash, sha256_hex
 from live.chainqueue import ARTIFACT_BATCH, BatchedChainLedger
+from hardhat_node import stop_node
 
 PORT = 8598
 RPC = f"http://127.0.0.1:{PORT}"
@@ -21,7 +22,7 @@ pytestmark = pytest.mark.skipif(not NODE_MODULES.exists() or not ARTIFACT_BATCH.
 
 def start_node():
     env = {**os.environ, "HARDHAT_DISABLE_TELEMETRY_PROMPT": "true"}
-    proc = subprocess.Popen([shutil.which("npx"), "hardhat", "node", "--hostname", "127.0.0.1", "--port", str(PORT)], cwd=C.BLOCKCHAIN_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+    proc = subprocess.Popen([shutil.which("npx"), "hardhat", "node", "--hostname", "127.0.0.1", "--port", str(PORT)], cwd=C.BLOCKCHAIN_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, start_new_session=True)
     deadline = time.time() + 60
     while time.time() < deadline:
         with socket.socket() as s:
@@ -31,14 +32,6 @@ def start_node():
         time.sleep(0.3)
     proc.kill()
     pytest.fail("Hardhat node did not start")
-
-
-def stop_node(proc):
-    if os.name == "nt":
-        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
-    else:
-        proc.terminate()
-    proc.wait(timeout=10)
 
 
 def round_of(ledger, n, clients, scores):
