@@ -3,6 +3,7 @@ import os
 import shutil
 import socket
 import subprocess
+import threading
 import time
 
 import pytest
@@ -102,6 +103,25 @@ def test_chain_down_does_not_block_rounds_and_catches_up(tmp_path):
         assert not list((tmp_path / "outbox").glob("job_*.json"))
     finally:
         led.close(); stop_node(proc)
+
+
+def test_round_queued_while_the_worker_goes_idle_is_not_reported_flushed(tmp_path):
+    led = BatchedChainLedger(RPC, tmp_path / "outbox", retry_seconds=0.2, max_backoff=0.5, start_worker=False)   # no node is running
+    going_idle, set_idle = threading.Event(), led._idle.set
+
+    def slow_set_idle():                  # hold the worker between seeing an empty queue and saying it is idle
+        going_idle.set(); time.sleep(0.3); set_idle()
+
+    led._idle.set = slow_set_idle
+    led.worker.start()
+    assert going_idle.wait(5)
+    led.register(1)
+    round_of(led, 1, [1], [90])
+    time.sleep(0.5)
+    try:
+        assert led.pending() == 1 and not led.flush(0.1), "a queued round must not count as flushed"
+    finally:
+        led.close()
 
 
 def test_outbox_is_replayed_after_a_crash(tmp_path):

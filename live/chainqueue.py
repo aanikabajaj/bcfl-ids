@@ -229,8 +229,9 @@ class BatchedChainLedger:
         while not self._stop.is_set():
             with self._lock:
                 job = self._jobs[0] if self._jobs else None
+                if job is None:
+                    self._idle.set()   # under the lock: a round queued in between would otherwise be reported as flushed
             if job is None:
-                self._idle.set()
                 self._wake.wait(0.5); self._wake.clear()
                 continue
             try:
